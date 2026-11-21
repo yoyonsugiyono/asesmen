@@ -97,9 +97,6 @@
                 <p class="text-xs font-semibold text-amber-200 mt-0.5">Olah Data Hasil Evaluasi Nilai Guru</p>
                 <p class="text-[11px] text-slate-200/90 mt-1">Portal Ujian CBT, Analisis Hasil &amp; Butir Soal Multi-Sekolah Kurikulum Merdeka</p>
             </div>
-                <h1 class="text-2xl font-extrabold tracking-tight">QuizPortal<span class="text-emerald-200">.</span></h1>
-                <p class="text-xs text-blue-100 mt-1">Portal Ujian CBT, Analisis Hasil &amp; Butir Soal Multi-Sekolah Kurikulum Merdeka</p>
-            </div>
 
             <!-- Loading State -->
             <div id="auth-loading" class="p-10 text-center">
@@ -272,6 +269,9 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
     <!-- ==================== NAVBAR UTAMA ODHÈNG PORTAL ==================== -->
     <header id="main-navbar" class="hidden odheng-navbar sticky top-0 z-30 shadow-md no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -476,8 +476,8 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kelola status ujian aktif/draft, koreksi manual esai, serta analisis hasil &amp; butir soal.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <a href="index.html" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-plus"></i> Buat Soal (QuizGen)
+                    <a href="index.html" class="px-4 py-2 rounded-xl odheng-btn-primary text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Buat Soal (ODHÈNG Studio)
                     </a>
                     <button type="button" onclick="loadTeacherDashboard()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">
                         <i class="fa-solid fa-rotate"></i>
@@ -619,6 +619,119 @@
             <div class="print-only-footer mt-6 pt-3 border-t border-slate-300 justify-between text-[11px] text-slate-500">
                 <span>Dicetak melalui ekosistem <strong>ODHÈNG</strong> — Olah Data Hasil Evaluasi Nilai Guru</span>
                 <span id="ana-print-date"></span>
+            </div>
+        </section>
+
+        <!-- VIEW 6: PANEL ADMIN SEKOLAH -->
+        <section id="view-school-admin" class="hidden space-y-5 fade-in">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="goHomeDashboard()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-school-flag text-indigo-600"></i> Panel Admin Sekolah
+                        </h2>
+                        <p id="sadm-subtitle" class="text-xs text-slate-500 dark:text-slate-400">-</p>
+                    </div>
+                </div>
+                <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs gap-1">
+                    <button type="button" id="sadmtab-profile" onclick="switchSchoolAdminTab('profile')" class="px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm">Profil &amp; Kelas</button>
+                    <button type="button" id="sadmtab-teachers" onclick="switchSchoolAdminTab('teachers')" class="px-3.5 py-2 rounded-lg font-semibold text-slate-600 dark:text-slate-300">Daftar Guru</button>
+                    <button type="button" id="sadmtab-students" onclick="switchSchoolAdminTab('students')" class="px-3.5 py-2 rounded-lg font-semibold text-slate-600 dark:text-slate-300">Daftar Siswa</button>
+                </div>
+            </div>
+
+            <!-- Tab Profil, Kelas & Kode Undangan -->
+            <div id="sadmpanel-profile" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">Profil Satuan Pendidikan</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Nama Sekolah</label>
+                            <input type="text" id="sadm-name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Jenjang</label>
+                            <select id="sadm-level" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none">
+                                <option value="SD/MI">SD / MI</option>
+                                <option value="SMP/MTs">SMP / MTs</option>
+                                <option value="SMA/MA/SMK">SMA / MA / SMK</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="saveSchoolProfile()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Simpan Profil Sekolah</button>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                        <h4 class="font-bold text-xs uppercase text-slate-500">Kode Undangan Sekolah</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center justify-between">
+                                <div>
+                                    <div class="text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase">Kode Guru</div>
+                                    <div id="sadm-code-guru" class="text-base font-black text-blue-900 dark:text-white">-</div>
+                                </div>
+                                <button type="button" onclick="resetJoinCode('teacherJoinCode', 'GR')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300 text-[11px] font-bold">Reset</button>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                                <div>
+                                    <div class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">Kode Siswa</div>
+                                    <div id="sadm-code-siswa" class="text-base font-black text-emerald-900 dark:text-white">-</div>
+                                </div>
+                                <button type="button" onclick="resetJoinCode('studentJoinCode', 'SW')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">Kelola Daftar Kelas / Rombel</h3>
+                    <div class="flex gap-2">
+                        <input type="text" id="sadm-new-class" onkeydown="if(event.key==='Enter'){ event.preventDefault(); addSchoolClass(); }" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="Misal: Kelas 6B">
+                        <button type="button" onclick="addSchoolClass()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Tambah</button>
+                    </div>
+                    <div id="sadm-classes-list" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Tab Daftar Guru -->
+            <div id="sadmpanel-teachers" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                            <th class="px-4 py-3">Nama Guru</th>
+                            <th class="px-4 py-3">Email</th>
+                            <th class="px-4 py-3">Peran</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sadm-teachers-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
+
+            <!-- Tab Daftar Siswa -->
+            <div id="sadmpanel-students" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+                    <label class="text-xs font-bold text-slate-500">Filter Kelas:</label>
+                    <select id="sadm-stu-filter" onchange="renderSchoolAdminStudents()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold outline-none">
+                        <option value="">Semua Kelas</option>
+                    </select>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3">Nama Siswa</th>
+                                <th class="px-4 py-3">Email</th>
+                                <th class="px-4 py-3">Kelas</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sadm-students-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -836,7 +949,7 @@
                 }
             ],
             users: [
-                { uid: 'demo_super', name: 'Super Admin Platform', email: 'superadmin@quizportal.id', role: 'super_admin', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
+                { uid: 'demo_super', name: 'Super Admin Platform', email: 'superadmin@odheng.id', role: 'super_admin', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
                 { uid: 'demo_admin', name: 'Budi Santoso, S.Pd.', email: 'budi@guru.sd.belajar.id', role: 'admin_sekolah', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
                 { uid: 'demo_guru2', name: 'Siti Aminah, S.Pd.', email: 'siti@guru.sd.belajar.id', role: 'guru', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
                 { uid: 'demo_siswa', name: 'Ahmad Pratama', email: 'ahmad@siswa.sd.belajar.id', role: 'siswa', className: 'Kelas 5A', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
@@ -1073,7 +1186,10 @@
 
         function showView(viewId) {
             clearInterval(cbtTimerId);
-            ALL_VIEWS.forEach(id => document.getElementById(id).classList.toggle('hidden', id !== viewId));
+            ALL_VIEWS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', id !== viewId);
+            });
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1504,7 +1620,6 @@
                 cbtAnswers = {};
                 cbtIndex = 0;
 
-                // Clone & normalize questions, keep original index & option index mapping for distractor analysis
                 let qs = quizObj.questions.map((rawQ, origIdx) => {
                     const q = JSON.parse(JSON.stringify(rawQ));
                     q._normType = normalizeQType(q.type);
@@ -1534,7 +1649,6 @@
                 if (quizObj.settings?.shuffleQuestions !== false) qs = shuffleArr(qs);
                 cbtQuestions = qs;
 
-                // Populate CBT Header
                 const id = quizObj.identity || {};
                 document.getElementById('cbt-kop-school').textContent = `${id.schoolName || currentSchool?.name || ''} ${id.academicYear ? '• TP ' + id.academicYear : ''}`;
                 document.getElementById('cbt-title').textContent = quizObj.quizTitle || 'Ujian CBT';
@@ -1755,7 +1869,6 @@
             let totalEarned = 0, totalMax = 0, needsEssayGrading = false;
             const details = [];
 
-            // Grade in original question order
             const ordered = [...cbtQuestions].sort((a, b) => a._origIndex - b._origIndex);
             ordered.forEach(q => {
                 const w = Number(q.weight) || 10;
@@ -1852,7 +1965,6 @@
                 showToast('Peringatan simpan nilai: ' + err.message);
             }
 
-            // Show Result Screen
             document.getElementById('res-quiz-title').textContent = activeQuiz.quizTitle || '';
             document.getElementById('res-final-score').textContent = finalScore;
             document.getElementById('res-kktp-box').innerHTML = `
@@ -1884,7 +1996,7 @@
                 metas.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
                 if (metas.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs text-slate-400">Belum ada paket soal di sekolah Anda. Buat soal di <b>Editor QuizGen (index.html)</b> lalu klik <b>Simpan / Publikasi</b>.</div>`;
+                    grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs text-slate-400">Belum ada paket soal di sekolah Anda. Buat soal di <b>ODHÈNG Studio (index.html)</b> lalu klik <b>Simpan / Publikasi</b>.</div>`;
                     return;
                 }
 
@@ -1995,13 +2107,12 @@
                         if (Math.random() < passProb) {
                             selOpt = keyIdx; sc = w;
                         } else {
-                            // Pick wrong option (bias away from last option occasionally to show 0% distractor demo)
                             const wrongIdxs = opts.map((_, idx) => idx).filter(idx => idx !== keyIdx);
                             selOpt = wrongIdxs.length ? wrongIdxs[Math.floor(Math.random() * Math.max(1, wrongIdxs.length - (qi === 0 ? 1 : 0)))] : keyIdx;
                         }
                         ansTxt = opts[selOpt]?.text || '';
                     } else if (nType === 'uraian') {
-                        needsEssay = i % 3 === 0; // Some waiting for grading, some already graded
+                        needsEssay = i % 3 === 0;
                         sc = needsEssay ? 0 : Math.round(w * ab);
                         ansTxt = `Menurut analisis saya, hal tersebut berkaitan langsung dengan keseimbangan sistem dan berdampak pada komponen lain di sekitarnya (Jawaban simulasi ${names[i]}).`;
                     } else {
@@ -2097,7 +2208,7 @@
             const body = document.getElementById('eg-body');
             const essayItems = (sub.details || []).filter(d => normalizeQType(d.type) === 'uraian');
 
-            body.innerHTML = essayItems.map((d, i) => {
+            body.innerHTML = essayItems.map((d) => {
                 const q = (analysisQuiz.questions || [])[d.origIndex] || {};
                 const qText = q.questionText || q.question || '';
                 return `
@@ -2191,7 +2302,6 @@
                     <div class="text-2xl font-black mt-1 ${cls}">${val}</div>
                 </div>`).join('');
 
-            // Distribusi KKTP
             const id = analysisQuiz.identity || {};
             const kktpBars = document.getElementById('ana-kktp-bars');
             if (id.kktpMode === 'interval') {
@@ -2224,7 +2334,6 @@
                     </div>`;
             }
 
-            // Capaian Bloom & SOLO
             const calcTaxo = (field) => {
                 const map = {};
                 analysisSubs.forEach(s => (s.details || []).forEach(d => {
@@ -2248,7 +2357,6 @@
             renderBars('ana-bloom-bars', calcTaxo('bloom'), 'bg-indigo-600');
             renderBars('ana-solo-bars', calcTaxo('solo'), 'bg-purple-600');
 
-            // Remedial & Pengayaan Lists
             document.getElementById('ana-remedial-list').innerHTML = remedialList.length
                 ? remedialList.map(s => `<div class="flex justify-between p-2 rounded-lg bg-red-50/70 dark:bg-red-950/40"><span><b>${esc(s.studentName)}</b> (${esc(s.studentClass || '-')})</span><span class="font-black text-red-600">${s.score}</span></div>`).join('')
                 : '<p class="text-slate-400 italic">Semua siswa sudah tuntas!</p>';
@@ -2266,7 +2374,6 @@
                 return;
             }
 
-            // Sort students by total score for Upper 27% vs Lower 27%
             const sortedSubs = [...analysisSubs].sort((a, b) => (b.score || 0) - (a.score || 0));
             const groupSize = Math.max(1, Math.round(n * 0.27));
             const upperGroup = sortedSubs.slice(0, groupSize);
@@ -2290,7 +2397,6 @@
                 if (D < 0.20) { decLabel = 'Dibuang / Ganti'; decCls = 'bg-red-100 text-red-700'; }
                 else if (D < 0.30) { decLabel = 'Perlu Revisi'; decCls = 'bg-amber-100 text-amber-800'; }
 
-                // Distractor Analysis (PG only)
                 let distHtml = '<span class="text-slate-400 italic">Khusus PG</span>';
                 if (nType === 'pg' && Array.isArray(q.options)) {
                     const counts = q.options.map(() => 0);
@@ -2344,7 +2450,6 @@
             if (printDateEl) {
                 printDateEl.textContent = 'Tanggal Cetak: ' + new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
             }
-            // Ensure all analysis panels are visible during print
             const panels = ['anapanel-grades', 'anapanel-results', 'anapanel-items'];
             const prevStates = panels.map(id => document.getElementById(id).classList.contains('hidden'));
             panels.forEach(id => document.getElementById(id).classList.remove('hidden'));
