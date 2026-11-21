@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="id" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ODHÈNG AI — Generator Soal Kurikulum Merdeka</title>
+
+    <!-- Tailwind CSS with Dark Mode Class Strategy -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+
+    <!-- Icons & Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- PDF.js for Client-Side PDF Text Extraction -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- LZ-String Compression for Firebase Quota Efficiency -->
+    <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+
+    <!-- Firebase SDK (Compat v10) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --odheng-maroon: #8b1e24;
+            --odheng-maroon-dark: #631318;
+            --odheng-gold: #d97706;
+            --odheng-gold-light: #fbbf24;
+            --odheng-slate: #0f172a;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        .odheng-navbar {
+            background: linear-gradient(90deg, var(--odheng-slate) 0%, #1e1b2e 65%, var(--odheng-maroon-dark) 100%);
+            border-bottom: 2px solid var(--odheng-gold);
+        }
+        .odheng-badge {
+            background: rgba(217, 119, 6, 0.22);
+            color: var(--odheng-gold-light);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+        }
+        .odheng-btn-primary {
+            background: linear-gradient(135deg, var(--odheng-maroon) 0%, #b91c1c 100%);
+            color: #ffffff;
+        }
+        .odheng-btn-primary:hover {
+            background: linear-gradient(135deg, var(--odheng-maroon-dark) 0%, var(--odheng-maroon) 100%);
+        }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- ==================== HEADER / NAVBAR ODHÈNG AI ==================== -->
+    <header class="odheng-navbar sticky top-0 z-30 shadow-md">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl text-white flex items-center justify-center shadow-md shrink-0" style="background: linear-gradient(135deg, #8b1e24, #d97706);">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 9l10 6 10-6-10-6zM2 17l10 6 10-6M2 13l10 6 10-6"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-wide text-white truncate">ODHÈNG</h1>
+                        <span class="odheng-badge text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0">AI</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 truncate">
+                        Olah Data Hasil Evaluasi Nilai Guru • Bloom &amp; SOLO (Permendikdasmen 13/2025)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center flex-wrap gap-2">
+                <!-- Firebase / Session Badge -->
+                <div id="session-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-slate-100 border border-white/15">
+                    <span id="session-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="session-text" class="max-w-[170px] truncate">Memeriksa Sesi...</span>
+                </div>
+
+                <!-- API Key Settings -->
+                <button type="button" onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors" title="Pengaturan API Key Gemini (Opsional untuk Cloudflare Pages)">
+                    <i class="fa-solid fa-key text-amber-300"></i>
+                    <span class="hidden sm:inline">API Key</span>
+                </button>
+
+                <!-- Dark Mode Toggle -->
+                <button type="button" onclick="toggleDarkMode()" id="btn-dark-mode" class="w-9 h-9 rounded-xl flex items-center justify-center bg-white/10 hover:bg-white/20 text-amber-300 border border-white/15 transition-colors" title="Ganti Tema Terang / Gelap">
+                    <i class="fa-solid fa-moon" id="dark-mode-icon"></i>
+                </button>
+
+                <!-- Back to Editor -->
+                <a href="index.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 shadow-sm transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>ODHÈNG Studio</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN 2-COLUMN WORKSPACE ==================== -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ==================== PANEL KIRI (4 KOLOM): KONFIGURASI 1 s.d. 12 ==================== -->
+            <section class="lg:col-span-4 space-y-5">
+
+                <!-- Kartu Uji Coba Cepat -->
+                <div class="rounded-2xl text-white p-5 shadow-md border border-amber-500/30" style="background: linear-gradient(135deg, #0f172a 0%, #631318 65%, #8b1e24 100%);">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="font-extrabold text-base flex items-center gap-2">
+                                <i class="fa-solid fa-bolt text-amber-300"></i> Butuh Uji Coba Cepat?
+                            </h2>
+                            <p class="text-xs text-slate-200/90 mt-1 leading-relaxed">
+                                Klik tombol di bawah untuk mengisi contoh materi Kurikulum Merdeka secara otomatis.
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="fillSimulationData()" class="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs shadow-sm transition-all">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Data Simulasi
+                    </button>
+                </div>
+
+                <!-- Kartu Konfigurasi Asesmen -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-emerald-600"></i> Konfigurasi Asesmen
+                        </h3>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                            Langkah 1 s.d. 12
+                        </span>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <!-- Sync Notification Banner (shown if loaded from index.html) -->
+                        <div id="identity-sync-banner" class="hidden p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
+                            <i class="fa-solid fa-link shrink-0"></i>
+                            <span>Identitas asesmen otomatis disinkronkan dari <b>ODHÈNG Studio</b>.</span>
+                        </div>
+
+                        <!-- 1. Jenis Ujian -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">1. Jenis Ujian</label>
+                            <select id="cfg-exam-type" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
+                                <option value="Sumatif Akhir Semester (SAS)">Sumatif Akhir Semester (SAS)</option>
+                                <option value="Sumatif Tengah Semester (STS)">Sumatif Tengah Semester (STS)</option>
+                                <option value="Sumatif Akhir Jenjang (SAJ)">Sumatif Akhir Jenjang (SAJ)</option>
+                                <option value="Asesmen Formatif">Asesmen Formatif</option>
+                                <option value="Sumatif Lingkup Materi">Sumatif Lingkup Materi</option>
+                            </select>
+                        </div>
+
+                        <!-- 2. Fase & 3. Kelas -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">2. Fase</label>
+                                <select id="cfg-phase" onchange="onPhaseChange()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-emerald-500">
+                                    <option value="Fase A (SD)">Fase A (SD)</option>
+                                    <option value="Fase B (SD)">Fase B (SD)</option>
+                                    <option value="Fase C (SD)" selected>Fase C (SD)</option>
+                                    <option value="Fase D (SMP)">Fase D (SMP)</option>
+                                    <option value="Fase E (SMA/SMK)">Fase E (SMA/SMK)</option>
+                                    <option value="Fase F (SMA/SMK)">Fase F (SMA/SMK)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">3. Kelas</label>
+                                <select id="cfg-grade" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-emerald-500"></select>
+                            </div>
+                        </div>
+
+                        <!-- 4. Mata Pelajaran (Permendikdasmen No. 13/2025 + Manual) -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                                4. Mata Pelajaran <span class="text-emerald-600 dark:text-emerald-400 normal-case font-semibold">(Permendikdasmen 13/2025)</span>
+                            </label>
+                            <div class="flex gap-2">
+                                <select id="cfg-subject" onchange="handleSubjectChange()" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-emerald-500"></select>
+                                <button type="button" onclick="openCustomSubjectModal()" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold shrink-0 transition-colors" title="Tambah Mata Pelajaran Manual / Muatan Lokal">
+                                    <i class="fa-solid fa-plus mr-1"></i>Manual
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 5. Semester & 6. Alokasi Waktu -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">5. Semester</label>
+                                <select id="cfg-semester" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-emerald-500">
+                                    <option value="1 (Ganjil)">1 (Ganjil)</option>
+                                    <option value="2 (Genap)">2 (Genap)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">6. Alokasi Waktu</label>
+                                <div class="relative">
+                                    <input type="number" id="cfg-duration" value="90" min="10" max="300" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-14 py-2.5 text-sm font-semibold outline-none focus:border-emerald-500">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">menit</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 7. Topik Materi / CP / Tujuan Pembelajaran -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">7. Topik Materi / CP / Tujuan Pembelajaran</label>
+                            <textarea id="cfg-topic" rows="3" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-sm outline-none focus:border-emerald-500 resize-y" placeholder="Tuliskan bab, lingkup materi, CP, atau tujuan pembelajaran yang diujikan..."></textarea>
+                        </div>
+
+                        <!-- 8. Sumber Referensi (3 Tab) -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">8. Sumber Referensi</label>
+                            <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-2.5">
+                                <button type="button" id="ref-tab-ai" onclick="setRefTab('ai')" class="py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-sm">
+                                    <i class="fa-solid fa-robot mr-1"></i> AI
+                                </button>
+                                <button type="button" id="ref-tab-pdf" onclick="setRefTab('pdf')" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">
+                                    <i class="fa-solid fa-file-pdf mr-1"></i> PDF
+                                </button>
+                                <button type="button" id="ref-tab-text" onclick="setRefTab('text')" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">
+                                    <i class="fa-solid fa-align-left mr-1"></i> Teks
+                                </button>
+                            </div>
+
+                            <!-- Tab Panel: AI -->
+                            <div id="ref-panel-ai" class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                                <i class="fa-solid fa-circle-info mr-1"></i> AI akan menyusun soal berkualitas tinggi secara mandiri berdasarkan silabus Kurikulum Merdeka sesuai Fase, Mapel, dan Topik Anda.
+                            </div>
+
+                            <!-- Tab Panel: PDF -->
+                            <div id="ref-panel-pdf" class="hidden space-y-2">
+                                <label class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-500 cursor-pointer bg-slate-50 dark:bg-slate-800/50 transition-colors text-center">
+                                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-600 mb-1.5"></i>
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Klik untuk Unggah File PDF Materi</span>
+                                    <span class="text-[11px] text-slate-400 mt-0.5">Teks diekstrak langsung di browser (pdf.js) • Maks. 10 MB</span>
+                                    <input type="file" id="cfg-pdf-input" accept="application/pdf" class="hidden" onchange="handlePdfExtract(event)">
+                                </label>
+                                <div id="pdf-extract-status" class="hidden text-xs p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></div>
+                            </div>
+
+                            <!-- Tab Panel: Teks -->
+                            <div id="ref-panel-text" class="hidden">
+                                <textarea id="cfg-ref-text" rows="4" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs outline-none focus:border-emerald-500 resize-y" placeholder="Tempelkan (paste) ringkasan materi, teks bacaan, atau modul ajar di sini..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 9. Tingkat Kesulitan -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">9. Tingkat Kesulitan</label>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button type="button" data-diff="Mudah" onclick="setDifficulty('Mudah')" class="diff-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">Mudah</button>
+                                <button type="button" data-diff="Sedang" onclick="setDifficulty('Sedang')" class="diff-btn py-2 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition-all">Sedang</button>
+                                <button type="button" data-diff="Sulit" onclick="setDifficulty('Sulit')" class="diff-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">Sulit</button>
+                                <button type="button" data-diff="Campur" onclick="setDifficulty('Campur')" class="diff-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">Campur</button>
+                            </div>
+                        </div>
+
+                        <!-- 10. Level Kognitif Ganda (Bloom & SOLO) -->
+                        <div class="space-y-3 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">10A. Level Kognitif (Taksonomi Bloom)</label>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-blue-400 transition-colors">
+                                        <input type="checkbox" class="bloom-cb w-4 h-4 accent-blue-600 rounded" value="C1-Ingat" checked>
+                                        <span>C1-Ingat</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-blue-400 transition-colors">
+                                        <input type="checkbox" class="bloom-cb w-4 h-4 accent-blue-600 rounded" value="C2-Paham" checked>
+                                        <span>C2-Paham</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-blue-400 transition-colors">
+                                        <input type="checkbox" class="bloom-cb w-4 h-4 accent-blue-600 rounded" value="C3-Terap" checked>
+                                        <span>C3-Terap</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-blue-400 transition-colors">
+                                        <input type="checkbox" class="bloom-cb w-4 h-4 accent-blue-600 rounded" value="C4-Analisis">
+                                        <span>C4-Analisis</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-blue-400 transition-colors">
+                                        <input type="checkbox" class="bloom-cb w-4 h-4 accent-blue-600 rounded" value="C5-Evaluasi">
+                                        <span>C5-Evaluasi</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-blue-400 transition-colors">
+                                        <input type="checkbox" class="bloom-cb w-4 h-4 accent-blue-600 rounded" value="C6-Cipta">
+                                        <span>C6-Cipta</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">10B. Kedalaman Pemahaman (Taksonomi SOLO)</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-purple-400 transition-colors">
+                                        <input type="checkbox" class="solo-cb w-4 h-4 accent-purple-600 rounded" value="Prestruktural">
+                                        <span>Prestruktural</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-purple-400 transition-colors">
+                                        <input type="checkbox" class="solo-cb w-4 h-4 accent-purple-600 rounded" value="Unistruktural" checked>
+                                        <span>Unistruktural</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-purple-400 transition-colors">
+                                        <input type="checkbox" class="solo-cb w-4 h-4 accent-purple-600 rounded" value="Multistruktural" checked>
+                                        <span>Multistruktural</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-purple-400 transition-colors">
+                                        <input type="checkbox" class="solo-cb w-4 h-4 accent-purple-600 rounded" value="Relasional" checked>
+                                        <span>Relasional</span>
+                                    </label>
+                                    <label class="col-span-2 flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer text-xs font-medium hover:border-purple-400 transition-colors">
+                                        <input type="checkbox" class="solo-cb w-4 h-4 accent-purple-600 rounded" value="Abstrak Diperluas">
+                                        <span>Abstrak Diperluas (Extended Abstract)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 12. Jumlah Opsi Jawaban (Khusus PG) -->
+                        <div class="pt-1">
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">12. Jumlah Opsi Jawaban (Khusus PG)</label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" id="opt-btn-4" onclick="setOptionCount(4)" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition-all flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-list-ol"></i> 4 Opsi (A - D)
+                                </button>
+                                <button type="button" id="opt-btn-5" onclick="setOptionCount(5)" class="py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-list-ol"></i> 5 Opsi (A - E)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== PANEL KANAN (8 KOLOM): FORMAT & PRATINJAU ==================== -->
+            <section class="lg:col-span-8 space-y-6">
+
+                <!-- 11. Format & Jumlah Soal -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-layer-group text-emerald-600"></i> 11. Format &amp; Jumlah Soal
+                        </h3>
+                        <span id="badge-total-selected" class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            Total Terpilih: 5 Soal
+                        </span>
+                    </div>
+
+                    <!-- 7 Question Type Cards -->
+                    <div id="format-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 mb-5"></div>
+
+                    <!-- Error Banner -->
+                    <div id="ai-error-banner" class="hidden mb-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 flex items-start gap-2.5">
+                        <i class="fa-solid fa-triangle-exclamation mt-0.5 text-sm shrink-0"></i>
+                        <div class="flex-1" id="ai-error-message"></div>
+                    </div>
+
+                    <!-- Primary Generate Button -->
+                    <button type="button" id="btn-generate" onclick="generateAllQuestions()" class="w-full py-3.5 px-6 rounded-xl odheng-btn-primary disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm tracking-wide shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 border border-amber-400/30">
+                        <i class="fa-solid fa-wand-magic-sparkles text-base text-amber-300" id="btn-generate-icon"></i>
+                        <span id="btn-generate-label">GENERATE SOAL (ODHÈNG AI)</span>
+                    </button>
+                </div>
+
+                <!-- Lembar Kerja & Pratinjau Soal -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <!-- Header + Integration Action Toolbar -->
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <h3 class="font-bold text-sm text-slate-800 dark:text-white">Lembar Kerja &amp; Pratinjau Soal</h3>
+                            <span id="preview-count-pill" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">0 Butir</span>
+                        </div>
+
+                        <!-- Integration Toolbar (shown when questions exist) -->
+                        <div id="integration-toolbar" class="hidden flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="sendToQuizGenEditor()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl odheng-btn-primary text-white text-xs font-bold shadow-sm transition-colors" title="Transfer via localStorage (0 kuota Firebase)">
+                                <i class="fa-solid fa-paper-plane text-amber-300"></i> Kirim ke ODHÈNG Studio
+                            </button>
+                            <button type="button" id="btn-save-cloud" onclick="saveDraftToFirebase()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm transition-colors" title="Simpan terkompresi LZ-String ke Firebase Firestore">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Simpan Draft ke Firebase Cloud
+                            </button>
+                            <button type="button" onclick="downloadQuestionsJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-100 text-xs font-bold transition-colors" title="Unduh cadangan file JSON">
+                                <i class="fa-solid fa-download"></i> Unduh JSON
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Preview Body -->
+                    <div class="p-5 sm:p-6">
+                        <!-- Idle Empty State -->
+                        <div id="state-idle" class="py-16 text-center max-w-md mx-auto">
+                            <div class="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 border border-emerald-100 dark:border-emerald-800">
+                                <i class="fa-solid fa-file-pen text-2xl"></i>
+                            </div>
+                            <h4 class="text-lg font-extrabold text-slate-800 dark:text-white mb-2">Mari Susun Soal Hebat!</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-5">
+                                Pilih parameter di panel kiri dan tentukan jumlah tipe soal di atas. AI akan meramu soal lengkap dengan <b>Kunci Jawaban di Opsi A</b>, <b>Indikator Kisi-Kisi</b>, <b>Taksonomi Bloom &amp; SOLO</b>, serta <b>Pembahasan Mendalam</b>.
+                            </p>
+                            <button type="button" onclick="fillSimulationData(); generateAllQuestions();" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                                Mulai Buat Sekarang <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div id="state-loading" class="hidden py-16 text-center max-w-md mx-auto">
+                            <div class="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                                <i class="fa-solid fa-circle-notch fa-spin text-3xl"></i>
+                            </div>
+                            <h4 class="text-base font-extrabold text-slate-800 dark:text-white mb-1" id="loading-title">Sedang Meramu Soal dengan Gemini AI...</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" id="loading-subtitle">Menyelaraskan materi, Taksonomi Bloom &amp; SOLO, serta penempatan kunci di posisi A.</p>
+                        </div>
+
+                        <!-- Generated Questions Container -->
+                        <div id="state-results" class="hidden space-y-4">
+                            <!-- Mode Banner (if Fallback Simulation used) -->
+                            <div id="fallback-notice" class="hidden p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
+                                <i class="fa-solid fa-circle-info mt-0.5 shrink-0"></i>
+                                <div>
+                                    <b>Mode Simulasi Cerdas Aktif:</b> Koneksi API Gemini sedang tidak tersedia/offline, sehingga sistem menghasilkan paket soal simulasi terstruktur agar seluruh fitur pratinjau, transfer ke QuizGen, dan Firebase tetap dapat diuji.
+                                </div>
+                            </div>
+
+                            <!-- Quiz Header Summary -->
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <input type="text" id="res-quiz-title" class="w-full bg-transparent font-extrabold text-base text-slate-800 dark:text-white outline-none focus:underline" value="">
+                                    <p id="res-quiz-meta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">
+                                        <i class="fa-solid fa-key mr-1"></i> Kunci PG di A
+                                    </span>
+                                    <span id="res-total-weight" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
+                                        Total: 0 Poin
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Cards List -->
+                            <div id="questions-preview-list" class="space-y-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL: TAMBAH MAPEL MANUAL (MUATAN LOKAL) ==================== -->
+    <div id="modal-custom-subject" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-emerald-50 dark:bg-emerald-950/40">
+                <div>
+                    <h3 class="font-bold text-emerald-900 dark:text-emerald-200 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-book-medical text-emerald-600"></i> Mata Pelajaran Manual / Muatan Lokal
+                    </h3>
+                    <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">Tersimpan otomatis di browser (localStorage).</p>
+                </div>
+                <button type="button" onclick="closeCustomSubjectModal()" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="flex gap-2">
+                    <input type="text" id="input-custom-subject" onkeydown="if(event.key==='Enter'){ event.preventDefault(); addCustomSubject(); }" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" placeholder="Contoh: Bahasa Jawa, Bahasa Sunda, BTQ...">
+                    <button type="button" onclick="addCustomSubject()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Tambah</button>
+                </div>
+                <div>
+                    <p class="text-[11px] font-bold text-slate-400 uppercase mb-2">Pilihan Cepat:</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="quickAddSubject('Bahasa Jawa')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">+ Bahasa Jawa</button>
+                        <button type="button" onclick="quickAddSubject('Bahasa Sunda')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">+ Bahasa Sunda</button>
+                        <button type="button" onclick="quickAddSubject('Bahasa Bali')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">+ Bahasa Bali</button>
+                        <button type="button" onclick="quickAddSubject('Baca Tulis Al-Qur\'an (BTQ)')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">+ BTQ</button>
+                        <button type="button" onclick="quickAddSubject('Budaya Melayu')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">+ Budaya Melayu</button>
+                    </div>
+                </div>
+                <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase mb-2">Mapel Manual Tersimpan:</p>
+                    <div id="custom-subject-list" class="max-h-36 overflow-y-auto space-y-1.5"></div>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 text-right">
+                <button type="button" onclick="closeCustomSubjectModal()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold">Selesai</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PENGATURAN API KEY GEMINI ==================== -->
+    <div id="modal-apikey" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 dark:text-white text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-key text-amber-500"></i> Pengaturan API Key Gemini (Opsional)
+                </h3>
+                <button type="button" onclick="closeApiKeyModal()" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-slate-600 dark:text-slate-300">
+                <p class="leading-relaxed">
+                    Biarkan kosong untuk menggunakan panggilan Gemini API bawaan lingkungan ini. Jika Anda menghosting file ini secara mandiri di <b>Cloudflare Pages</b>, masukkan API Key Google AI Studio Anda di bawah ini (disimpan aman hanya di browser Anda).
+                </p>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Gemini API Key</label>
+                    <input type="password" id="input-gemini-key" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="AIzaSy... (kosongkan untuk bawaan)">
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                <button type="button" onclick="clearApiKey()" class="text-xs font-bold text-red-500 hover:text-red-600">Hapus Key</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Batal</button>
+                    <button type="button" onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 max-w-[90vw]">
+        <i class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        // =========================================================================
+        // 1. FIREBASE CONFIGURATION & AUTH SESSION CHECK
+        // =========================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDp4r7P177dlBPA33vIGf6G4Pwm0JwMpgA",
+            authDomain: "penilaian-akhir-jenjang.firebaseapp.com",
+            projectId: "penilaian-akhir-jenjang",
+            storageBucket: "penilaian-akhir-jenjang.firebasestorage.app",
+            messagingSenderId: "965529388065",
+            appId: "1:965529388065:web:15c0445333014b10eb0f60"
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUserProfile = null;
+        const CHUNK_CHAR_LIMIT = 700000;
+
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                auth = firebase.auth();
+            }
+        } catch (err) {
+            console.warn("Firebase init info:", err.message);
+        }
+
+        function updateSessionUI(status, text) {
+            const dot = document.getElementById('session-dot');
+            const label = document.getElementById('session-text');
+            if (!dot || !label) return;
+            dot.classList.remove('animate-pulse', 'bg-amber-400', 'bg-emerald-500', 'bg-slate-400');
+            if (status === 'connected') dot.classList.add('bg-emerald-500');
+            else if (status === 'local') dot.classList.add('bg-amber-400');
+            else dot.classList.add('bg-slate-400');
+            label.textContent = text;
+        }
+
+        function initFirebaseSession() {
+            if (!auth) {
+                updateSessionUI('local', 'Mode Lokal (Offline)');
+                return;
+            }
+            const timer = setTimeout(() => {
+                if (!currentUserProfile) updateSessionUI('local', 'Mode Lokal (Belum Login)');
+            }, 4500);
+
+            auth.onAuthStateChanged(async (user) => {
+                clearTimeout(timer);
+                if (!user) {
+                    currentUserProfile = null;
+                    updateSessionUI('local', 'Sesi Lokal (Login di Editor)');
+                    return;
+                }
+                try {
+                    const snap = await db.collection('users').doc(user.uid).get();
+                    if (snap.exists) {
+                        currentUserProfile = snap.data();
+                        updateSessionUI('connected', `${currentUserProfile.name || user.email} • ${currentUserProfile.schoolName || currentUserProfile.schoolId}`);
+                    } else {
+                        currentUserProfile = { uid: user.uid, name: user.displayName || user.email, schoolId: 'default', schoolName: '' };
+                        updateSessionUI('connected', user.displayName || user.email);
+                    }
+                } catch (e) {
+                    currentUserProfile = { uid: user.uid, name: user.email, schoolId: 'default', schoolName: '' };
+                    updateSessionUI('connected', user.email || 'Firebase Terhubung');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 2. KURIKULUM MERDEKA — PERMENDIKDASMEN NO. 13 TAHUN 2025
+        // =========================================================================
+        const PHASE_GRADE_MAP = {
+            'Fase A (SD)': ['Kelas 1', 'Kelas 2'],
+            'Fase B (SD)': ['Kelas 3', 'Kelas 4'],
+            'Fase C (SD)': ['Kelas 5', 'Kelas 6'],
+            'Fase D (SMP)': ['Kelas 7', 'Kelas 8', 'Kelas 9'],
+            'Fase E (SMA/SMK)': ['Kelas 10'],
+            'Fase F (SMA/SMK)': ['Kelas 11', 'Kelas 12']
+        };
+
+        const AGAMA_LIST = [
+            'Pendidikan Agama Islam dan Budi Pekerti',
+            'Pendidikan Agama Kristen dan Budi Pekerti',
+            'Pendidikan Agama Katolik dan Budi Pekerti',
+            'Pendidikan Agama Buddha dan Budi Pekerti',
+            'Pendidikan Agama Hindu dan Budi Pekerti',
+            'Pendidikan Agama Khonghucu dan Budi Pekerti'
+        ];
+
+        const SENI_SD = ['Seni Musik', 'Seni Rupa', 'Seni Teater', 'Seni Tari'];
+        const SENI_PRAKARYA = [
+            'Seni Musik', 'Seni Rupa', 'Seni Teater', 'Seni Tari',
+            'Prakarya: Budi Daya', 'Prakarya: Kerajinan', 'Prakarya: Rekayasa', 'Prakarya: Pengolahan'
+        ];
+
+        const SUBJECTS_BY_PHASE = {
+            'Fase A (SD)': [
+                { group: 'Mata Pelajaran Wajib (SD Kelas 1–2)', items: [...AGAMA_LIST, 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)'] },
+                { group: 'Seni dan Budaya', items: SENI_SD }
+            ],
+            'Fase B (SD)': [
+                { group: 'Mata Pelajaran Wajib (SD Kelas 3–4)', items: [...AGAMA_LIST, 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Bahasa Inggris'] },
+                { group: 'Seni dan Budaya', items: SENI_SD }
+            ],
+            'Fase C (SD)': [
+                { group: 'Mata Pelajaran Wajib (SD Kelas 5–6)', items: [...AGAMA_LIST, 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Bahasa Inggris'] },
+                { group: 'Seni dan Budaya', items: SENI_SD },
+                { group: 'Mata Pelajaran Pilihan (Permendikdasmen 13/2025)', items: ['Koding dan Kecerdasan Artifisial'] }
+            ],
+            'Fase D (SMP)': [
+                { group: 'Mata Pelajaran Wajib (SMP Kelas 7–9)', items: [...AGAMA_LIST, 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam (IPA)', 'Ilmu Pengetahuan Sosial (IPS)', 'Bahasa Inggris', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Informatika'] },
+                { group: 'Seni, Budaya, dan Prakarya', items: SENI_PRAKARYA },
+                { group: 'Mata Pelajaran Pilihan (Permendikdasmen 13/2025)', items: ['Koding dan Kecerdasan Artifisial'] }
+            ],
+            'Fase E (SMA/SMK)': [
+                { group: 'Mata Pelajaran Umum / Wajib (Kelas 10)', items: [...AGAMA_LIST, 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam (IPA)', 'Fisika', 'Kimia', 'Biologi', 'Ilmu Pengetahuan Sosial (IPS)', 'Sosiologi', 'Ekonomi', 'Sejarah', 'Geografi', 'Bahasa Inggris', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Informatika'] },
+                { group: 'Seni, Budaya, dan Prakarya', items: SENI_PRAKARYA },
+                { group: 'Mata Pelajaran Pilihan & Kejuruan', items: ['Koding dan Kecerdasan Artifisial', 'Projek IPAS (SMK)', 'Dasar-Dasar Program Keahlian (SMK)'] }
+            ],
+            'Fase F (SMA/SMK)': [
+                { group: 'Mata Pelajaran Umum / Wajib (Kelas 11–12)', items: [...AGAMA_LIST, 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Bahasa Inggris', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Sejarah'] },
+                { group: 'Seni dan Budaya', items: SENI_SD },
+                { group: 'Mata Pelajaran Pilihan (Permendikdasmen 13/2025)', items: ['Koding dan Kecerdasan Artifisial', 'Biologi', 'Kimia', 'Fisika', 'Informatika', 'Matematika Tingkat Lanjut', 'Sosiologi', 'Ekonomi', 'Geografi', 'Antropologi', 'Bahasa Indonesia Tingkat Lanjut', 'Bahasa Inggris Tingkat Lanjut', 'Bahasa Arab', 'Bahasa Jepang', 'Bahasa Jerman', 'Bahasa Korea', 'Bahasa Mandarin', 'Prakarya dan Kewirausahaan', 'Konsentrasi Keahlian (SMK)'] }
+            ]
+        };
+
+        const CUSTOM_SUBJECTS_KEY = 'quizgen_custom_subjects';
+        let customSubjects = JSON.parse(localStorage.getItem(CUSTOM_SUBJECTS_KEY) || '[]');
+
+        // =========================================================================
+        // 3. FORMAT SOAL & APPLICATION STATE
+        // =========================================================================
+        const QUESTION_FORMATS = [
+            { key: 'pg', label: 'Pilihan Ganda', desc: 'Pilihan tunggal (Kunci di A)', defaultCount: 3, checked: true, color: 'blue', icon: 'fa-regular fa-circle-dot' },
+            { key: 'pg_kompleks', label: 'PG Kompleks', desc: 'Jawaban benar > 1', defaultCount: 1, checked: true, color: 'emerald', icon: 'fa-regular fa-square-check' },
+            { key: 'isian', label: 'Isian Singkat', desc: 'Satu kata / frasa singkat', defaultCount: 0, checked: false, color: 'orange', icon: 'fa-solid fa-pen' },
+            { key: 'rumpang', label: 'Kalimat Rumpang', desc: 'Melengkapi [bagian kosong]', defaultCount: 0, checked: false, color: 'purple', icon: 'fa-solid fa-align-left' },
+            { key: 'menjodohkan', label: 'Menjodohkan', desc: 'Hubungkan dua kolom', defaultCount: 0, checked: false, color: 'pink', icon: 'fa-solid fa-code-compare' },
+            { key: 'drag_drop', label: 'Drag & Drop', desc: 'Klasifikasi ke kategori', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-hand-pointer' },
+            { key: 'uraian', label: 'Uraian / Essay', desc: 'Deskripsi / analisis bebas', defaultCount: 1, checked: true, color: 'teal', icon: 'fa-solid fa-align-justify' }
+        ];
+
+        const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+        const AppState = {
+            refSource: 'ai',
+            pdfText: '',
+            pdfFileName: '',
+            difficulty: 'Sedang',
+            optionCount: 4,
+            syncedIdentity: null,
+            counts: { pg: 3, pg_kompleks: 1, isian: 0, rumpang: 0, menjodohkan: 0, drag_drop: 0, uraian: 1 },
+            generatedQuiz: {
+                title: '',
+                description: '',
+                questions: []
+            }
+        };
+
+        // =========================================================================
+        // 4. UTILITIES (ESCAPE, TOAST, DARK MODE, API KEY)
+        // =========================================================================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        const genId = () => 'q_' + Math.random().toString(36).slice(2, 10);
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            el.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 3400);
+        }
+
+        function showErrorBanner(msg) {
+            const box = document.getElementById('ai-error-banner');
+            document.getElementById('ai-error-message').textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideErrorBanner() {
+            document.getElementById('ai-error-banner').classList.add('hidden');
+        }
+
+        // Dark Mode
+        function initDarkMode() {
+            const saved = localStorage.getItem('quizgen_ai_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = saved ? saved === 'dark' : prefersDark;
+            document.documentElement.classList.toggle('dark', isDark);
+            updateDarkModeIcon(isDark);
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('quizgen_ai_theme', isDark ? 'dark' : 'light');
+            updateDarkModeIcon(isDark);
+        }
+
+        function updateDarkModeIcon(isDark) {
+            const icon = document.getElementById('dark-mode-icon');
+            if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+        // Optional Gemini API Key Modal
+        function openApiKeyModal() {
+            document.getElementById('input-gemini-key').value = localStorage.getItem('quizgen_gemini_apikey') || '';
+            document.getElementById('modal-apikey').classList.remove('hidden');
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('modal-apikey').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('input-gemini-key').value.trim();
+            if (val) {
+                localStorage.setItem('quizgen_gemini_apikey', val);
+                showToast("API Key Gemini tersimpan di browser.");
+            } else {
+                localStorage.removeItem('quizgen_gemini_apikey');
+                showToast("Menggunakan panggilan Gemini API bawaan.");
+            }
+            closeApiKeyModal();
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('quizgen_gemini_apikey');
+            document.getElementById('input-gemini-key').value = '';
+            showToast("API Key dihapus. Kembali ke mode bawaan.");
+            closeApiKeyModal();
+        }
+
+        // =========================================================================
+        // 5. KONFIGURASI UI (FASE, KELAS, MAPEL, PDF, FORMAT SOAL)
+        // =========================================================================
+        function populateGrades(phase, preferredGrade = null) {
+            const gradeSel = document.getElementById('cfg-grade');
+            const list = PHASE_GRADE_MAP[phase] || ['Kelas 5', 'Kelas 6'];
+            gradeSel.innerHTML = list.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+            if (preferredGrade && list.includes(preferredGrade)) gradeSel.value = preferredGrade;
+        }
+
+        function populateSubjects(phase, preferredSubject = null) {
+            const sel = document.getElementById('cfg-subject');
+            const groups = SUBJECTS_BY_PHASE[phase] || SUBJECTS_BY_PHASE['Fase C (SD)'];
+            const allStandard = [];
+            let html = '';
+
+            groups.forEach(g => {
+                html += `<optgroup label="${escapeHtml(g.group)}">`;
+                g.items.forEach(item => {
+                    allStandard.push(item);
+                    html += `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`;
+                });
+                html += `</optgroup>`;
+            });
+
+            const manualList = [...customSubjects];
+            if (preferredSubject && !allStandard.includes(preferredSubject) && !manualList.includes(preferredSubject)) {
+                manualList.push(preferredSubject);
+            }
+
+            if (manualList.length > 0) {
+                html += `<optgroup label="Muatan Lokal / Mapel Manual">`;
+                manualList.forEach(item => {
+                    html += `<option value="${escapeHtml(item)}">${escapeHtml(item)} (Manual)</option>`;
+                });
+                html += `</optgroup>`;
+            }
+
+            html += `<optgroup label="Lainnya"><option value="__ADD_MANUAL__">+ Tambah Mapel Manual (Muatan Lokal)...</option></optgroup>`;
+            sel.innerHTML = html;
+
+            if (preferredSubject && Array.from(sel.options).some(o => o.value === preferredSubject)) {
+                sel.value = preferredSubject;
+            } else {
+                sel.value = allStandard.includes('Bahasa Indonesia') ? 'Bahasa Indonesia' : (allStandard[0] || '');
+            }
+        }
+
+        function onPhaseChange() {
+            const phase = document.getElementById('cfg-phase').value;
+            const currentSubj = document.getElementById('cfg-subject').value;
+            populateGrades(phase);
+            populateSubjects(phase, currentSubj);
+        }
+
+        function handleSubjectChange() {
+            const sel = document.getElementById('cfg-subject');
+            if (sel.value === '__ADD_MANUAL__') {
+                sel.selectedIndex = 0;
+                openCustomSubjectModal();
+            }
+        }
+
+        // Custom Subject Modal
+        function openCustomSubjectModal() {
+            document.getElementById('input-custom-subject').value = '';
+            renderCustomSubjectList();
+            document.getElementById('modal-custom-subject').classList.remove('hidden');
+            setTimeout(() => document.getElementById('input-custom-subject').focus(), 50);
+        }
+
+        function closeCustomSubjectModal() {
+            document.getElementById('modal-custom-subject').classList.add('hidden');
+        }
+
+        function renderCustomSubjectList() {
+            const box = document.getElementById('custom-subject-list');
+            if (customSubjects.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada mapel manual tersimpan.</p>`;
+                return;
+            }
+            box.innerHTML = customSubjects.map((s, idx) => `
+                <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    <button type="button" onclick="selectCustomSubject('${escapeHtml(s)}')" class="font-semibold text-left flex-1 truncate hover:text-emerald-600">${escapeHtml(s)}</button>
+                    <button type="button" onclick="removeCustomSubject(${idx})" class="text-slate-400 hover:text-red-500 ml-2"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function selectCustomSubject(name) {
+            const phase = document.getElementById('cfg-phase').value;
+            populateSubjects(phase, name);
+            closeCustomSubjectModal();
+        }
+
+        function quickAddSubject(name) {
+            document.getElementById('input-custom-subject').value = name;
+            addCustomSubject();
+        }
+
+        function addCustomSubject() {
+            const input = document.getElementById('input-custom-subject');
+            const name = input.value.trim();
+            if (!name) return;
+            if (!customSubjects.includes(name)) {
+                customSubjects.push(name);
+                localStorage.setItem(CUSTOM_SUBJECTS_KEY, JSON.stringify(customSubjects));
+            }
+            const phase = document.getElementById('cfg-phase').value;
+            populateSubjects(phase, name);
+            renderCustomSubjectList();
+            showToast(`Mapel "${name}" ditambahkan!`);
+            closeCustomSubjectModal();
+        }
+
+        function removeCustomSubject(idx) {
+            customSubjects.splice(idx, 1);
+            localStorage.setItem(CUSTOM_SUBJECTS_KEY, JSON.stringify(customSubjects));
+            const phase = document.getElementById('cfg-phase').value;
+            populateSubjects(phase);
+            renderCustomSubjectList();
+        }
+
+        // Reference Source Tabs
+        function setRefTab(tab) {
+            AppState.refSource = tab;
+            ['ai', 'pdf', 'text'].forEach(t => {
+                const btn = document.getElementById('ref-tab-' + t);
+                const panel = document.getElementById('ref-panel-' + t);
+                if (t === tab) {
+                    btn.className = "py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-sm";
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = "py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white";
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        // Client-Side PDF Text Extraction using pdf.js
+        async function handlePdfExtract(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const statusEl = document.getElementById('pdf-extract-status');
+            statusEl.classList.remove('hidden');
+
+            if (file.size > 10 * 1024 * 1024) {
+                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-xmark-circle mr-1"></i> Ukuran PDF melebihi 10 MB.</span>`;
+                return;
+            }
+
+            statusEl.innerHTML = `<span class="text-blue-600 dark:text-blue-400 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengekstrak teks dari ${escapeHtml(file.name)}...</span>`;
+
+            try {
+                if (typeof pdfjsLib !== 'undefined') {
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    const buffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+                    let extracted = '';
+                    const maxPages = Math.min(pdf.numPages, 20);
+                    for (let p = 1; p <= maxPages; p++) {
+                        const page = await pdf.getPage(p);
+                        const content = await page.getTextContent();
+                        extracted += content.items.map(i => i.str).join(' ') + '\n';
+                    }
+                    AppState.pdfText = extracted.trim().slice(0, 14000);
+                    AppState.pdfFileName = file.name;
+                    if (!AppState.pdfText) {
+                        statusEl.innerHTML = `<span class="text-amber-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> PDF berupa hasil scan gambar tanpa teks. Gunakan tab "Teks" untuk menempel materi.</span>`;
+                    } else {
+                        statusEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold"><i class="fa-solid fa-check-circle mr-1"></i> ${escapeHtml(file.name)} (${pdf.numPages} hal, ${AppState.pdfText.length} karakter) siap digunakan!</span>`;
+                    }
+                } else {
+                    throw new Error("Library pdf.js tidak tersedia.");
+                }
+            } catch (err) {
+                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Gagal membaca PDF: ${escapeHtml(err.message)}</span>`;
+            }
+        }
+
+        // Difficulty & Option Count
+        function setDifficulty(level) {
+            AppState.difficulty = level;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                if (btn.dataset.diff === level) {
+                    btn.className = "diff-btn py-2 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition-all";
+                } else {
+                    btn.className = "diff-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all";
+                }
+            });
+        }
+
+        function setOptionCount(count) {
+            AppState.optionCount = count;
+            const b4 = document.getElementById('opt-btn-4');
+            const b5 = document.getElementById('opt-btn-5');
+            const activeCls = "py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition-all flex items-center justify-center gap-1.5";
+            const idleCls = "py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-1.5";
+            b4.className = count === 4 ? activeCls : idleCls;
+            b5.className = count === 5 ? activeCls : idleCls;
+        }
+
+        // Format Cards (7 Types)
+        function renderFormatCards() {
+            const grid = document.getElementById('format-cards-grid');
+            grid.innerHTML = QUESTION_FORMATS.map(fmt => {
+                const count = AppState.counts[fmt.key] || 0;
+                const isChecked = count > 0;
+                return `
+                <div class="rounded-xl border ${isChecked ? 'border-emerald-400 dark:border-emerald-600 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'} p-3.5 transition-all flex items-center justify-between gap-2">
+                    <label class="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleFormatType('${fmt.key}', this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-800 dark:text-white truncate">${fmt.label}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${fmt.desc}</div>
+                        </div>
+                    </label>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="stepFormatCount('${fmt.key}', -1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-white font-bold text-xs flex items-center justify-center">-</button>
+                        <span class="w-7 text-center text-xs font-extrabold text-slate-800 dark:text-white">${count}</span>
+                        <button type="button" onclick="stepFormatCount('${fmt.key}', 1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-white font-bold text-xs flex items-center justify-center">+</button>
+                    </div>
+                </div>`;
+            }).join('');
+            updateTotalBadge();
+        }
+
+        function toggleFormatType(key, checked) {
+            AppState.counts[key] = checked ? Math.max(1, AppState.counts[key] || 1) : 0;
+            renderFormatCards();
+        }
+
+        function stepFormatCount(key, delta) {
+            const next = Math.max(0, Math.min(20, (AppState.counts[key] || 0) + delta));
+            AppState.counts[key] = next;
+            renderFormatCards();
+        }
+
+        function getTotalSelectedQuestions() {
+            return Object.values(AppState.counts).reduce((a, b) => a + (Number(b) || 0), 0);
+        }
+
+        function updateTotalBadge() {
+            const total = getTotalSelectedQuestions();
+            document.getElementById('badge-total-selected').textContent = `Total Terpilih: ${total} Soal`;
+        }
+
+        // Fill Quick Simulation Data
+        function fillSimulationData() {
+            document.getElementById('cfg-exam-type').value = 'Sumatif Akhir Semester (SAS)';
+            document.getElementById('cfg-phase').value = 'Fase C (SD)';
+            populateGrades('Fase C (SD)', 'Kelas 5');
+            populateSubjects('Fase C (SD)', 'Ilmu Pengetahuan Alam dan Sosial (IPAS)');
+            document.getElementById('cfg-semester').value = '1 (Ganjil)';
+            document.getElementById('cfg-duration').value = 90;
+            document.getElementById('cfg-topic').value = 'Ekosistem, rantai makanan, jaring-jaring makanan, perpindahan energi antar makhluk hidup, serta dampak aktivitas manusia terhadap keseimbangan ekosistem.';
+            setRefTab('ai');
+            setDifficulty('Campur');
+            setOptionCount(4);
+
+            // Check balanced Bloom & SOLO
+            document.querySelectorAll('.bloom-cb').forEach(cb => {
+                cb.checked = ['C2-Paham', 'C3-Terap', 'C4-Analisis', 'C5-Evaluasi'].includes(cb.value);
+            });
+            document.querySelectorAll('.solo-cb').forEach(cb => {
+                cb.checked = ['Unistruktural', 'Multistruktural', 'Relasional'].includes(cb.value);
+            });
+
+            AppState.counts = { pg: 2, pg_kompleks: 1, isian: 1, rumpang: 1, menjodohkan: 1, drag_drop: 1, uraian: 1 };
+            renderFormatCards();
+            hideErrorBanner();
+            showToast("Data simulasi Kurikulum Merdeka berhasil diisi!");
+        }
+
+        // =========================================================================
+        // 6. GEMINI AI GENERATION ENGINE + SMART FALLBACK
+        // =========================================================================
+        function collectConfig() {
+            const bloomLevels = Array.from(document.querySelectorAll('.bloom-cb:checked')).map(c => c.value);
+            const soloLevels = Array.from(document.querySelectorAll('.solo-cb:checked')).map(c => c.value);
+            return {
+                examType: document.getElementById('cfg-exam-type').value,
+                phase: document.getElementById('cfg-phase').value,
+                grade: document.getElementById('cfg-grade').value,
+                subject: document.getElementById('cfg-subject').value,
+                semester: document.getElementById('cfg-semester').value,
+                duration: parseInt(document.getElementById('cfg-duration').value) || 90,
+                topic: document.getElementById('cfg-topic').value.trim(),
+                refSource: AppState.refSource,
+                refText: AppState.refSource === 'pdf' ? AppState.pdfText : (AppState.refSource === 'text' ? document.getElementById('cfg-ref-text').value.trim() : ''),
+                difficulty: AppState.difficulty,
+                bloomLevels,
+                soloLevels,
+                optionCount: AppState.optionCount,
+                counts: { ...AppState.counts }
+            };
+        }
+
+        // Enforce Key at Index 0 (Opsi A) for pg & pg_kompleks
+        function normalizeQuestionObject(q, optionCount) {
+            const validTypes = ['pg', 'pg_kompleks', 'isian', 'rumpang', 'menjodohkan', 'drag_drop', 'uraian'];
+            const type = validTypes.includes(q.type) ? q.type : 'pg';
+            const out = {
+                id: q.id || genId(),
+                type,
+                question: q.question || 'Pertanyaan belum diisi.',
+                bloom: q.bloom || 'C2-Paham',
+                solo: q.solo || 'Multistruktural',
+                difficulty: q.difficulty || 'Sedang',
+                weight: Number(q.weight) || (type === 'uraian' ? 20 : (type === 'pg' ? 10 : 15)),
+                indicator: q.indicator || 'Peserta didik mampu memahami dan menerapkan konsep materi sesuai tujuan pembelajaran.',
+                explanation: q.explanation || 'Pembahasan merujuk pada konsep utama materi pembelajaran.'
+            };
+
+            if (type === 'pg' || type === 'pg_kompleks') {
+                let opts = Array.isArray(q.options) ? q.options.map(o => ({
+                    text: typeof o === 'string' ? o : (o.text || ''),
+                    isCorrect: typeof o === 'object' ? !!o.isCorrect : false
+                })) : [];
+
+                if (opts.length < 2) {
+                    opts = [
+                        { text: 'Jawaban Benar', isCorrect: true },
+                        { text: 'Pengecoh 1', isCorrect: false },
+                        { text: 'Pengecoh 2', isCorrect: false },
+                        { text: 'Pengecoh 3', isCorrect: false }
+                    ];
+                }
+
+                // Ensure correct option(s) are strictly placed starting at index 0 (Opsi A)
+                const correctOnes = opts.filter(o => o.isCorrect);
+                const wrongOnes = opts.filter(o => !o.isCorrect);
+                if (correctOnes.length === 0) {
+                    opts[0].isCorrect = true;
+                } else if (type === 'pg') {
+                    opts = [correctOnes[0], ...correctOnes.slice(1).map(o => ({ ...o, isCorrect: false })), ...wrongOnes];
+                } else {
+                    opts = [...correctOnes, ...wrongOnes];
+                }
+                out.options = opts.slice(0, Math.max(optionCount, opts.length));
+                out.answer = type === 'pg' ? 'A' : out.options.map((o, i) => o.isCorrect ? LETTERS[i] : null).filter(Boolean).join(', ');
+            } else if (type === 'isian') {
+                out.answer = q.answer || 'Jawaban Singkat';
+            } else if (type === 'rumpang') {
+                if (!/\[.*?\]/.test(out.question)) {
+                    out.question += ' [jawaban]';
+                }
+                const matches = [...out.question.matchAll(/\[(.*?)\]/g)].map(m => m[1]);
+                out.answer = matches.join(', ');
+            } else if (type === 'menjodohkan') {
+                out.pairs = Array.isArray(q.pairs) && q.pairs.length >= 2
+                    ? q.pairs.map(p => ({ left: p.left || 'Pernyataan', right: p.right || 'Pasangan' }))
+                    : [{ left: 'Konsep A', right: 'Penjelasan A' }, { left: 'Konsep B', right: 'Penjelasan B' }, { left: 'Konsep C', right: 'Penjelasan C' }];
+            } else if (type === 'drag_drop') {
+                out.categories = Array.isArray(q.categories) && q.categories.length >= 2 ? q.categories : ['Kategori 1', 'Kategori 2'];
+                out.items = Array.isArray(q.items) && q.items.length >= 2
+                    ? q.items.map(it => ({ text: it.text || 'Item', category: out.categories.includes(it.category) ? it.category : out.categories[0] }))
+                    : [{ text: 'Item 1', category: out.categories[0] }, { text: 'Item 2', category: out.categories[1] }];
+            } else if (type === 'uraian') {
+                out.answer = q.answer || 'Lihat rubrik penilaian di pembahasan.';
+            }
+
+            return out;
+        }
+
+        async function fetchGeminiWithBackoff(payload, maxRetries = 4) {
+            const customKey = localStorage.getItem('quizgen_gemini_apikey') || '';
+            const apiKey = customKey || "";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let delay = 1000;
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) return await res.json();
+                    if (res.status !== 429 && res.status < 500) {
+                        const errTxt = await res.text();
+                        throw new Error(`HTTP ${res.status}: ${errTxt}`);
+                    }
+                } catch (err) {
+                    if (attempt === maxRetries - 1) throw err;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+            throw new Error("Koneksi ke Gemini API gagal setelah beberapa percobaan.");
+        }
+
+        function buildGeminiPayload(cfg, customCounts = null) {
+            const counts = customCounts || cfg.counts;
+            const total = Object.values(counts).reduce((a, b) => a + b, 0);
+
+            const systemPrompt = `Anda adalah Asisten Evaluasi Guru profesional ahli Kurikulum Merdeka (Permendikdasmen No. 13 Tahun 2025), Taksonomi Bloom Revisi (C1-C6), dan Taksonomi SOLO (Prestruktural, Unistruktural, Multistruktural, Relasional, Abstrak Diperluas).
+Susun soal asesmen berkualitas tinggi dalam Bahasa Indonesia yang baku dan kontekstual.
+ATURAN WAJIB:
+1. Untuk tipe "pg" (Pilihan Ganda): wajib membuat tepat ${cfg.optionCount} objek dalam array "options", dengan TEPAT SATU opsi bernilai isCorrect: true dan WAJIB diletakkan pada indeks 0 (Opsi A).
+2. Untuk tipe "pg_kompleks": wajib membuat tepat ${cfg.optionCount} objek dalam array "options", dengan MINIMAL DUA opsi bernilai isCorrect: true dan letakkan seluruh opsi benar di indeks awal (dimulai dari indeks 0 / Opsi A).
+3. Untuk tipe "isian": isi field "answer" dengan kata atau frasa jawaban singkat yang tepat.
+4. Untuk tipe "rumpang": tuliskan kalimat di field "question" yang memiliki 2 sampai 3 bagian jawaban di dalam tanda kurung siku, misal: "Tumbuhan hijau membuat makanannya sendiri melalui proses [fotosintesis] dengan bantuan cahaya [matahari]."
+5. Untuk tipe "menjodohkan": isi array "pairs" berisi 3-4 pasangan { "left": "...", "right": "..." }.
+6. Untuk tipe "drag_drop": isi "categories" (2-3 kategori) dan "items" (4-6 item dengan field "category" yang PERSIS sama dengan salah satu isi "categories").
+7. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
+8. Jika soal mengandung rumus matematika/IPA, gunakan format LaTeX dengan tanda $...$ (inline) atau $$...$$ (blok).
+9. Setiap soal WAJIB memiliki: "type", "question", "bloom", "solo", "difficulty", "weight" (angka bobot poin), "indicator" (dimulai dengan "Peserta didik mampu..."), dan "explanation".`;
+
+            const userPrompt = `Buatkan paket soal asesmen dengan spesifikasi:
+- Jenis Ujian: ${cfg.examType}
+- Fase / Kelas: ${cfg.phase} / ${cfg.grade}
+- Mata Pelajaran: ${cfg.subject} (Semester ${cfg.semester})
+- Alokasi Waktu: ${cfg.duration} menit
+- Topik / CP / Tujuan Pembelajaran: ${cfg.topic || 'Sesuai teks referensi'}
+- Tingkat Kesulitan: ${cfg.difficulty}
+- Taksonomi Bloom: ${cfg.bloomLevels.join(', ') || 'C2-Paham, C3-Terap'}
+- Taksonomi SOLO: ${cfg.soloLevels.join(', ') || 'Multistruktural, Relasional'}
+${cfg.refText ? `\nMateri Referensi:\n"""\n${cfg.refText.slice(0, 10000)}\n"""\n` : ''}
+Distribusi jumlah soal WAJIB TEPAT:
+- pg: ${counts.pg || 0}
+- pg_kompleks: ${counts.pg_kompleks || 0}
+- isian: ${counts.isian || 0}
+- rumpang: ${counts.rumpang || 0}
+- menjodohkan: ${counts.menjodohkan || 0}
+- drag_drop: ${counts.drag_drop || 0}
+- uraian: ${counts.uraian || 0}
+Total: ${total} soal.`;
+
+            return {
+                contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            title: { type: "STRING" },
+                            description: { type: "STRING" },
+                            questions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        type: { type: "STRING" },
+                                        question: { type: "STRING" },
+                                        bloom: { type: "STRING" },
+                                        solo: { type: "STRING" },
+                                        difficulty: { type: "STRING" },
+                                        weight: { type: "INTEGER" },
+                                        indicator: { type: "STRING" },
+                                        explanation: { type: "STRING" },
+                                        answer: { type: "STRING" },
+                                        options: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: { text: { type: "STRING" }, isCorrect: { type: "BOOLEAN" } },
+                                                required: ["text", "isCorrect"]
+                                            }
+                                        },
+                                        pairs: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: { left: { type: "STRING" }, right: { type: "STRING" } },
+                                                required: ["left", "right"]
+                                            }
+                                        },
+                                        categories: { type: "ARRAY", items: { type: "STRING" } },
+                                        items: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: { text: { type: "STRING" }, category: { type: "STRING" } },
+                                                required: ["text", "category"]
+                                            }
+                                        }
+                                    },
+                                    required: ["type", "question", "bloom", "solo", "difficulty", "weight", "indicator", "explanation"]
+                                }
+                            }
+                        },
+                        required: ["title", "description", "questions"]
+                    }
+                }
+            };
+        }
+
+        // Smart Fallback Simulation Generator (if offline / API fails)
+        function generateSmartFallbackQuestions(cfg, customCounts = null) {
+            const counts = customCounts || cfg.counts;
+            const topicShort = (cfg.topic || cfg.subject).split(/[.,\n]/)[0].trim() || cfg.subject;
+            const blooms = cfg.bloomLevels.length ? cfg.bloomLevels : ['C2-Paham', 'C3-Terap', 'C4-Analisis'];
+            const solos = cfg.soloLevels.length ? cfg.soloLevels : ['Unistruktural', 'Multistruktural', 'Relasional'];
+            const diffPool = cfg.difficulty === 'Campur' ? ['Mudah', 'Sedang', 'Sulit'] : [cfg.difficulty];
+            const list = [];
+            let seq = 0;
+
+            const pick = (arr) => arr[seq % arr.length];
+
+            for (let i = 0; i < (counts.pg || 0); i++) {
+                seq++;
+                const opts = [
+                    { text: `Pernyataan paling tepat mengenai konsep utama ${topicShort}`, isCorrect: true },
+                    { text: `Penjelasan yang kurang sesuai dengan prinsip ${topicShort}`, isCorrect: false },
+                    { text: `Contoh penerapan yang keliru pada materi ${cfg.subject}`, isCorrect: false },
+                    { text: `Kesimpulan yang bertentangan dengan fakta ${topicShort}`, isCorrect: false }
+                ];
+                if (cfg.optionCount === 5) opts.push({ text: `Faktor lain yang tidak berhubungan langsung dengan ${topicShort}`, isCorrect: false });
+                list.push(normalizeQuestionObject({
+                    type: 'pg',
+                    question: `Perhatikan kajian mengenai ${topicShort} pada mata pelajaran ${cfg.subject} (${cfg.grade}). Manakah pernyataan yang paling tepat menggambarkan hubungan konsep tersebut?`,
+                    options: opts,
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 10,
+                    indicator: `Peserta didik mampu mengidentifikasi dan menganalisis konsep utama pada materi ${topicShort}.`,
+                    explanation: `Kunci jawaban berada di opsi A karena merangkum prinsip dasar ${topicShort} secara akurat sesuai capaian pembelajaran ${cfg.phase}.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.pg_kompleks || 0); i++) {
+                seq++;
+                const opts = [
+                    { text: `Komponen utama pertama yang berperan dalam ${topicShort}`, isCorrect: true },
+                    { text: `Dampak positif dari penerapan prinsip ${topicShort}`, isCorrect: true },
+                    { text: `Pernyataan pengecoh yang tidak relevan dengan ${cfg.subject}`, isCorrect: false },
+                    { text: `Asumsi keliru yang menyimpang dari konsep ${topicShort}`, isCorrect: false }
+                ];
+                if (cfg.optionCount === 5) opts.push({ text: `Pengecoh tambahan di luar lingkup ${topicShort}`, isCorrect: false });
+                list.push(normalizeQuestionObject({
+                    type: 'pg_kompleks',
+                    question: `Pilihlah DUA pernyataan yang benar terkait karakteristik dan penerapan ${topicShort}!`,
+                    options: opts,
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu mengevaluasi beberapa pernyataan benar terkait ${topicShort}.`,
+                    explanation: `Dua jawaban benar ditempatkan pada posisi A dan B (otomatis diacak saat ujian siswa).`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.isian || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'isian',
+                    question: `Tuliskan satu istilah pokok yang menjadi fokus utama pada pembahasan ${topicShort} dalam mata pelajaran ${cfg.subject}!`,
+                    answer: topicShort.split(' ')[0] || 'Konsep Utama',
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 10,
+                    indicator: `Peserta didik mampu menyebutkan istilah kunci pada materi ${topicShort}.`,
+                    explanation: `Jawaban singkat merujuk pada konsep dasar ${topicShort}.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.rumpang || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'rumpang',
+                    question: `Dalam pembelajaran ${cfg.subject} tentang ${topicShort}, keseimbangan sistem bergantung pada [interaksi] antar komponen dan [peran] masing-masing elemen di dalamnya.`,
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu melengkapi pernyataan konsep ${topicShort} secara tepat.`,
+                    explanation: `Kata kunci di dalam tanda kurung siku menjadi jawaban rumpang otomatis.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.menjodohkan || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'menjodohkan',
+                    question: `Pasangkan konsep berikut dengan penjelasan yang tepat mengenai ${topicShort}!`,
+                    pairs: [
+                        { left: `Unsur Utama ${topicShort}`, right: 'Berperan sebagai fondasi sistem' },
+                        { left: 'Proses Perubahan', right: 'Menunjukkan keterkaitan antar komponen' },
+                        { left: 'Upaya Pelestarian / Solusi', right: 'Menjaga keberlanjutan dan keseimbangan' }
+                    ],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu menghubungkan konsep dan fungsi pada materi ${topicShort}.`,
+                    explanation: `Setiap pasangan mencerminkan hubungan sebab-akibat pada ${topicShort}.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.drag_drop || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'drag_drop',
+                    question: `Kelompokkan pernyataan berikut ke dalam kategori yang tepat terkait ${topicShort}!`,
+                    categories: ['Faktor Pendukung', 'Faktor Penghambat'],
+                    items: [
+                        { text: `Penerapan prinsip ${topicShort} secara konsisten`, category: 'Faktor Pendukung' },
+                        { text: 'Kolaborasi dan kesadaran lingkungan', category: 'Faktor Pendukung' },
+                        { text: 'Tindakan yang merusak keseimbangan sistem', category: 'Faktor Penghambat' },
+                        { text: 'Kurangnya pemahaman terhadap dampak jangka panjang', category: 'Faktor Penghambat' }
+                    ],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu mengklasifikasikan faktor pendukung dan penghambat pada ${topicShort}.`,
+                    explanation: `Klasifikasi didasarkan pada dampak positif dan negatif terhadap ${topicShort}.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.uraian || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'uraian',
+                    question: `Analisislah satu permasalahan nyata yang berkaitan dengan ${topicShort} di lingkungan sekitar Anda, lalu jelaskan 2 langkah solusi konkret yang dapat dilakukan!`,
+                    answer: 'Dinilai berdasarkan rubrik ketepatan analisis masalah dan relevansi solusi.',
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 20,
+                    indicator: `Peserta didik mampu menganalisis masalah nyata dan merancang solusi berbasis ${topicShort}.`,
+                    explanation: `Rubrik Penskoran (Maks. 20 Poin): Identifikasi masalah akurat (8 poin), 2 solusi logis & aplikatif (8 poin), runtut dan bahasa jelas (4 poin).`
+                }, cfg.optionCount));
+            }
+
+            return {
+                title: `${cfg.examType} — ${cfg.subject} (${cfg.grade})`,
+                description: `Asesmen ${cfg.subject} Semester ${cfg.semester} | Topik: ${topicShort}`,
+                questions: list
+            };
+        }
+
+        async function generateAllQuestions() {
+            hideErrorBanner();
+            const total = getTotalSelectedQuestions();
+            if (total === 0) {
+                showErrorBanner("Pilih minimal 1 soal pada bagian Format & Jumlah Soal di atas.");
+                return;
+            }
+            if (total > 25) {
+                showErrorBanner("Maksimal 25 soal per sekali generate agar kualitas tetap optimal.");
+                return;
+            }
+
+            const cfg = collectConfig();
+            if (cfg.refSource === 'ai' && !cfg.topic) {
+                showErrorBanner("Isi Topik Materi / CP terlebih dahulu, atau klik tombol 'Isi Data Simulasi' di kiri atas.");
+                return;
+            }
+            if (cfg.refSource === 'pdf' && !cfg.refText) {
+                showErrorBanner("Unggah file PDF referensi yang memiliki teks terlebih dahulu.");
+                return;
+            }
+            if (cfg.refSource === 'text' && !cfg.refText) {
+                showErrorBanner("Tempelkan teks bacaan materi pada kolom referensi terlebih dahulu.");
+                return;
+            }
+            if (cfg.bloomLevels.length === 0 && cfg.soloLevels.length === 0) {
+                showErrorBanner("Pilih minimal satu level kognitif pada Taksonomi Bloom atau Taksonomi SOLO.");
+                return;
+            }
+
+            setLoadingUI(true, `Menyusun ${total} Soal ${cfg.subject}...`, `Menerapkan ${cfg.bloomLevels.join(', ') || 'Bloom'} & ${cfg.soloLevels.join(', ') || 'SOLO'} dengan kunci PG di Opsi A.`);
+            document.getElementById('fallback-notice').classList.add('hidden');
+
+            try {
+                const payload = buildGeminiPayload(cfg);
+                const result = await fetchGeminiWithBackoff(payload);
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error("Respons AI kosong.");
+
+                const parsed = JSON.parse(rawText);
+                const normalized = (parsed.questions || []).map(q => normalizeQuestionObject(q, cfg.optionCount));
+                if (normalized.length === 0) throw new Error("AI tidak mengembalikan butir soal.");
+
+                AppState.generatedQuiz = {
+                    title: parsed.title || `${cfg.examType} — ${cfg.subject} (${cfg.grade})`,
+                    description: parsed.description || `Alokasi Waktu: ${cfg.duration} menit • Topik: ${cfg.topic}`,
+                    questions: normalized
+                };
+
+                renderPreviewList();
+                showToast(`✨ ${normalized.length} soal berhasil dibuat oleh Gemini AI!`);
+            } catch (err) {
+                // Smart Fallback Mode agar tetap bisa diuji coba secara offline/saat API tidak terjangkau
+                const fallbackData = generateSmartFallbackQuestions(cfg);
+                AppState.generatedQuiz = fallbackData;
+                document.getElementById('fallback-notice').classList.remove('hidden');
+                renderPreviewList();
+                showToast("Mode Simulasi Cerdas digunakan (API tidak terjangkau).");
+            } finally {
+                setLoadingUI(false);
+            }
+        }
+
+        function setLoadingUI(isLoading, title = '', subtitle = '') {
+            const btn = document.getElementById('btn-generate');
+            const icon = document.getElementById('btn-generate-icon');
+            const label = document.getElementById('btn-generate-label');
+            btn.disabled = isLoading;
+
+            if (isLoading) {
+                icon.className = "fa-solid fa-spinner fa-spin text-base";
+                label.textContent = "SEDANG MENYUSUN SOAL (AI)...";
+                document.getElementById('loading-title').textContent = title;
+                document.getElementById('loading-subtitle').textContent = subtitle;
+                document.getElementById('state-idle').classList.add('hidden');
+                document.getElementById('state-results').classList.add('hidden');
+                document.getElementById('state-loading').classList.remove('hidden');
+            } else {
+                icon.className = "fa-solid fa-wand-magic-sparkles text-base";
+                label.textContent = "GENERATE SOAL (AI)";
+                document.getElementById('state-loading').classList.add('hidden');
+            }
+        }
+
+        // Regenerate Single Question
+        async function regenerateSingleQuestion(index) {
+            const targetQ = AppState.generatedQuiz.questions[index];
+            if (!targetQ) return;
+            const cfg = collectConfig();
+            const singleCounts = { pg: 0, pg_kompleks: 0, isian: 0, rumpang: 0, menjodohkan: 0, drag_drop: 0, uraian: 0 };
+            singleCounts[targetQ.type] = 1;
+
+            const btn = document.getElementById(`btn-regen-${index}`);
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>'; }
+
+            try {
+                const payload = buildGeminiPayload(cfg, singleCounts);
+                const result = await fetchGeminiWithBackoff(payload, 3);
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error("Empty");
+                const parsed = JSON.parse(rawText);
+                if (parsed.questions && parsed.questions[0]) {
+                    AppState.generatedQuiz.questions[index] = normalizeQuestionObject(parsed.questions[0], cfg.optionCount);
+                    renderPreviewList();
+                    showToast(`Soal nomor ${index + 1} berhasil diregenerasi!`);
+                }
+            } catch (err) {
+                const fb = generateSmartFallbackQuestions(cfg, singleCounts);
+                if (fb.questions[0]) {
+                    AppState.generatedQuiz.questions[index] = fb.questions[0];
+                    renderPreviewList();
+                    showToast(`Soal nomor ${index + 1} diperbarui (Simulasi).`);
+                }
+            }
+        }
+
+        function deletePreviewQuestion(index) {
+            AppState.generatedQuiz.questions.splice(index, 1);
+            renderPreviewList();
+            showToast("Butir soal dihapus dari pratinjau.");
+        }
+
+        // =========================================================================
+        // 7. RENDER PRATINJAU SOAL + KATEX
+        // =========================================================================
+        function getTypeBadgeInfo(type) {
+            const map = {
+                pg: { label: 'Pilihan Ganda', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300' },
+                pg_kompleks: { label: 'PG Kompleks', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' },
+                isian: { label: 'Isian Singkat', cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300' },
+                rumpang: { label: 'Kalimat Rumpang', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300' },
+                menjodohkan: { label: 'Menjodohkan', cls: 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300' },
+                drag_drop: { label: 'Drag & Drop', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
+                uraian: { label: 'Uraian / Essay', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300' }
+            };
+            return map[type] || { label: type, cls: 'bg-slate-100 text-slate-700' };
+        }
+
+        function renderPreviewList() {
+            const qs = AppState.generatedQuiz.questions || [];
+            const toolbar = document.getElementById('integration-toolbar');
+            const countPill = document.getElementById('preview-count-pill');
+
+            if (qs.length === 0) {
+                document.getElementById('state-results').classList.add('hidden');
+                document.getElementById('state-idle').classList.remove('hidden');
+                toolbar.classList.add('hidden');
+                countPill.classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('state-idle').classList.add('hidden');
+            document.getElementById('state-results').classList.remove('hidden');
+            toolbar.classList.remove('hidden');
+            countPill.classList.remove('hidden');
+            countPill.textContent = `${qs.length} Butir`;
+
+            const cfg = collectConfig();
+            document.getElementById('res-quiz-title').value = AppState.generatedQuiz.title;
+            document.getElementById('res-quiz-meta').textContent = `${cfg.examType} • ${cfg.subject} • ${cfg.grade} (${cfg.phase}) • Semester ${cfg.semester} • ${cfg.duration} Menit`;
+
+            const totalWeight = qs.reduce((acc, q) => acc + (Number(q.weight) || 10), 0);
+            document.getElementById('res-total-weight').textContent = `Total: ${totalWeight} Poin`;
+
+            const container = document.getElementById('questions-preview-list');
+            container.innerHTML = qs.map((q, idx) => {
+                const tInfo = getTypeBadgeInfo(q.type);
+                let bodyHtml = '';
+
+                if (q.type === 'pg' || q.type === 'pg_kompleks') {
+                    bodyHtml = `<div class="space-y-2 mt-3">` + (q.options || []).map((opt, oIdx) => {
+                        const letter = LETTERS[oIdx] || (oIdx + 1);
+                        const isKey = !!opt.isCorrect;
+                        return `
+                        <div class="flex items-start gap-2.5 p-2.5 rounded-xl border text-xs ${isKey ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 font-semibold' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300'}">
+                            <span class="w-6 h-6 rounded-lg flex items-center justify-center font-extrabold shrink-0 ${isKey ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${letter}</span>
+                            <div class="flex-1 pt-0.5 leading-relaxed">${escapeHtml(opt.text)}</div>
+                            ${isKey ? `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white shrink-0">Kunci</span>` : ''}
+                        </div>`;
+                    }).join('') + `</div>`;
+                } else if (q.type === 'isian') {
+                    bodyHtml = `<div class="mt-3 p-3 rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 text-xs">
+                        <span class="font-bold text-orange-800 dark:text-orange-300">Kunci Jawaban:</span>
+                        <span class="font-extrabold text-slate-800 dark:text-white ml-1">${escapeHtml(q.answer)}</span>
+                    </div>`;
+                } else if (q.type === 'rumpang') {
+                    const highlighted = escapeHtml(q.question).replace(/\[(.*?)\]/g, `<span class="inline-block px-2 py-0.5 mx-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-bold border border-emerald-300 dark:border-emerald-700">$1</span>`);
+                    bodyHtml = `<div class="mt-2 p-3 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 text-sm leading-relaxed">${highlighted}</div>`;
+                } else if (q.type === 'menjodohkan') {
+                    bodyHtml = `<div class="mt-3 space-y-1.5">` + (q.pairs || []).map(p => `
+                        <div class="flex items-center gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5">
+                            <span class="flex-1 font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(p.left)}</span>
+                            <i class="fa-solid fa-arrow-right text-pink-500"></i>
+                            <span class="flex-1 font-bold text-emerald-700 dark:text-emerald-300">${escapeHtml(p.right)}</span>
+                        </div>`).join('') + `</div>`;
+                } else if (q.type === 'drag_drop') {
+                    bodyHtml = `<div class="mt-3 space-y-2">
+                        <div class="flex flex-wrap gap-1.5">
+                            ${(q.categories || []).map(c => `<span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">Kategori: ${escapeHtml(c)}</span>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            ${(q.items || []).map(it => `<div class="text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex justify-between gap-2"><span>${escapeHtml(it.text)}</span><span class="font-bold text-indigo-600 dark:text-indigo-400 shrink-0">&rarr; ${escapeHtml(it.category)}</span></div>`).join('')}
+                        </div>
+                    </div>`;
+                } else if (q.type === 'uraian') {
+                    bodyHtml = `<div class="mt-2 text-xs italic text-teal-700 dark:text-teal-300"><i class="fa-solid fa-pen-nib mr-1"></i> Dinilai manual oleh Guru menggunakan rubrik pembahasan di bawah.</div>`;
+                }
+
+                return `
+                <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 shadow-sm hover:border-emerald-300 dark:hover:border-emerald-700 transition-all fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center flex-wrap gap-1.5">
+                            <span class="w-7 h-7 rounded-full bg-slate-800 dark:bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${tInfo.cls}">${tInfo.label}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">Bloom: ${escapeHtml(q.bloom)}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">SOLO: ${escapeHtml(q.solo)}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(q.difficulty)} • ${q.weight} Poin</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-regen-${idx}" onclick="regenerateSingleQuestion(${idx})" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 dark:bg-slate-800 dark:hover:bg-emerald-900/50 text-slate-600 dark:text-slate-300 hover:text-emerald-700 text-xs font-bold transition-colors" title="Regenerasi butir soal ini">
+                                <i class="fa-solid fa-rotate"></i>
+                            </button>
+                            <button type="button" onclick="deletePreviewQuestion(${idx})" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-500 dark:bg-red-950/50 dark:hover:bg-red-600 text-red-500 hover:text-white text-xs font-bold transition-colors" title="Hapus soal ini">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Indikator Soal -->
+                    <div class="mb-2.5 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800">
+                        <b class="text-slate-700 dark:text-slate-300">Indikator Kisi-Kisi:</b> ${escapeHtml(q.indicator)}
+                    </div>
+
+                    <!-- Pertanyaan -->
+                    ${q.type !== 'rumpang' ? `<div class="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">${escapeHtml(q.question)}</div>` : ''}
+
+                    ${bodyHtml}
+
+                    <!-- Pembahasan / Rubrik -->
+                    <div class="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl p-3 border border-emerald-100 dark:border-emerald-900/40">
+                        <span class="font-bold text-emerald-700 dark:text-emerald-400"><i class="fa-solid fa-book-open mr-1"></i> Pembahasan / Rubrik Guru:</span>
+                        <p class="text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">${escapeHtml(q.explanation)}</p>
+                    </div>
+                </article>`;
+            }).join('');
+
+            // Render KaTeX formulas ($...$ and $$...$$)
+            if (window.renderMathInElement) {
+                renderMathInElement(container, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // =========================================================================
+        // 8. INTEGRASI DENGAN QUIZGEN (index.html) & FIREBASE CLOUD
+        // =========================================================================
+        function buildIdentityPayload() {
+            const cfg = collectConfig();
+            const synced = AppState.syncedIdentity || {};
+            return {
+                schoolName: synced.schoolName || currentUserProfile?.schoolName || '',
+                teacherName: synced.teacherName || currentUserProfile?.name || '',
+                academicYear: synced.academicYear || '2026/2027',
+                examType: cfg.examType,
+                phase: cfg.phase,
+                grade: cfg.grade,
+                subject: cfg.subject,
+                semester: cfg.semester,
+                duration: cfg.duration,
+                kktpMode: synced.kktpMode || 'interval',
+                kktp: synced.kktp ?? 75,
+                kktpIntervals: synced.kktpIntervals || [
+                    { min: 0, max: 20, status: 'belum', desc: 'Belum mencapai tujuan pembelajaran. Perlu remedial seluruh kriteria.' },
+                    { min: 21, max: 40, status: 'belum', desc: 'Belum mencapai tujuan pembelajaran, perlu remedial sebagian besar kriteria.' },
+                    { min: 41, max: 60, status: 'hampir', desc: 'Hampir mencapai tujuan pembelajaran, perlu remedial kriteria yang diperlukan.' },
+                    { min: 61, max: 80, status: 'tuntas', desc: 'Sudah mencapai tujuan pembelajaran.' },
+                    { min: 81, max: 100, status: 'pengayaan', desc: 'Sudah mencapai tujuan pembelajaran, perlu tantangan lebih (pengayaan).' }
+                ],
+                topic: cfg.topic
+            };
+        }
+
+        // Convert to QuizGen AppState question schema (for full compatibility with index.html & portal.html)
+        function mapToQuizGenEditorFormat(questions) {
+            const typeMap = {
+                pg: 'mcq',
+                pg_kompleks: 'cmcq',
+                isian: 'short',
+                rumpang: 'cloze',
+                menjodohkan: 'matching',
+                drag_drop: 'dnd',
+                uraian: 'essay'
+            };
+
+            return questions.map(q => {
+                const mappedType = typeMap[q.type] || 'mcq';
+                const base = {
+                    id: q.id || genId(),
+                    type: mappedType,
+                    questionText: q.question || '',
+                    imageUrl: null,
+                    bloom: q.bloom || '',
+                    solo: q.solo || '',
+                    difficulty: q.difficulty || 'Sedang',
+                    weight: Number(q.weight) || 10,
+                    indicator: q.indicator || '',
+                    explanation: q.explanation || '',
+                    explanationImageUrl: null
+                };
+                if (mappedType === 'mcq' || mappedType === 'cmcq') {
+                    base.options = (q.options || []).map(o => ({ id: genId(), text: o.text || '', isCorrect: !!o.isCorrect, imageUrl: null }));
+                } else if (mappedType === 'short') {
+                    base.correctAnswer = q.answer || '';
+                } else if (mappedType === 'matching') {
+                    base.pairs = (q.pairs || []).map(p => ({ id: genId(), left: p.left || '', right: p.right || '', leftImageUrl: null }));
+                } else if (mappedType === 'dnd') {
+                    base.categories = q.categories || ['Kategori 1', 'Kategori 2'];
+                    base.items = (q.items || []).map(it => ({ id: genId(), text: it.text || '', category: it.category || base.categories[0], imageUrl: null }));
+                }
+                return base;
+            });
+        }
+
+        // Action 1: Kirim ke Editor QuizGen (index.html?fromAI=1) — 0 Kuota Firebase!
+        function sendToQuizGenEditor() {
+            const qs = AppState.generatedQuiz.questions || [];
+            if (qs.length === 0) { showToast("Belum ada soal untuk dikirim."); return; }
+
+            const titleVal = document.getElementById('res-quiz-title').value.trim() || AppState.generatedQuiz.title;
+            const transferPackage = {
+                quizTitle: titleVal,
+                quizDesc: AppState.generatedQuiz.description,
+                identity: buildIdentityPayload(),
+                questions: qs,
+                editorQuestions: mapToQuizGenEditorFormat(qs),
+                transferredAt: Date.now()
+            };
+
+            try {
+                localStorage.setItem('quizgen_ai_transfer', JSON.stringify(transferPackage));
+                showToast("Paket soal tersimpan! Membuka ODHÈNG Studio...");
+                setTimeout(() => { window.location.href = 'index.html?fromAI=1'; }, 500);
+            } catch (err) {
+                showErrorBanner("Gagal menyimpan ke penyimpanan lokal browser: " + err.message);
+            }
+        }
+
+        // Action 2: Simpan Draft Terkompresi (LZ-String + Chunking) ke Firebase Cloud
+        async function saveDraftToFirebase() {
+            const qs = AppState.generatedQuiz.questions || [];
+            if (qs.length === 0) {
+                showToast("Belum ada soal untuk disimpan.");
+                return;
+            }
+            if (!db) {
+                showErrorBanner("Firebase Firestore belum terhubung. Gunakan 'Kirim ke ODHÈNG Studio' atau 'Unduh JSON'.");
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-cloud');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan...';
+            }
+
+            try {
+                const titleVal = document.getElementById('res-quiz-title').value.trim() || AppState.generatedQuiz.title || 'Draft Soal AI';
+                const identity = buildIdentityPayload();
+                const editorQuestions = mapToQuizGenEditorFormat(qs);
+
+                const fullQuizPayload = {
+                    quizTitle: titleVal,
+                    quizDesc: AppState.generatedQuiz.description || '',
+                    identity,
+                    settings: {
+                        status: 'draft',
+                        startTime: '',
+                        endTime: '',
+                        shuffleQuestions: true,
+                        shuffleOptions: true,
+                        targetClasses: []
+                    },
+                    questions: editorQuestions
+                };
+
+                const rawJSON = JSON.stringify(fullQuizPayload);
+                const compressed = LZString.compressToUTF16(rawJSON);
+                const quizId = 'quiz_ai_' + Date.now();
+                const compKB = (new Blob([compressed]).size / 1024).toFixed(1);
+
+                if (compressed.length <= CHUNK_CHAR_LIMIT) {
+                    await db.collection('quizzes_data').doc(quizId).set({
+                        compressed,
+                        chunkCount: 1,
+                        updatedAt: Date.now()
+                    });
+                } else {
+                    const totalChunks = Math.ceil(compressed.length / CHUNK_CHAR_LIMIT);
+                    const batch = db.batch();
+                    batch.set(db.collection('quizzes_data').doc(quizId), {
+                        compressed: '',
+                        chunkCount: totalChunks,
+                        updatedAt: Date.now()
+                    });
+                    for (let i = 0; i < totalChunks; i++) {
+                        batch.set(db.collection('quizzes_chunks').doc(`${quizId}_${i}`), {
+                            quizId,
+                            index: i,
+                            data: compressed.slice(i * CHUNK_CHAR_LIMIT, (i + 1) * CHUNK_CHAR_LIMIT)
+                        });
+                    }
+                    await batch.commit();
+                }
+
+                await db.collection('quizzes_meta').doc(quizId).set({
+                    id: quizId,
+                    schoolId: currentUserProfile?.schoolId || 'default',
+                    schoolName: currentUserProfile?.schoolName || identity.schoolName || '',
+                    createdBy: currentUserProfile?.uid || '',
+                    createdByName: currentUserProfile?.name || identity.teacherName || 'ODHÈNG AI',
+                    title: titleVal,
+                    subject: identity.subject || '',
+                    grade: identity.grade || '',
+                    examType: identity.examType || '',
+                    date: new Date().toLocaleString('id-ID'),
+                    timestamp: Date.now(),
+                    questionCount: editorQuestions.length,
+                    sizeKB: compKB,
+                    status: 'draft',
+                    targetClasses: [],
+                    startTime: '',
+                    endTime: ''
+                });
+
+                showToast(`Draft berhasil disimpan ke Firebase Cloud (${compKB} KB)!`);
+            } catch (err) {
+                showErrorBanner("Gagal menyimpan ke Firebase Cloud: " + (err.message || "Pastikan Anda sudah login di ODHÈNG Studio / Portal."));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Draft ke Firebase Cloud';
+                }
+            }
+        }
+
+        // Action 3: Unduh Cadangan JSON
+        function downloadQuestionsJSON() {
+            const qs = AppState.generatedQuiz.questions || [];
+            if (qs.length === 0) {
+                showToast("Belum ada soal untuk diunduh.");
+                return;
+            }
+            const titleVal = document.getElementById('res-quiz-title').value.trim() || AppState.generatedQuiz.title || 'Soal_AI';
+            const exportObj = {
+                quizTitle: titleVal,
+                quizDesc: AppState.generatedQuiz.description || '',
+                identity: buildIdentityPayload(),
+                questions: qs,
+                editorQuestions: mapToQuizGenEditorFormat(qs),
+                exportedAt: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeName = titleVal.replace(/[^a-z0-9\s-_]/gi, '').trim() || 'Soal_AI';
+            a.href = url;
+            a.download = `ODHENG_AI_${safeName}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("File JSON soal berhasil diunduh!");
+        }
+
+        // =========================================================================
+        // 9. SINKRONISASI IDENTITAS DARI ODHÈNG STUDIO & BOOTSTRAP
+        // =========================================================================
+        function loadSyncedIdentityFromEditor() {
+            const raw = localStorage.getItem('quizgen_identity_sync');
+            if (!raw) return;
+            try {
+                const id = JSON.parse(raw);
+                if (!id || typeof id !== 'object') return;
+                AppState.syncedIdentity = id;
+
+                const examSel = document.getElementById('cfg-exam-type');
+                if (id.examType && Array.from(examSel.options).some(o => o.value === id.examType)) {
+                    examSel.value = id.examType;
+                }
+
+                const phaseVal = id.phase || id.fase;
+                if (phaseVal && PHASE_GRADE_MAP[phaseVal]) {
+                    document.getElementById('cfg-phase').value = phaseVal;
+                    populateGrades(phaseVal, id.grade || id.kelas || null);
+                    populateSubjects(phaseVal, id.subject || null);
+                } else if (id.subject) {
+                    populateSubjects(document.getElementById('cfg-phase').value, id.subject);
+                }
+
+                if (id.semester) {
+                    const semSel = document.getElementById('cfg-semester');
+                    if (Array.from(semSel.options).some(o => o.value === id.semester)) semSel.value = id.semester;
+                }
+                if (id.duration) document.getElementById('cfg-duration').value = id.duration;
+                if (id.topic) document.getElementById('cfg-topic').value = id.topic;
+
+                document.getElementById('identity-sync-banner').classList.remove('hidden');
+            } catch (e) {
+                console.warn("Gagal memuat sinkronisasi identitas:", e.message);
+            }
+        }
+
+        window.onload = function () {
+            initDarkMode();
+            populateGrades('Fase C (SD)', 'Kelas 5');
+            populateSubjects('Fase C (SD)', 'Bahasa Indonesia');
+            loadSyncedIdentityFromEditor();
+            renderFormatCards();
+            initFirebaseSession();
+        };
+    </script>
+</body>
+</html>
