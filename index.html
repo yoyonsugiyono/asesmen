@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" class="">
+<html lang="id" translate="no" class="notranslate">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google" content="notranslate">
     <title>ODHÈNG Portal — Ujian CBT &amp; Analisis Evaluasi Sekolah</title>
 
     <!-- Tailwind CSS CDN with Class-based Dark Mode -->
@@ -68,6 +69,26 @@
         .drag-item:active { cursor: grabbing; }
         .drop-zone { min-height: 60px; transition: all 0.2s; }
         .drop-zone.dragover { border-color: #8b1e24; background-color: rgba(139, 30, 36, 0.08); }
+        .cbt-protected {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        .cbt-protected input,
+        .cbt-protected textarea,
+        .cbt-protected select {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+        @keyframes guardPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+            50% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+        }
+        .guard-pulse { animation: guardPulse 1.4s infinite; }
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -380,7 +401,7 @@
         </section>
 
         <!-- VIEW 2: CBT UJIAN SISWA (2 KOLOM) -->
-        <section id="view-cbt" class="hidden fade-in">
+        <section id="view-cbt" translate="no" class="hidden fade-in notranslate">
             <!-- Header Ujian -->
             <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl p-5 shadow-md mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div class="min-w-0">
@@ -389,6 +410,10 @@
                     <div id="cbt-meta-badges" class="flex flex-wrap gap-1.5 mt-2 text-[11px]"></div>
                 </div>
                 <div class="flex items-center gap-3 shrink-0">
+                    <div id="cbt-guard-pill" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold" title="ODHÈNG Guard Aktif: Anti-Translate & Kunci Layar Pengawas">
+                        <i class="fa-solid fa-shield-halved text-emerald-300"></i>
+                        <span id="cbt-guard-pill-text">ODHÈNG Guard Aktif</span>
+                    </div>
                     <div class="text-right hidden sm:block">
                         <div class="text-xs font-bold" id="cbt-student-name">-</div>
                         <div class="text-[11px] text-blue-200" id="cbt-student-class">-</div>
@@ -404,7 +429,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <!-- Kolom Kiri (8 kolom): Soal Aktif -->
                 <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col min-h-[480px]">
-                    <div id="cbt-question-area" class="p-5 sm:p-7 flex-1"></div>
+                    <div id="cbt-question-area" translate="no" class="p-5 sm:p-7 flex-1 cbt-protected notranslate"></div>
                     <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                         <button type="button" id="cbt-btn-prev" onclick="cbtStep(-1)" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-100 text-xs font-bold transition-colors">
                             <i class="fa-solid fa-chevron-left mr-1"></i> Sebelumnya
@@ -538,6 +563,7 @@
                             <th class="px-4 py-3 text-center">Nilai</th>
                             <th class="px-4 py-3">Status KKTP</th>
                             <th class="px-4 py-3 text-center">Esai</th>
+                            <th class="px-4 py-3 text-center">ODHÈNG Guard</th>
                             <th class="px-4 py-3 text-right no-print">Aksi</th>
                         </tr>
                     </thead>
@@ -680,6 +706,18 @@
                                 </div>
                                 <button type="button" onclick="resetJoinCode('studentJoinCode', 'SW')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">Reset</button>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- PIN Pengawas ODHÈNG Guard -->
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                        <h4 class="font-bold text-xs uppercase text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-shield-halved"></i> PIN Pengawas Ujian (ODHÈNG Guard)
+                        </h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Digunakan pengawas untuk membuka kunci layar siswa yang terdeteksi meninggalkan ujian.</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="sadm-proctor-pin" maxlength="12" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-black uppercase tracking-widest outline-none focus:border-rose-500" placeholder="ODH123">
+                            <button type="button" onclick="saveProctorPin()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">Simpan PIN</button>
                         </div>
                     </div>
                 </div>
@@ -864,6 +902,83 @@
         </div>
     </div>
 
+    <!-- ==================== OVERLAY KUNCI LAYAR ODHÈNG GUARD (PIN PENGAWAS + ALARM) ==================== -->
+    <div id="odheng-guard-lockscreen" translate="no" class="hidden fixed inset-0 z-[200] bg-red-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto notranslate">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border-2 border-red-500 overflow-hidden my-auto fade-in">
+            <div class="bg-gradient-to-r from-red-700 via-rose-700 to-red-800 text-white p-6 text-center space-y-2">
+                <div class="w-16 h-16 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center mx-auto text-3xl guard-pulse">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-black/25 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                    <i class="fa-solid fa-shield-halved"></i> ODHÈNG Guard — Layar Terkunci
+                </div>
+                <h2 class="text-xl font-black tracking-tight">Pelanggaran Terdeteksi!</h2>
+                <p id="guard-lock-reason" class="text-xs text-red-100 leading-relaxed">Anda terdeteksi meninggalkan layar ujian atau membuka aplikasi lain.</p>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3 text-center">
+                    <div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800">
+                        <div class="text-[10px] font-bold uppercase text-red-600 dark:text-red-400">Total Pelanggaran</div>
+                        <div id="guard-lock-count" class="text-2xl font-black text-red-700 dark:text-red-300 mt-0.5">1x</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <div class="text-[10px] font-bold uppercase text-slate-500">Saat Soal Nomor</div>
+                        <div id="guard-lock-qnum" class="text-2xl font-black text-slate-800 dark:text-white mt-0.5">#1</div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <i class="fa-solid fa-circle-info mr-1 text-amber-600"></i>
+                    <b>Jangan panik!</b> Jawaban Anda <b>tidak terhapus</b> dan tidak langsung dikumpulkan. Silakan panggil <b>Pengawas / Guru</b> di kelas untuk memasukkan PIN pembuka agar ujian dapat dilanjutkan.
+                </div>
+
+                <div id="guard-pin-error" class="hidden p-2.5 rounded-xl bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-xs font-bold text-center border border-red-300 dark:border-red-800"></div>
+
+                <form onsubmit="unlockOdhengGuard(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Masukkan PIN Pengawas / Guru</label>
+                        <input type="password" id="guard-pin-input" required autocomplete="off" class="w-full rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-center text-base font-black tracking-[0.25em] uppercase outline-none focus:border-red-500" placeholder="••••••">
+                    </div>
+                    <div id="guard-demo-hint" class="hidden text-[11px] text-center font-semibold text-indigo-600 dark:text-indigo-400">
+                        Mode Demo: gunakan PIN Pengawas <span class="font-black px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900">ODH123</span>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-unlock-keyhole"></i> Buka Kunci &amp; Lanjutkan Ujian
+                    </button>
+                </form>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <span id="guard-alarm-status" class="font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-volume-high animate-pulse"></i> Alarm Peringatan Aktif
+                    </span>
+                    <button type="button" onclick="toggleGuardAlarmMute()" id="guard-btn-mute" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold">
+                        Senyapkan Suara
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: DETAIL LOG PELANGGARAN SISWA (GURU) ==================== -->
+    <div id="modal-violation-log" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-rose-50 dark:bg-rose-950/40">
+                <div>
+                    <h3 class="font-bold text-rose-900 dark:text-rose-200 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-rose-600"></i> Log Keamanan ODHÈNG Guard
+                    </h3>
+                    <p id="vlog-student-info" class="text-[11px] text-rose-700 dark:text-rose-300 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-violation-log').classList.add('hidden')" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="vlog-body" class="p-5 overflow-y-auto space-y-2.5 text-xs"></div>
+            <div class="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-right">
+                <button type="button" onclick="document.getElementById('modal-violation-log').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold">Tutup</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] px-5 py-3 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 max-w-[90vw] text-center no-print"></div>
 
@@ -910,6 +1025,21 @@
         let cbtTimerId = null;
         let cbtAnswers = {};
 
+        // ODHÈNG Guard Runtime State (Kunci Layar + PIN Pengawas + Alarm + Anti-Translate)
+        const GuardState = {
+            active: false,
+            locked: false,
+            violationCount: 0,
+            logs: [],
+            awayStartTs: null,
+            totalAwaySeconds: 0,
+            lastTriggerTs: 0,
+            alarmInterval: null,
+            audioCtx: null,
+            alarmMuted: false,
+            translateObserver: null
+        };
+
         // Analysis State
         let analysisQuizId = null;
         let analysisQuiz = null;
@@ -939,12 +1069,12 @@
             schools: [
                 {
                     schoolId: '20101234', name: 'SDN 01 Nusantara (Demo)', level: 'SD/MI', status: 'active',
-                    teacherJoinCode: 'GR-DEMO', studentJoinCode: 'SW-DEMO',
+                    teacherJoinCode: 'GR-DEMO', studentJoinCode: 'SW-DEMO', proctorPin: 'ODH123',
                     classes: ['Kelas 5A', 'Kelas 5B', 'Kelas 6A'], adminUid: 'demo_admin'
                 },
                 {
                     schoolId: '20205678', name: 'SMPN 02 Merdeka (Demo)', level: 'SMP/MTs', status: 'active',
-                    teacherJoinCode: 'GR-SMP2', studentJoinCode: 'SW-SMP2',
+                    teacherJoinCode: 'GR-SMP2', studentJoinCode: 'SW-SMP2', proctorPin: 'ODH123',
                     classes: ['Kelas 7A', 'Kelas 8A'], adminUid: 'demo_admin_2'
                 }
             ],
@@ -1186,11 +1316,286 @@
 
         function showView(viewId) {
             clearInterval(cbtTimerId);
+            if (viewId !== 'view-cbt') stopOdhengGuard();
             ALL_VIEWS.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', id !== viewId);
             });
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // 4B. ODHÈNG GUARD ENGINE (KUNCI LAYAR + PIN PENGAWAS + ALARM + ANTI-TRANSLATE)
+        // =========================================================================
+        function getProctorPin() {
+            return String((currentSchool && currentSchool.proctorPin) ? currentSchool.proctorPin : 'ODH123').trim().toUpperCase();
+        }
+
+        function playAlarmBeep(highTone) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!GuardState.audioCtx) GuardState.audioCtx = new AudioCtx();
+                if (GuardState.audioCtx.state === 'suspended') GuardState.audioCtx.resume();
+                const osc = GuardState.audioCtx.createOscillator();
+                const gain = GuardState.audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(highTone ? 880 : 660, GuardState.audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.18, GuardState.audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, GuardState.audioCtx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(GuardState.audioCtx.destination);
+                osc.start();
+                osc.stop(GuardState.audioCtx.currentTime + 0.36);
+            } catch (e) {}
+        }
+
+        function startGuardAlarm() {
+            stopGuardAlarm();
+            if (GuardState.alarmMuted) return;
+            let toggle = true;
+            playAlarmBeep(true);
+            GuardState.alarmInterval = setInterval(() => {
+                if (GuardState.locked && !GuardState.alarmMuted) {
+                    toggle = !toggle;
+                    playAlarmBeep(toggle);
+                }
+            }, 650);
+            updateGuardAlarmUI();
+        }
+
+        function stopGuardAlarm() {
+            if (GuardState.alarmInterval) {
+                clearInterval(GuardState.alarmInterval);
+                GuardState.alarmInterval = null;
+            }
+            updateGuardAlarmUI();
+        }
+
+        function toggleGuardAlarmMute() {
+            GuardState.alarmMuted = !GuardState.alarmMuted;
+            if (GuardState.alarmMuted) stopGuardAlarm();
+            else if (GuardState.locked) startGuardAlarm();
+            updateGuardAlarmUI();
+        }
+
+        function updateGuardAlarmUI() {
+            const st = document.getElementById('guard-alarm-status');
+            const btn = document.getElementById('guard-btn-mute');
+            if (!st || !btn) return;
+            if (GuardState.alarmMuted) {
+                st.innerHTML = '<i class="fa-solid fa-volume-xmark text-slate-400"></i> Suara Disenyapkan';
+                st.className = 'font-bold text-slate-500 flex items-center gap-1.5';
+                btn.textContent = 'Bunyikan Alarm';
+            } else {
+                st.innerHTML = '<i class="fa-solid fa-volume-high animate-pulse"></i> Alarm Peringatan Aktif';
+                st.className = 'font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5';
+                btn.textContent = 'Senyapkan Suara';
+            }
+        }
+
+        function updateGuardPillUI() {
+            const pill = document.getElementById('cbt-guard-pill');
+            const txt = document.getElementById('cbt-guard-pill-text');
+            if (!pill || !txt) return;
+            if (GuardState.violationCount === 0) {
+                pill.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold';
+                txt.textContent = 'ODHÈNG Guard Aktif';
+            } else {
+                pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/30 border border-red-300/60 text-red-100 text-[11px] font-extrabold';
+                txt.textContent = `Pelanggaran: ${GuardState.violationCount}x`;
+            }
+        }
+
+        function triggerGuardLock(reason) {
+            if (!GuardState.active) return;
+            const now = Date.now();
+            // Debounce agar event blur + visibilitychange bersamaan tidak terhitung ganda
+            if (GuardState.locked || (now - GuardState.lastTriggerTs < 1500)) return;
+
+            GuardState.lastTriggerTs = now;
+            GuardState.locked = true;
+            GuardState.awayStartTs = now;
+            GuardState.alarmMuted = false;
+            GuardState.violationCount += 1;
+
+            const qNum = cbtIndex + 1;
+            GuardState.logs.push({
+                time: new Date().toLocaleTimeString('id-ID'),
+                timestamp: now,
+                reason: reason,
+                questionNumber: qNum,
+                awaySeconds: 0
+            });
+
+            document.getElementById('guard-lock-reason').textContent = reason;
+            document.getElementById('guard-lock-count').textContent = `${GuardState.violationCount}x`;
+            document.getElementById('guard-lock-qnum').textContent = `#${qNum}`;
+            document.getElementById('guard-pin-input').value = '';
+            document.getElementById('guard-pin-error').classList.add('hidden');
+            document.getElementById('guard-demo-hint').classList.toggle('hidden', !isDemoMode);
+            document.getElementById('odheng-guard-lockscreen').classList.remove('hidden');
+
+            updateGuardPillUI();
+            startGuardAlarm();
+            setTimeout(() => document.getElementById('guard-pin-input')?.focus(), 100);
+        }
+
+        function unlockOdhengGuard(e) {
+            e.preventDefault();
+            const entered = (document.getElementById('guard-pin-input').value || '').trim().toUpperCase();
+            const expected = getProctorPin();
+            const errBox = document.getElementById('guard-pin-error');
+
+            if (entered !== expected) {
+                errBox.textContent = 'PIN Pengawas tidak sesuai! Minta pengawas memasukkan PIN yang benar.';
+                errBox.classList.remove('hidden');
+                document.getElementById('guard-pin-input').value = '';
+                document.getElementById('guard-pin-input').focus();
+                playAlarmBeep(true);
+                return;
+            }
+
+            // Hitung durasi terkunci / keluar layar
+            if (GuardState.awayStartTs && GuardState.logs.length > 0) {
+                const secs = Math.max(1, Math.round((Date.now() - GuardState.awayStartTs) / 1000));
+                GuardState.logs[GuardState.logs.length - 1].awaySeconds = secs;
+                GuardState.totalAwaySeconds += secs;
+            }
+
+            GuardState.locked = false;
+            GuardState.awayStartTs = null;
+            GuardState.lastTriggerTs = Date.now();
+            stopGuardAlarm();
+            document.getElementById('odheng-guard-lockscreen').classList.add('hidden');
+            showToast('Kunci layar dibuka oleh Pengawas. Silakan lanjutkan ujian dengan jujur.');
+        }
+
+        function onGuardVisibilityChange() {
+            if (GuardState.active && document.hidden) {
+                triggerGuardLock('Siswa berpindah tab browser atau meminimalkan aplikasi ujian.');
+            }
+        }
+
+        function onGuardWindowBlur() {
+            if (GuardState.active && !GuardState.locked) {
+                // Tunda 350ms agar tidak salah deteksi saat klik dropdown/select native di HP
+                setTimeout(() => {
+                    if (GuardState.active && !GuardState.locked && !document.hasFocus()) {
+                        triggerGuardLock('Fokus layar berpindah (Split Screen / Floating App / Aplikasi Lain).');
+                    }
+                }, 350);
+            }
+        }
+
+        function onGuardContextMenu(e) {
+            if (GuardState.active) {
+                e.preventDefault();
+                showToast('Klik kanan dinonaktifkan selama ujian (ODHÈNG Guard).');
+            }
+        }
+
+        function onGuardClipboard(e) {
+            if (GuardState.active) {
+                e.preventDefault();
+                showToast('Copy / Cut / Paste dinonaktifkan selama ujian (ODHÈNG Guard).');
+            }
+        }
+
+        function onGuardKeyDown(e) {
+            if (!GuardState.active) return;
+            const key = (e.key || '').toLowerCase();
+            const isCtrl = e.ctrlKey || e.metaKey;
+            if (e.key === 'F12' || (isCtrl && e.shiftKey && ['i', 'j', 'c'].includes(key)) || (isCtrl && ['u', 'c', 'v', 'x', 'p', 's'].includes(key))) {
+                e.preventDefault();
+                showToast('Pintasan keyboard ini diblokir oleh ODHÈNG Guard.');
+            }
+        }
+
+        function startOdhengGuard() {
+            stopOdhengGuard();
+            GuardState.active = true;
+            GuardState.locked = false;
+            GuardState.violationCount = 0;
+            GuardState.logs = [];
+            GuardState.awayStartTs = null;
+            GuardState.totalAwaySeconds = 0;
+            GuardState.lastTriggerTs = Date.now();
+            GuardState.alarmMuted = false;
+            updateGuardPillUI();
+
+            document.addEventListener('visibilitychange', onGuardVisibilityChange);
+            window.addEventListener('blur', onGuardWindowBlur);
+            document.addEventListener('contextmenu', onGuardContextMenu);
+            document.addEventListener('copy', onGuardClipboard);
+            document.addEventListener('cut', onGuardClipboard);
+            document.addEventListener('paste', onGuardClipboard);
+            document.addEventListener('keydown', onGuardKeyDown);
+
+            // Deteksi ekstensi Auto-Translate pihak ketiga
+            try {
+                GuardState.translateObserver = new MutationObserver(() => {
+                    const htmlCls = document.documentElement.className || '';
+                    if (htmlCls.includes('translated-ltr') || htmlCls.includes('translated-rtl')) {
+                        triggerGuardLock('Terdeteksi fitur/ekstensi terjemahan otomatis (Auto-Translate). Matikan terjemahan terlebih dahulu!');
+                    }
+                });
+                GuardState.translateObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'lang'] });
+            } catch (e) {}
+
+            // Coba masuk mode layar penuh secara opsional (tidak memaksa error jika diblokir iOS/browser)
+            try {
+                if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        function stopOdhengGuard() {
+            GuardState.active = false;
+            GuardState.locked = false;
+            stopGuardAlarm();
+            document.getElementById('odheng-guard-lockscreen')?.classList.add('hidden');
+            document.removeEventListener('visibilitychange', onGuardVisibilityChange);
+            window.removeEventListener('blur', onGuardWindowBlur);
+            document.removeEventListener('contextmenu', onGuardContextMenu);
+            document.removeEventListener('copy', onGuardClipboard);
+            document.removeEventListener('cut', onGuardClipboard);
+            document.removeEventListener('paste', onGuardClipboard);
+            document.removeEventListener('keydown', onGuardKeyDown);
+            if (GuardState.translateObserver) {
+                try { GuardState.translateObserver.disconnect(); } catch (e) {}
+                GuardState.translateObserver = null;
+            }
+            try {
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        function openViolationLogModal(subId) {
+            const sub = analysisSubs.find(s => s.id === subId);
+            if (!sub) return;
+            const logs = Array.isArray(sub.violationLogs) ? sub.violationLogs : [];
+            const vCount = Number(sub.violationCount) || logs.length;
+            const totalSecs = Number(sub.totalAwaySeconds) || logs.reduce((a, l) => a + (Number(l.awaySeconds) || 0), 0);
+
+            document.getElementById('vlog-student-info').textContent = `${sub.studentName} (${sub.studentClass || '-'}) • ${vCount}x Pelanggaran • Total Terkunci: ${totalSecs} detik`;
+            const body = document.getElementById('vlog-body');
+            if (logs.length === 0) {
+                body.innerHTML = `<div class="p-6 text-center text-emerald-600 font-bold"><i class="fa-solid fa-circle-check text-2xl mb-2 block"></i>Tidak ada pelanggaran tercatat selama ujian berlangsung.</div>`;
+            } else {
+                body.innerHTML = logs.map((l, i) => `
+                    <div class="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <div class="font-extrabold text-red-700 dark:text-red-300">#${i + 1} — Soal No. ${l.questionNumber || '-'} <span class="font-normal text-slate-500">(${esc(l.time || '-')})</span></div>
+                            <p class="text-slate-700 dark:text-slate-300">${esc(l.reason || 'Meninggalkan layar ujian')}</p>
+                        </div>
+                        <span class="shrink-0 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-red-200 dark:border-red-800 font-bold text-red-600 dark:text-red-300">${l.awaySeconds || 0} dtk</span>
+                    </div>`).join('');
+            }
+            document.getElementById('modal-violation-log').classList.remove('hidden');
         }
 
         function goHomeDashboard() {
@@ -1374,7 +1779,7 @@
                 const studentJoinCode = genJoinCode('SW');
                 await db.collection('schools').doc(npsn).set({
                     schoolId: npsn, name, level, status: 'active',
-                    teacherJoinCode, studentJoinCode,
+                    teacherJoinCode, studentJoinCode, proctorPin: 'ODH123',
                     classes: classes.length ? classes : ['Kelas Umum'],
                     adminUid: user.uid, createdAt: Date.now()
                 });
@@ -1496,6 +1901,11 @@
                         <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Kode Gabung Siswa</div>
                         <div class="text-lg font-black text-emerald-900 dark:text-white tracking-wider mt-1">${esc(currentSchool.studentJoinCode || '-')}</div>
                     </div>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-center">
+                    <div class="text-[11px] font-bold text-rose-700 dark:text-rose-300"><i class="fa-solid fa-shield-halved mr-1"></i> PIN Pengawas Ujian (ODHÈNG Guard)</div>
+                    <div class="text-lg font-black text-rose-900 dark:text-white tracking-[0.2em] mt-0.5">${esc(getProctorPin())}</div>
+                    <p class="text-[10px] text-rose-600 dark:text-rose-400 mt-0.5">Rahasiakan dari siswa • Ubah di Panel Admin Sekolah</p>
                 </div>`;
             document.getElementById('modal-school-code').classList.remove('hidden');
         }
@@ -1660,6 +2070,7 @@
                 showView('view-cbt');
                 startCBTTimer(id.duration || 60);
                 renderCBTQuestion(0);
+                startOdhengGuard();
             } catch (err) {
                 showToast('Gagal memulai ujian: ' + err.message);
             }
@@ -1866,6 +2277,11 @@
 
         async function finalizeCBTExam() {
             clearInterval(cbtTimerId);
+            const finalViolationCount = GuardState.violationCount;
+            const finalViolationLogs = [...GuardState.logs];
+            const finalAwaySeconds = GuardState.totalAwaySeconds;
+            stopOdhengGuard();
+
             let totalEarned = 0, totalMax = 0, needsEssayGrading = false;
             const details = [];
 
@@ -1948,6 +2364,9 @@
                 kktpStatus: kktpEval.status,
                 kktpLabel: kktpEval.label,
                 needsEssayGrading,
+                violationCount: finalViolationCount,
+                violationLogs: finalViolationLogs,
+                totalAwaySeconds: finalAwaySeconds,
                 details,
                 submittedAt: Date.now()
             };
@@ -2174,12 +2593,16 @@
             const tbody = document.getElementById('ana-grades-tbody');
             const hasEssay = (analysisQuiz.questions || []).some(q => normalizeQType(q.type) === 'uraian');
             if (analysisSubs.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Belum ada siswa yang mengumpulkan ujian. Klik tombol <b>Simulasi 10 Siswa</b> di atas untuk menguji analisis!</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">Belum ada siswa yang mengumpulkan ujian. Klik tombol <b>Simulasi 10 Siswa</b> di atas untuk menguji analisis!</td></tr>`;
                 return;
             }
             const sorted = [...analysisSubs].sort((a, b) => (b.score || 0) - (a.score || 0));
             tbody.innerHTML = sorted.map((s, idx) => {
                 const kEval = evaluateKKTP(s.score || 0, analysisQuiz.identity);
+                const vCount = Number(s.violationCount) || (Array.isArray(s.violationLogs) ? s.violationLogs.length : 0);
+                const guardBadge = vCount === 0
+                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold"><i class="fa-solid fa-shield-check mr-0.5"></i> Aman</span>`
+                    : `<button type="button" onclick="openViolationLogModal('${s.id}')" class="px-2.5 py-0.5 rounded-full bg-red-100 hover:bg-red-200 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10px] font-extrabold transition-colors" title="Klik untuk melihat detail log pelanggaran"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i> ${vCount}x Pelanggaran</button>`;
                 return `
                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td class="px-4 py-3 font-bold text-slate-400">${idx + 1}</td>
@@ -2192,6 +2615,7 @@
                             ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Perlu Koreksi</span>'
                             : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Sudah Dinilai</span>')}
                     </td>
+                    <td class="px-4 py-3 text-center">${guardBadge}</td>
                     <td class="px-4 py-3 text-right no-print">
                         ${hasEssay ? `<button type="button" onclick="openEssayGradingModal('${s.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Koreksi Esai</button>` : '<span class="text-slate-400 text-[11px]">Otomatis</span>'}
                     </td>
@@ -2430,9 +2854,13 @@
 
         function exportAnalysisCSV() {
             if (!analysisSubs.length) { showToast('Belum ada data nilai untuk diekspor.'); return; }
-            const rows = [['No', 'Nama Siswa', 'Kelas', 'Nilai Akhir', 'Status KKTP', 'Waktu Selesai']];
+            const rows = [['No', 'Nama Siswa', 'Kelas', 'Nilai Akhir', 'Status KKTP', 'Pelanggaran ODHENG Guard', 'Total Detik Keluar', 'Waktu Selesai']];
             analysisSubs.forEach((s, i) => {
-                rows.push([i + 1, s.studentName, s.studentClass || '-', s.score ?? 0, s.kktpLabel || '-', new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')]);
+                rows.push([
+                    i + 1, s.studentName, s.studentClass || '-', s.score ?? 0, s.kktpLabel || '-',
+                    Number(s.violationCount) || 0, Number(s.totalAwaySeconds) || 0,
+                    new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')
+                ]);
             });
             const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -2467,9 +2895,20 @@
             document.getElementById('sadm-level').value = currentSchool.level || 'SD/MI';
             document.getElementById('sadm-code-guru').textContent = currentSchool.teacherJoinCode || '-';
             document.getElementById('sadm-code-siswa').textContent = currentSchool.studentJoinCode || '-';
+            document.getElementById('sadm-proctor-pin').value = getProctorPin();
             renderSchoolClassesList();
             switchSchoolAdminTab('profile');
             await loadSchoolUsers();
+        }
+
+        async function saveProctorPin() {
+            const pin = (document.getElementById('sadm-proctor-pin').value || '').trim().toUpperCase();
+            if (pin.length < 4) { showToast('PIN Pengawas minimal 4 karakter.'); return; }
+            currentSchool.proctorPin = pin;
+            try {
+                if (!isDemoMode) await db.collection('schools').doc(currentSchool.schoolId).update({ proctorPin: pin });
+                showToast(`PIN Pengawas ODHÈNG Guard diperbarui menjadi ${pin}`);
+            } catch (err) { showToast('Gagal menyimpan PIN Pengawas: ' + err.message); }
         }
 
         function switchSchoolAdminTab(tab) {
