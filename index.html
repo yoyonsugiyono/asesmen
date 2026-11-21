@@ -317,7 +317,7 @@
             <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
                 <!-- Teacher/Admin Quick Links -->
                 <div id="nav-teacher-links" class="hidden flex items-center flex-wrap gap-1.5">
-                    <a href="studio.html" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-bold transition-colors flex items-center gap-1.5">
+                    <a href="index.html" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-bold transition-colors flex items-center gap-1.5">
                         <i class="fa-solid fa-pen-to-square text-amber-300"></i> <span class="hidden md:inline">ODHÈNG Studio</span>
                     </a>
                     <a href="ai-generator.html" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-extrabold shadow-sm transition-colors flex items-center gap-1.5">
@@ -527,6 +527,16 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <span class="font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-repeat mr-1 text-indigo-500"></i>Batas:</span>
+                        <select id="ana-max-attempts" onchange="updateQuizMaxAttempts(analysisQuizId, this.value, true)" class="bg-transparent font-extrabold text-slate-800 dark:text-white outline-none cursor-pointer">
+                            <option value="1" class="dark:bg-slate-800">1x (Sekali)</option>
+                            <option value="2" class="dark:bg-slate-800">2x Percobaan</option>
+                            <option value="3" class="dark:bg-slate-800">3x Percobaan</option>
+                            <option value="5" class="dark:bg-slate-800">5x Percobaan</option>
+                            <option value="0" class="dark:bg-slate-800">Tanpa Batas</option>
+                        </select>
+                    </div>
                     <button type="button" onclick="simulate10Students()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
                         <i class="fa-solid fa-users-gear"></i> Simulasi 10 Siswa
                     </button>
@@ -988,13 +998,13 @@
         // 1. KONFIGURASI FIREBASE & STATE GLOBAL
         // =========================================================================
         const firebaseConfig = {
-  apiKey: "AIzaSyATEkXujfP-Jmxw6Z45QveTNIqLoWwPA_w",
-  authDomain: "odheng-8ad21.firebaseapp.com",
-  projectId: "odheng-8ad21",
-  storageBucket: "odheng-8ad21.firebasestorage.app",
-  messagingSenderId: "710095848814",
-  appId: "1:710095848814:web:0d6171c5b08fb21e40ed7f"
-};
+            apiKey: "AIzaSyATEkXujfP-Jmxw6Z45QveTNIqLoWwPA_w",
+            authDomain: "odheng-8ad21.firebaseapp.com",
+            projectId: "odheng-8ad21",
+            storageBucket: "odheng-8ad21.firebasestorage.app",
+            messagingSenderId: "710095848814",
+            appId: "1:710095848814:web:0d6171c5b08fb21e40ed7f"
+        };
 
         let db = null;
         let auth = null;
@@ -1020,6 +1030,7 @@
         // CBT Runtime State
         let activeQuiz = null;
         let activeQuizId = null;
+        let activeAttemptNumber = 1;
         let cbtQuestions = [];
         let cbtIndex = 0;
         let cbtTimerId = null;
@@ -1043,6 +1054,7 @@
         // Analysis State
         let analysisQuizId = null;
         let analysisQuiz = null;
+        let analysisQuizMeta = null;
         let analysisSubs = [];
         let gradingSubId = null;
 
@@ -1091,7 +1103,8 @@
                     title: 'SAS IPAS & Matematika — Ekosistem dan Pecahan',
                     subject: 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', grade: 'Kelas 5',
                     examType: 'Sumatif Akhir Semester (SAS)', date: '21 Nov 2026', timestamp: Date.now(),
-                    questionCount: 7, status: 'aktif', targetClasses: []
+                    questionCount: 7, status: 'aktif', targetClasses: [],
+                    maxAttempts: 1, extraAttempts: {}
                 }
             ],
             quizzesData: {
@@ -1978,20 +1991,36 @@
                     grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs text-slate-400">Belum ada ujian aktif untuk kelas Anda saat ini.</div>`;
                 } else {
                     grid.innerHTML = available.map(m => {
-                        const done = mySubs.find(s => s.quizId === m.id);
+                        const quizSubs = mySubs.filter(s => s.quizId === m.id);
+                        const attemptsUsed = quizSubs.length;
+                        const baseMax = (m.maxAttempts !== undefined && m.maxAttempts !== null) ? Number(m.maxAttempts) : 1;
+                        const extra = (m.extraAttempts && Number(m.extraAttempts[currentUser.uid])) ? Number(m.extraAttempts[currentUser.uid]) : 0;
+                        const effectiveMax = baseMax === 0 ? 0 : (baseMax + extra);
+                        const isLocked = effectiveMax > 0 && attemptsUsed >= effectiveMax;
+
+                        const limitBadge = effectiveMax === 0
+                            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Tanpa Batas${attemptsUsed ? ` (${attemptsUsed}x)` : ''}</span>`
+                            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isLocked ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300' : 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300'}">Percobaan: ${attemptsUsed}/${effectiveMax}${extra > 0 ? ` (+${extra} Reset)` : ''}</span>`;
+
+                        const btnHtml = isLocked
+                            ? `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold cursor-not-allowed border border-slate-200 dark:border-slate-700">
+                                <i class="fa-solid fa-lock mr-1.5"></i> Sudah Dikerjakan (${attemptsUsed}/${effectiveMax})
+                               </button>`
+                            : `<button type="button" onclick="startCBTExam('${m.id}')" class="w-full py-2.5 rounded-xl ${attemptsUsed > 0 ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'} text-xs font-bold transition-colors">
+                                <i class="fa-solid ${attemptsUsed > 0 ? 'fa-rotate-right' : 'fa-play'} mr-1.5"></i> ${attemptsUsed > 0 ? `Kerjakan Ulang (Ke-${attemptsUsed + 1})` : 'Mulai Kerjakan Ujian'}
+                               </button>`;
+
                         return `
                         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
                             <div>
-                                <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
                                     <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">${esc(m.subject || 'Umum')}</span>
-                                    <span class="text-[11px] font-bold text-slate-400">${m.questionCount || 0} Soal</span>
+                                    ${limitBadge}
                                 </div>
                                 <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">${esc(m.title)}</h4>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.examType || 'Asesmen')} • ${esc(m.grade || '')}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.examType || 'Asesmen')} • ${esc(m.grade || '')} • ${m.questionCount || 0} Soal</p>
                             </div>
-                            <button type="button" onclick="startCBTExam('${m.id}')" class="w-full py-2.5 rounded-xl ${done ? 'bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-700 dark:text-slate-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white'} text-xs font-bold transition-colors">
-                                <i class="fa-solid ${done ? 'fa-rotate-right' : 'fa-play'} mr-1.5"></i> ${done ? 'Kerjakan Ulang' : 'Mulai Kerjakan Ujian'}
-                            </button>
+                            ${btnHtml}
                         </div>`;
                     }).join('');
                 }
@@ -2003,7 +2032,10 @@
                 } else {
                     tbody.innerHTML = mySubs.map(s => `
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                            <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">${esc(s.quizTitle || s.quizId)}</td>
+                            <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">
+                                ${esc(s.quizTitle || s.quizId)}
+                                <span class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">Ke-${s.attemptNumber || 1}</span>
+                            </td>
                             <td class="px-4 py-3 text-slate-500">${new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')}</td>
                             <td class="px-4 py-3 text-center font-black text-base text-indigo-600 dark:text-indigo-400">${s.score ?? 0}</td>
                             <td class="px-4 py-3">
@@ -2018,8 +2050,33 @@
         }
 
         async function startCBTExam(quizId) {
-            showToast('Memuat paket soal...');
+            showToast('Memeriksa akses & memuat paket soal...');
             try {
+                // Validasi batas pengerjaan (attempt limit) sebelum memulai ujian
+                let meta = null;
+                let prevAttempts = 0;
+                if (isDemoMode) {
+                    meta = DemoStore.quizzesMeta.find(q => q.id === quizId) || {};
+                    prevAttempts = DemoStore.submissions.filter(s => s.quizId === quizId && s.studentUid === currentUser.uid).length;
+                } else {
+                    const [mSnap, sSnap] = await Promise.all([
+                        db.collection('quizzes_meta').doc(quizId).get(),
+                        db.collection('submissions').where('studentUid', '==', currentUser.uid).where('quizId', '==', quizId).get()
+                    ]);
+                    meta = mSnap.exists ? mSnap.data() : {};
+                    prevAttempts = sSnap.size;
+                }
+
+                const baseMax = (meta.maxAttempts !== undefined && meta.maxAttempts !== null) ? Number(meta.maxAttempts) : 1;
+                const extra = (meta.extraAttempts && Number(meta.extraAttempts[currentUser.uid])) ? Number(meta.extraAttempts[currentUser.uid]) : 0;
+                const effectiveMax = baseMax === 0 ? 0 : (baseMax + extra);
+
+                if (effectiveMax > 0 && prevAttempts >= effectiveMax) {
+                    showToast(`Batas pengerjaan ujian ini sudah tercapai (${prevAttempts}/${effectiveMax}). Hubungi Guru untuk reset.`);
+                    loadStudentDashboard();
+                    return;
+                }
+
                 const quizObj = await loadQuizObjectById(quizId);
                 if (!quizObj || !Array.isArray(quizObj.questions) || quizObj.questions.length === 0) {
                     showToast('Paket soal kosong atau tidak ditemukan.');
@@ -2027,6 +2084,7 @@
                 }
                 activeQuizId = quizId;
                 activeQuiz = quizObj;
+                activeAttemptNumber = prevAttempts + 1;
                 cbtAnswers = {};
                 cbtIndex = 0;
 
@@ -2357,6 +2415,7 @@
                 studentUid: currentUser.uid,
                 studentName: currentUser.name,
                 studentClass: currentUser.className || 'Umum',
+                attemptNumber: activeAttemptNumber || 1,
                 score: finalScore,
                 earnedPoints: Number(totalEarned.toFixed(2)),
                 maxPoints: totalMax,
@@ -2372,13 +2431,12 @@
             };
 
             try {
+                // Gunakan ID dokumen unik per percobaan agar riwayat ujian sebelumnya TIDAK tertimpa
+                const uniqueDocId = `${activeQuizId}_${currentUser.uid}_${Date.now()}`;
                 if (isDemoMode) {
-                    const idx = DemoStore.submissions.findIndex(s => s.quizId === activeQuizId && s.studentUid === currentUser.uid);
-                    const rec = { id: 'dsub_' + Date.now(), ...subPayload };
-                    if (idx >= 0) DemoStore.submissions[idx] = rec; else DemoStore.submissions.push(rec);
+                    DemoStore.submissions.push({ id: uniqueDocId, ...subPayload });
                 } else {
-                    const docId = `${activeQuizId}_${currentUser.uid}`;
-                    await db.collection('submissions').doc(docId).set(subPayload);
+                    await db.collection('submissions').doc(uniqueDocId).set(subPayload);
                 }
             } catch (err) {
                 showToast('Peringatan simpan nilai: ' + err.message);
@@ -2422,6 +2480,7 @@
                 grid.innerHTML = metas.map(m => {
                     const isActive = (m.status || 'aktif') === 'aktif';
                     const tcLabel = Array.isArray(m.targetClasses) && m.targetClasses.length ? m.targetClasses.join(', ') : 'Semua Kelas';
+                    const curMax = (m.maxAttempts !== undefined && m.maxAttempts !== null) ? Number(m.maxAttempts) : 1;
                     return `
                     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
                         <div>
@@ -2434,6 +2493,16 @@
                             <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">${esc(m.title)}</h4>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.subject || '-')} • ${m.questionCount || 0} Soal</p>
                             <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-solid fa-users mr-1"></i> Target: ${esc(tcLabel)}</p>
+                            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+                                <span class="font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-repeat mr-1 text-indigo-500"></i>Batas Pengerjaan:</span>
+                                <select onchange="updateQuizMaxAttempts('${m.id}', this.value)" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-500">
+                                    <option value="1" ${curMax === 1 ? 'selected' : ''}>1x (Sekali)</option>
+                                    <option value="2" ${curMax === 2 ? 'selected' : ''}>2x Percobaan</option>
+                                    <option value="3" ${curMax === 3 ? 'selected' : ''}>3x Percobaan</option>
+                                    <option value="5" ${curMax === 5 ? 'selected' : ''}>5x Percobaan</option>
+                                    <option value="0" ${curMax === 0 ? 'selected' : ''}>Tanpa Batas</option>
+                                </select>
+                            </div>
                         </div>
                         <button type="button" onclick="openAnalysisView('${m.id}')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">
                             <i class="fa-solid fa-chart-column mr-1.5"></i> Buka Analisis &amp; Nilai
@@ -2460,6 +2529,27 @@
             }
         }
 
+        async function updateQuizMaxAttempts(quizId, val, fromAnalysis = false) {
+            if (!quizId) return;
+            const maxAttempts = Math.max(0, Number(val) || 0);
+            try {
+                if (isDemoMode) {
+                    const m = DemoStore.quizzesMeta.find(x => x.id === quizId);
+                    if (m) m.maxAttempts = maxAttempts;
+                } else {
+                    await db.collection('quizzes_meta').doc(quizId).update({ maxAttempts });
+                }
+                if (analysisQuizMeta && analysisQuizId === quizId) {
+                    analysisQuizMeta.maxAttempts = maxAttempts;
+                }
+                const label = maxAttempts === 0 ? 'Tanpa Batas' : `${maxAttempts}x Percobaan`;
+                showToast(`Batas pengerjaan ujian diatur menjadi: ${label}.`);
+                if (fromAnalysis) renderGradesTab();
+            } catch (err) {
+                showToast('Gagal mengubah batas pengerjaan: ' + err.message);
+            }
+        }
+
         async function openAnalysisView(quizId) {
             showToast('Memuat data ujian & nilai siswa...');
             try {
@@ -2469,15 +2559,28 @@
                 analysisQuiz = quizObj;
 
                 if (isDemoMode) {
+                    analysisQuizMeta = DemoStore.quizzesMeta.find(m => m.id === quizId) || { id: quizId, maxAttempts: 1, extraAttempts: {} };
                     analysisSubs = DemoStore.submissions.filter(s => s.quizId === quizId);
                 } else {
-                    const snap = await db.collection('submissions').where('quizId', '==', quizId).get();
+                    let subQuery = db.collection('submissions').where('quizId', '==', quizId);
+                    if (currentUser.role !== 'super_admin') {
+                        subQuery = subQuery.where('schoolId', '==', currentUser.schoolId);
+                    }
+                    const [metaSnap, snap] = await Promise.all([
+                        db.collection('quizzes_meta').doc(quizId).get(),
+                        subQuery.get()
+                    ]);
+                    analysisQuizMeta = metaSnap.exists ? metaSnap.data() : { id: quizId, maxAttempts: 1, extraAttempts: {} };
                     analysisSubs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 }
 
+                const curMax = (analysisQuizMeta.maxAttempts !== undefined && analysisQuizMeta.maxAttempts !== null) ? Number(analysisQuizMeta.maxAttempts) : 1;
+                const maxSel = document.getElementById('ana-max-attempts');
+                if (maxSel) maxSel.value = String(curMax);
+
                 const id = quizObj.identity || {};
                 document.getElementById('ana-quiz-title').textContent = quizObj.quizTitle || 'Analisis Ujian';
-                document.getElementById('ana-quiz-meta').textContent = `${id.subject || '-'} • ${id.grade || '-'} • ${(quizObj.questions || []).length} Butir Soal • ${analysisSubs.length} Peserta`;
+                document.getElementById('ana-quiz-meta').textContent = `${id.subject || '-'} • ${id.grade || '-'} • ${(quizObj.questions || []).length} Butir Soal • ${analysisSubs.length} Rekaman Pengerjaan`;
 
                 showView('view-analysis');
                 switchAnalysisTab('grades');
@@ -2572,7 +2675,11 @@
                         batch.set(db.collection('submissions').doc(id), data);
                     });
                     await batch.commit();
-                    const snap = await db.collection('submissions').where('quizId', '==', analysisQuizId).get();
+                    let subQuery = db.collection('submissions').where('quizId', '==', analysisQuizId);
+                    if (currentUser.role !== 'super_admin') {
+                        subQuery = subQuery.where('schoolId', '==', currentUser.schoolId);
+                    }
+                    const snap = await subQuery.get();
                     analysisSubs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 }
                 document.getElementById('ana-quiz-meta').textContent = `${analysisQuiz.identity?.subject || '-'} • ${analysisQuiz.identity?.grade || '-'} • ${qs.length} Butir Soal • ${analysisSubs.length} Peserta`;
@@ -2596,6 +2703,17 @@
                 tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">Belum ada siswa yang mengumpulkan ujian. Klik tombol <b>Simulasi 10 Siswa</b> di atas untuk menguji analisis!</td></tr>`;
                 return;
             }
+
+            // Hitung total percobaan per siswa untuk status kunci & tombol reset
+            const stuAttemptCounts = {};
+            analysisSubs.forEach(s => {
+                const uid = s.studentUid || s.id;
+                stuAttemptCounts[uid] = (stuAttemptCounts[uid] || 0) + 1;
+            });
+            const baseMax = (analysisQuizMeta && analysisQuizMeta.maxAttempts !== undefined && analysisQuizMeta.maxAttempts !== null)
+                ? Number(analysisQuizMeta.maxAttempts) : 1;
+            const extraMap = (analysisQuizMeta && analysisQuizMeta.extraAttempts) ? analysisQuizMeta.extraAttempts : {};
+
             const sorted = [...analysisSubs].sort((a, b) => (b.score || 0) - (a.score || 0));
             tbody.innerHTML = sorted.map((s, idx) => {
                 const kEval = evaluateKKTP(s.score || 0, analysisQuiz.identity);
@@ -2603,10 +2721,30 @@
                 const guardBadge = vCount === 0
                     ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold"><i class="fa-solid fa-shield-check mr-0.5"></i> Aman</span>`
                     : `<button type="button" onclick="openViolationLogModal('${s.id}')" class="px-2.5 py-0.5 rounded-full bg-red-100 hover:bg-red-200 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10px] font-extrabold transition-colors" title="Klik untuk melihat detail log pelanggaran"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i> ${vCount}x Pelanggaran</button>`;
+
+                const isSim = String(s.studentUid || '').startsWith('sim_');
+                const used = stuAttemptCounts[s.studentUid] || 1;
+                const extra = Number(extraMap[s.studentUid]) || 0;
+                const effMax = baseMax === 0 ? 0 : (baseMax + extra);
+                const isStuLocked = effMax > 0 && used >= effMax;
+
+                let resetBtnHtml = '';
+                if (!isSim && baseMax > 0) {
+                    resetBtnHtml = isStuLocked
+                        ? `<button type="button" onclick="confirmResetStudentAttempt('${esc(s.studentUid)}', '${esc(s.studentName)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition-colors" title="Izinkan siswa mengerjakan ulang (+1 kesempatan) tanpa menghapus riwayat nilai ini"><i class="fa-solid fa-rotate-left mr-1"></i>Reset (+1x)</button>`
+                        : `<span class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold" title="Siswa masih memiliki sisa kesempatan mengerjakan">Sisa ${effMax - used}x</span>`;
+                }
+
                 return `
                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td class="px-4 py-3 font-bold text-slate-400">${idx + 1}</td>
-                    <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">${esc(s.studentName)}</td>
+                    <td class="px-4 py-3">
+                        <div class="font-bold text-slate-800 dark:text-white flex items-center gap-1.5 flex-wrap">
+                            <span>${esc(s.studentName)}</span>
+                            <span class="px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">Ke-${s.attemptNumber || 1}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')}</div>
+                    </td>
                     <td class="px-4 py-3 text-slate-500">${esc(s.studentClass || '-')}</td>
                     <td class="px-4 py-3 text-center font-black text-base text-indigo-600 dark:text-indigo-400">${s.score ?? 0}</td>
                     <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${kEval.badgeClass}">${esc(kEval.label)}</span></td>
@@ -2617,88 +2755,46 @@
                     </td>
                     <td class="px-4 py-3 text-center">${guardBadge}</td>
                     <td class="px-4 py-3 text-right no-print">
-                        ${hasEssay ? `<button type="button" onclick="openEssayGradingModal('${s.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Koreksi Esai</button>` : '<span class="text-slate-400 text-[11px]">Otomatis</span>'}
+                        <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                            ${hasEssay ? `<button type="button" onclick="openEssayGradingModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Koreksi Esai</button>` : ''}
+                            ${resetBtnHtml || (!hasEssay ? '<span class="text-slate-400 text-[11px]">Otomatis</span>' : '')}
+                        </div>
                     </td>
                 </tr>`;
             }).join('');
         }
 
-        function openEssayGradingModal(subId) {
-            const sub = analysisSubs.find(s => s.id === subId);
-            if (!sub) return;
-            gradingSubId = subId;
-            document.getElementById('eg-student-info').textContent = `${sub.studentName} (${sub.studentClass || '-'}) • Nilai Saat Ini: ${sub.score}`;
-
-            const body = document.getElementById('eg-body');
-            const essayItems = (sub.details || []).filter(d => normalizeQType(d.type) === 'uraian');
-
-            body.innerHTML = essayItems.map((d) => {
-                const q = (analysisQuiz.questions || [])[d.origIndex] || {};
-                const qText = q.questionText || q.question || '';
-                return `
-                <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">Soal Uraian #${d.origIndex + 1}</span>
-                        <span class="text-xs font-bold text-slate-500">Bobot Maks: ${d.maxScore} Poin</span>
-                    </div>
-                    <div class="text-sm font-semibold text-slate-800 dark:text-white">${esc(qText)}</div>
-                    <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
-                        <div class="font-bold text-slate-400 uppercase text-[10px] mb-1">Jawaban Siswa:</div>
-                        <p class="text-slate-700 dark:text-slate-200 whitespace-pre-line">${esc(d.answerText || '(Tidak dijawab)')}</p>
-                    </div>
-                    <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs">
-                        <div class="font-bold text-emerald-700 dark:text-emerald-400 text-[10px] uppercase mb-1">Rubrik / Pembahasan Guru:</div>
-                        <p class="text-emerald-900 dark:text-emerald-200">${esc(q.explanation || 'Tidak ada rubrik khusus.')}</p>
-                        ${q.explanationImageUrl ? `<img src="${q.explanationImageUrl}" class="mt-2 max-h-36 rounded-lg border">` : ''}
-                    </div>
-                    <div class="flex items-center gap-3 pt-1">
-                        <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Skor Diberikan (0 – ${d.maxScore}):</label>
-                        <input type="number" min="0" max="${d.maxScore}" step="0.5" value="${d.score ?? 0}" data-orig-idx="${d.origIndex}" class="eg-score-input w-24 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-black text-center outline-none focus:border-indigo-500">
-                    </div>
-                </div>`;
-            }).join('');
-
-            document.getElementById('modal-essay-grade').classList.remove('hidden');
-            renderMath(body);
+        function confirmResetStudentAttempt(studentUid, studentName) {
+            openConfirmModal(
+                'Reset / Izinkan Ujian Ulang?',
+                `Berikan +1 kesempatan pengerjaan ulang untuk ${studentName}? Riwayat nilai ujian sebelumnya tetap tersimpan aman dan tidak akan ditimpa.`,
+                () => resetStudentAttempt(studentUid, studentName)
+            );
         }
 
-        function closeEssayModal() { document.getElementById('modal-essay-grade').classList.add('hidden'); }
+        async function resetStudentAttempt(studentUid, studentName) {
+            if (!analysisQuizId || !studentUid) return;
+            if (!analysisQuizMeta) analysisQuizMeta = { id: analysisQuizId, maxAttempts: 1, extraAttempts: {} };
+            if (!analysisQuizMeta.extraAttempts) analysisQuizMeta.extraAttempts = {};
 
-        async function saveEssayGrades() {
-            const sub = analysisSubs.find(s => s.id === gradingSubId);
-            if (!sub) return;
-            document.querySelectorAll('.eg-score-input').forEach(inp => {
-                const oi = Number(inp.dataset.origIdx);
-                const det = (sub.details || []).find(d => d.origIndex === oi);
-                if (det) det.score = Math.min(det.maxScore, Math.max(0, Number(inp.value) || 0));
-            });
-
-            const totalEarned = (sub.details || []).reduce((a, d) => a + (Number(d.score) || 0), 0);
-            const totalMax = (sub.details || []).reduce((a, d) => a + (Number(d.maxScore) || 0), 0);
-            const newScore = totalMax > 0 ? Math.round((totalEarned / totalMax) * 100) : 0;
-            const kEval = evaluateKKTP(newScore, analysisQuiz.identity);
-
-            sub.earnedPoints = Number(totalEarned.toFixed(2));
-            sub.maxPoints = totalMax;
-            sub.score = newScore;
-            sub.kktpPassed = kEval.passed;
-            sub.kktpStatus = kEval.status;
-            sub.kktpLabel = kEval.label;
-            sub.needsEssayGrading = false;
-
+            const nextExtra = (Number(analysisQuizMeta.extraAttempts[studentUid]) || 0) + 1;
             try {
-                if (!isDemoMode) {
-                    await db.collection('submissions').doc(sub.id).update({
-                        details: sub.details, earnedPoints: sub.earnedPoints, score: sub.score,
-                        kktpPassed: sub.kktpPassed, kktpStatus: sub.kktpStatus, kktpLabel: sub.kktpLabel,
-                        needsEssayGrading: false
+                if (isDemoMode) {
+                    const m = DemoStore.quizzesMeta.find(x => x.id === analysisQuizId);
+                    if (m) {
+                        if (!m.extraAttempts) m.extraAttempts = {};
+                        m.extraAttempts[studentUid] = nextExtra;
+                    }
+                } else {
+                    await db.collection('quizzes_meta').doc(analysisQuizId).update({
+                        [`extraAttempts.${studentUid}`]: nextExtra
                     });
                 }
-                closeEssayModal();
-                renderAllAnalysisTabs();
-                showToast(`Skor esai disimpan! Nilai baru ${sub.studentName}: ${newScore}`);
+                analysisQuizMeta.extraAttempts[studentUid] = nextExtra;
+                renderGradesTab();
+                showToast(`Berhasil! ${studentName} kini diizinkan mengerjakan ulang (+1 kesempatan).`);
             } catch (err) {
-                showToast('Gagal menyimpan koreksi: ' + err.message);
+                showToast('Gagal mereset akses siswa: ' + err.message);
             }
         }
 
@@ -2854,10 +2950,10 @@
 
         function exportAnalysisCSV() {
             if (!analysisSubs.length) { showToast('Belum ada data nilai untuk diekspor.'); return; }
-            const rows = [['No', 'Nama Siswa', 'Kelas', 'Nilai Akhir', 'Status KKTP', 'Pelanggaran ODHENG Guard', 'Total Detik Keluar', 'Waktu Selesai']];
+            const rows = [['No', 'Nama Siswa', 'Kelas', 'Percobaan Ke', 'Nilai Akhir', 'Status KKTP', 'Pelanggaran ODHENG Guard', 'Total Detik Keluar', 'Waktu Selesai']];
             analysisSubs.forEach((s, i) => {
                 rows.push([
-                    i + 1, s.studentName, s.studentClass || '-', s.score ?? 0, s.kktpLabel || '-',
+                    i + 1, s.studentName, s.studentClass || '-', s.attemptNumber || 1, s.score ?? 0, s.kktpLabel || '-',
                     Number(s.violationCount) || 0, Number(s.totalAwaySeconds) || 0,
                     new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')
                 ]);
