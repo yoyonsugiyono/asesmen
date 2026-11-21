@@ -31,6 +31,9 @@
     <!-- LZ-String Compression -->
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
 
+    <!-- SheetJS (Import & Export Template Excel .xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
     <!-- Firebase SDK v10 Compat -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -271,6 +274,17 @@
                     </div>
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-colors">Daftarkan Sekolah &amp; Buat Kode Gabung</button>
                 </form>
+
+                <!-- Pintasan ke Ruang Ujian Khusus Siswa (ujian.html) -->
+                <div class="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3">
+                    <div class="text-xs text-emerald-900 dark:text-emerald-200">
+                        <div class="font-extrabold"><i class="fa-solid fa-user-graduate mr-1 text-emerald-600"></i> Anda Siswa?</div>
+                        <div class="text-[11px] opacity-80">Masuk lebih praktis pakai <b>NISN</b> di Ruang Ujian khusus.</div>
+                    </div>
+                    <a href="ujian.html" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                        Buka CBT Siswa &rarr;
+                    </a>
+                </div>
 
                 <!-- Mode Demo / Offline Switcher -->
                 <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
@@ -743,56 +757,50 @@
             </div>
 
             <!-- Tab Daftar Guru -->
-            <div id="sadmpanel-teachers" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                        <tr>
-                            <th class="px-4 py-3">Nama Guru</th>
-                            <th class="px-4 py-3">Email</th>
-                            <th class="px-4 py-3">Peran</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="sadm-teachers-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-                </table>
-            </div>
-
-            <!-- Tab Daftar Siswa -->
-            <div id="sadmpanel-students" class="hidden space-y-3">
-                <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center gap-3">
-                    <label class="text-xs font-bold text-slate-500">Filter Kelas:</label>
-                    <select id="sadm-stu-filter" onchange="renderSchoolAdminStudents()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold outline-none">
-                        <option value="">Semua Kelas</option>
-                    </select>
+            <div id="sadmpanel-teachers" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chalkboard-user text-blue-600 mr-1.5"></i>Kelola Akun Pendidik Sekolah</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="downloadExcelTemplate('guru')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-arrow-down text-emerald-600"></i> Unduh Template Guru
+                        </button>
+                        <button type="button" onclick="openExcelImportModal('guru')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-excel"></i> Import Excel Guru
+                        </button>
+                    </div>
                 </div>
                 <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
                             <tr>
-                                <th class="px-4 py-3">Nama Siswa</th>
+                                <th class="px-4 py-3">Nama Guru</th>
                                 <th class="px-4 py-3">Email</th>
-                                <th class="px-4 py-3">Kelas</th>
+                                <th class="px-4 py-3">Peran</th>
                                 <th class="px-4 py-3">Status</th>
                                 <th class="px-4 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="sadm-students-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        <tbody id="sadm-teachers-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                     </table>
                 </div>
             </div>
-        </section>
 
-        <!-- VIEW 7: DASHBOARD SUPER ADMIN -->
-        <section id="view-super-admin" class="hidden space-y-5 fade-in">
-            <div class="bg-gradient-to-r from-purple-700 to-indigo-700 text-white rounded-2xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <button type="button" onclick="goHomeDashboard()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center">
-                        <i class="fa-solid fa-arrow-left"></i>
-                    </button>
-                    <div>
-                        <h2 class="text-lg font-extrabold flex items-center gap-2"><i class="fa-solid fa-crown text-amber-300"></i> Dashboard Super Admin Global</h2>
-                        <p class="text-xs text-purple-100">Pemantauan seluruh sekolah, pengguna lintas sekolah, dan bank kuis platform.</p>
+            <!-- Tab Daftar Siswa -->
+            <div id="sadmpanel-students" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <label class="text-xs font-bold text-slate-500">Filter Kelas:</label>
+                        <select id="sadm-stu-filter" onchange="renderSchoolAdminStudents()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold outline-none">
+                            <option value="">Semua Kelas</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="downloadExcelTemplate('siswa')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-arrow-down text-emerald-600"></i> Unduh Template Siswa
+                        </button>
+                        <button type="button" onclick="openExcelImportModal('siswa')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-excel"></i> Import Excel Siswa
+                        </button>
                     </div>
                 </div>
                 <button type="button" onclick="loadSuperAdminData()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">
@@ -985,6 +993,129 @@
             <div id="vlog-body" class="p-5 overflow-y-auto space-y-2.5 text-xs"></div>
             <div class="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-right">
                 <button type="button" onclick="document.getElementById('modal-violation-log').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: IMPORT MASSAL EXCEL GURU & SISWA ==================== -->
+    <div id="modal-excel-import" class="hidden fixed inset-0 z-[110] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-emerald-50 dark:bg-emerald-950/40">
+                <div>
+                    <h3 id="imp-modal-title" class="font-extrabold text-emerald-900 dark:text-emerald-200 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel text-emerald-600"></i> Import Akun via Excel
+                    </h3>
+                    <p id="imp-modal-subtitle" class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">Unggah file .xlsx / .xls / .csv sesuai template. Sesi Admin Anda tetap aman (tidak ter-logout).</p>
+                </div>
+                <button type="button" id="imp-btn-close-x" onclick="closeExcelImportModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- Step 1: Unduh Template & Pilih File -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-800 dark:text-white mb-1"><span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 mr-1">1</span> Unduh Template Excel</div>
+                            <p id="imp-template-hint" class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Gunakan format kolom baku agar data terbaca otomatis. Password minimal 6 karakter.</p>
+                        </div>
+                        <button type="button" onclick="downloadExcelTemplate(ExcelImportState.targetType)" class="w-full py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-download"></i> Unduh Template (.xlsx)
+                        </button>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 transition-colors flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-800 dark:text-white mb-1"><span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 mr-1">2</span> Unggah File Excel / CSV</div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Disarankan 30–100 akun per file (per kelas/rombel).</p>
+                        </div>
+                        <label class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-center cursor-pointer shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-upload"></i> <span id="imp-file-label">Pilih File .xlsx / .csv</span>
+                            <input type="file" id="imp-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelect(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Opsi Format Email NISN Otomatis (Khusus Siswa — Sinkron ujian.html) -->
+                <div id="imp-nisn-auto-box" class="hidden p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex flex-wrap items-center justify-between gap-2.5">
+                    <label class="inline-flex items-start gap-2.5 cursor-pointer flex-1 min-w-[220px]">
+                        <input type="checkbox" id="imp-nisn-auto-cb" checked onchange="reparseExcelRowsIfLoaded()" class="mt-0.5 w-4 h-4 accent-blue-600 rounded">
+                        <div class="text-xs">
+                            <div class="font-extrabold text-blue-900 dark:text-blue-200">
+                                <i class="fa-solid fa-id-card mr-1 text-blue-600"></i> Format Email NISN Otomatis (Sinkron <code>ujian.html</code>)
+                            </div>
+                            <p id="imp-nisn-auto-desc" class="text-[11px] text-blue-700/90 dark:text-blue-300/80 mt-0.5">
+                                Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@NPSN.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>ujian.html</code>.
+                            </p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Step 2: Ringkasan & Pratinjau Validasi -->
+                <div id="imp-preview-section" class="hidden space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span id="imp-stat-total" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Total: 0</span>
+                            <span id="imp-stat-valid" class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold">Valid: 0</span>
+                            <span id="imp-stat-invalid" class="px-2.5 py-1 rounded-lg bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-bold">Error: 0</span>
+                        </div>
+                        <label id="imp-autoadd-class-wrap" class="hidden inline-flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 cursor-pointer">
+                            <input type="checkbox" id="imp-autoadd-class" checked class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                            <span id="imp-autoadd-class-label">Tambahkan kelas baru otomatis ke profil sekolah</span>
+                        </label>
+                    </div>
+
+                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto max-h-60">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 uppercase font-bold sticky top-0 border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="px-3 py-2.5">Baris</th>
+                                    <th class="px-3 py-2.5">Nama Lengkap</th>
+                                    <th class="px-3 py-2.5">Email</th>
+                                    <th class="px-3 py-2.5">Password</th>
+                                    <th id="imp-col-extra" class="px-3 py-2.5">Kelas</th>
+                                    <th class="px-3 py-2.5">Status / Validasi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="imp-preview-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Step 3: Progress Bar Eksekusi -->
+                <div id="imp-progress-section" class="hidden p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2.5">
+                    <div class="flex items-center justify-between text-xs font-bold text-indigo-900 dark:text-indigo-200">
+                        <span id="imp-progress-text"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memproses pendaftaran akun...</span>
+                        <span id="imp-progress-pct">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-indigo-200/70 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="imp-progress-bar" class="h-full bg-indigo-600 transition-all duration-200 rounded-full" style="width: 0%"></div>
+                    </div>
+                    <p class="text-[11px] text-indigo-700 dark:text-indigo-300">Jangan tutup jendela ini sampai seluruh proses pendaftaran selesai.</p>
+                </div>
+
+                <!-- Step 4: Laporan Hasil Akhir -->
+                <div id="imp-report-section" class="hidden p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <h4 class="font-extrabold text-sm text-emerald-900 dark:text-emerald-200"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Proses Import Selesai!</h4>
+                        <p id="imp-report-summary" class="text-xs text-emerald-800 dark:text-emerald-300 font-semibold"></p>
+                    </div>
+                    <button type="button" onclick="downloadImportReportExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-arrow-down"></i> Unduh Laporan &amp; Kartu Login (.xlsx)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">Password tidak disimpan dalam teks polos di Firestore (hanya di Firebase Auth).</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="imp-btn-cancel" onclick="closeExcelImportModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-bold">Tutup</button>
+                    <button type="button" id="imp-btn-start" disabled onclick="startBulkExcelImport()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-play"></i> Mulai Import Akun Valid
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -3143,6 +3274,424 @@
                 showToast('Data pengguna diperbarui.');
                 await loadSchoolUsers();
             } catch (err) { showToast('Gagal memperbarui: ' + err.message); }
+        }
+
+        // =========================================================================
+        // 8B. IMPORT MASSAL AKUN GURU & SISWA VIA EXCEL (SHEETJS + SECONDARY APP)
+        // =========================================================================
+        const ExcelImportState = {
+            targetType: 'siswa', // 'siswa' atau 'guru'
+            rawRows: [],
+            rows: [],            // { rowNum, name, nisn, email, password, extra, valid, reason, status, resultMsg }
+            newClasses: [],
+            isRunning: false,
+            completed: false
+        };
+
+        // Helper format email baku NISN (100% identik dengan ujian.html)
+        function buildNisnEmail(nisn, npsn) {
+            const cleanNisn = String(nisn || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+            const cleanNpsn = String(npsn || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            return `${cleanNisn}@${cleanNpsn}.siswa.odheng.id`;
+        }
+
+        function openExcelImportModal(type) {
+            ExcelImportState.targetType = type === 'guru' ? 'guru' : 'siswa';
+            ExcelImportState.rawRows = [];
+            ExcelImportState.rows = [];
+            ExcelImportState.newClasses = [];
+            ExcelImportState.isRunning = false;
+            ExcelImportState.completed = false;
+
+            const isStu = ExcelImportState.targetType === 'siswa';
+            const npsn = currentSchool?.schoolId || 'NPSN';
+            document.getElementById('imp-modal-title').innerHTML = `<i class="fa-solid fa-file-excel text-emerald-600"></i> Import Massal Akun ${isStu ? 'Siswa' : 'Guru'} via Excel`;
+            document.getElementById('imp-template-hint').textContent = isStu
+                ? `Kolom: Nama Lengkap, NISN, Email (boleh kosong jika pakai NISN otomatis), Password (min. 6 karakter), dan Kelas.`
+                : 'Kolom wajib: Nama Lengkap, Email, Password (min. 6 karakter), dan Role (isi "guru" atau "admin_sekolah").';
+            document.getElementById('imp-nisn-auto-box').classList.toggle('hidden', !isStu);
+            document.getElementById('imp-nisn-auto-desc').innerHTML = `Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@${esc(npsn)}.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>ujian.html</code>.`;
+            document.getElementById('imp-col-extra').textContent = isStu ? 'Kelas' : 'Role';
+            document.getElementById('imp-file-label').textContent = 'Pilih File .xlsx / .csv';
+            document.getElementById('imp-file-input').value = '';
+            document.getElementById('imp-preview-section').classList.add('hidden');
+            document.getElementById('imp-progress-section').classList.add('hidden');
+            document.getElementById('imp-report-section').classList.add('hidden');
+            document.getElementById('imp-autoadd-class-wrap').classList.add('hidden');
+            document.getElementById('imp-btn-start').disabled = true;
+            document.getElementById('imp-btn-start').innerHTML = '<i class="fa-solid fa-play"></i> Mulai Import Akun Valid';
+
+            document.getElementById('modal-excel-import').classList.remove('hidden');
+        }
+
+        function closeExcelImportModal() {
+            if (ExcelImportState.isRunning) {
+                showToast('Tunggu proses import selesai sebelum menutup jendela.');
+                return;
+            }
+            document.getElementById('modal-excel-import').classList.add('hidden');
+        }
+
+        function downloadExcelTemplate(type) {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library SheetJS belum termuat. Periksa koneksi internet Anda.');
+                return;
+            }
+            const isStu = type === 'siswa';
+            const sampleClass1 = (currentSchool?.classes && currentSchool.classes[0]) ? currentSchool.classes[0] : 'Kelas 5A';
+            const sampleClass2 = (currentSchool?.classes && currentSchool.classes[1]) ? currentSchool.classes[1] : sampleClass1;
+            const npsn = currentSchool?.schoolId || '20101234';
+            const useNisnAuto = isStu && (document.getElementById('imp-nisn-auto-cb')?.checked !== false);
+
+            const data = isStu ? [
+                {
+                    'Nama Lengkap': 'Ahmad Pratama',
+                    'NISN': '0012345678',
+                    'Email': useNisnAuto ? '' : buildNisnEmail('0012345678', npsn),
+                    'Password': 'siswa123',
+                    'Kelas': sampleClass1
+                },
+                {
+                    'Nama Lengkap': 'Nadia Putri',
+                    'NISN': '0012345679',
+                    'Email': useNisnAuto ? '' : buildNisnEmail('0012345679', npsn),
+                    'Password': 'siswa123',
+                    'Kelas': sampleClass2
+                }
+            ] : [
+                { 'Nama Lengkap': 'Siti Aminah, S.Pd.', 'Email': `siti.aminah@guru.${npsn}.sch.id`, 'Password': 'guru123', 'Role': 'guru' },
+                { 'Nama Lengkap': 'Rizky Pratama, S.Pd.', 'Email': `rizky.admin@guru.${npsn}.sch.id`, 'Password': 'admin123', 'Role': 'admin_sekolah' }
+            ];
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            ws['!cols'] = isStu
+                ? [{ wch: 24 }, { wch: 16 }, { wch: 32 }, { wch: 14 }, { wch: 16 }]
+                : [{ wch: 26 }, { wch: 34 }, { wch: 16 }, { wch: 18 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, isStu ? 'Template_Siswa' : 'Template_Guru');
+            XLSX.writeFile(wb, `Template_${isStu ? 'Siswa' : 'Guru'}_ODHENG_${npsn}.xlsx`);
+            showToast(`Template Excel ${isStu ? 'Siswa (Format NISN)' : 'Guru'} berhasil diunduh!`);
+        }
+
+        function reparseExcelRowsIfLoaded() {
+            if (ExcelImportState.rawRows && ExcelImportState.rawRows.length > 0 && !ExcelImportState.isRunning) {
+                parseAndValidateExcelRows(ExcelImportState.rawRows);
+            }
+        }
+
+        function handleExcelFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Library SheetJS belum termuat.');
+                return;
+            }
+            document.getElementById('imp-file-label').textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const firstSheet = wb.Sheets[wb.SheetNames[0]];
+                    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+                    if (!rawRows.length) {
+                        showToast('File Excel kosong atau tidak memiliki baris data.');
+                        return;
+                    }
+                    ExcelImportState.rawRows = rawRows;
+                    parseAndValidateExcelRows(rawRows);
+                } catch (err) {
+                    showToast('Gagal membaca file Excel: ' + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function parseAndValidateExcelRows(rawRows) {
+            const isStu = ExcelImportState.targetType === 'siswa';
+            const useNisnAuto = isStu && (document.getElementById('imp-nisn-auto-cb')?.checked !== false);
+            const npsn = currentSchool?.schoolId || '20101234';
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const seenEmails = new Set();
+            const existingClasses = new Set((currentSchool?.classes || []).map(c => c.trim()));
+            const detectedNewClasses = new Set();
+
+            const getVal = (obj, keys) => {
+                for (const k of Object.keys(obj)) {
+                    const norm = k.trim().toLowerCase();
+                    if (keys.includes(norm)) return String(obj[k] ?? '').trim();
+                }
+                return '';
+            };
+
+            const parsed = rawRows.map((r, idx) => {
+                const name = getVal(r, ['nama lengkap', 'nama', 'name', 'nama siswa', 'nama guru']);
+                const nisn = isStu ? getVal(r, ['nisn', 'nis', 'username', 'nomor induk']) : '';
+                let email = getVal(r, ['email', 'email (opsional)', 'surel', 'akun']).toLowerCase();
+                if (isStu && useNisnAuto && !email && nisn) {
+                    email = buildNisnEmail(nisn, npsn);
+                }
+                const password = getVal(r, ['password', 'kata sandi', 'sandi', 'pass']);
+                let extra = isStu
+                    ? getVal(r, ['kelas', 'rombel', 'class', 'classname'])
+                    : (getVal(r, ['role', 'peran']).toLowerCase() || 'guru');
+
+                const errs = [];
+                if (!name) errs.push('Nama kosong');
+                if (!email || !emailRegex.test(email)) {
+                    errs.push(useNisnAuto ? 'Isi kolom NISN atau Email yang valid' : 'Format email tidak valid');
+                } else if (seenEmails.has(email)) {
+                    errs.push('Email / NISN duplikat di file');
+                }
+                if (!password || password.length < 6) errs.push('Password min. 6 karakter');
+
+                if (isStu) {
+                    if (!extra) errs.push('Kelas kosong');
+                    else if (!existingClasses.has(extra)) detectedNewClasses.add(extra);
+                } else {
+                    if (extra !== 'guru' && extra !== 'admin_sekolah') {
+                        errs.push('Role harus "guru" atau "admin_sekolah"');
+                    }
+                }
+
+                if (email) seenEmails.add(email);
+                return {
+                    rowNum: idx + 2,
+                    name, nisn, email, password, extra,
+                    valid: errs.length === 0,
+                    reason: errs.join(', '),
+                    status: errs.length === 0 ? 'ready' : 'invalid',
+                    resultMsg: errs.length === 0 ? 'Siap diimpor' : errs.join(', ')
+                };
+            });
+
+            ExcelImportState.rows = parsed;
+            ExcelImportState.newClasses = [...detectedNewClasses];
+            ExcelImportState.completed = false;
+
+            const autoWrap = document.getElementById('imp-autoadd-class-wrap');
+            if (isStu && ExcelImportState.newClasses.length > 0) {
+                document.getElementById('imp-autoadd-class-label').textContent = `Tambahkan ${ExcelImportState.newClasses.length} kelas baru otomatis (${ExcelImportState.newClasses.slice(0, 3).join(', ')}${ExcelImportState.newClasses.length > 3 ? '...' : ''})`;
+                autoWrap.classList.remove('hidden');
+            } else {
+                autoWrap.classList.add('hidden');
+            }
+
+            document.getElementById('imp-progress-section').classList.add('hidden');
+            document.getElementById('imp-report-section').classList.add('hidden');
+            document.getElementById('imp-preview-section').classList.remove('hidden');
+            renderExcelImportPreview();
+        }
+
+        function renderExcelImportPreview() {
+            const rows = ExcelImportState.rows;
+            const validCount = rows.filter(r => r.valid).length;
+            const invalidCount = rows.length - validCount;
+
+            document.getElementById('imp-stat-total').textContent = `Total: ${rows.length}`;
+            document.getElementById('imp-stat-valid').textContent = `Valid: ${validCount}`;
+            document.getElementById('imp-stat-invalid').textContent = `Error: ${invalidCount}`;
+
+            const startBtn = document.getElementById('imp-btn-start');
+            startBtn.disabled = validCount === 0 || ExcelImportState.isRunning || ExcelImportState.completed;
+            if (!ExcelImportState.isRunning && !ExcelImportState.completed) {
+                startBtn.innerHTML = `<i class="fa-solid fa-play"></i> Import ${validCount} Akun Valid`;
+            }
+
+            const tbody = document.getElementById('imp-preview-tbody');
+            tbody.innerHTML = rows.map(r => {
+                let badgeCls = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+                let icon = 'fa-circle-check';
+                if (r.status === 'invalid' || r.status === 'failed') {
+                    badgeCls = 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300';
+                    icon = 'fa-circle-xmark';
+                } else if (r.status === 'processing') {
+                    badgeCls = 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300';
+                    icon = 'fa-spinner fa-spin';
+                } else if (r.status === 'success') {
+                    badgeCls = 'bg-emerald-600 text-white';
+                    icon = 'fa-check-double';
+                }
+
+                return `
+                <tr class="${r.status === 'invalid' || r.status === 'failed' ? 'bg-red-50/40 dark:bg-red-950/15' : ''}">
+                    <td class="px-3 py-2 font-bold text-slate-400">#${r.rowNum}</td>
+                    <td class="px-3 py-2">
+                        <div class="font-bold text-slate-800 dark:text-white">${esc(r.name || '-')}</div>
+                        ${r.nisn ? `<div class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">NISN: ${esc(r.nisn)}</div>` : ''}
+                    </td>
+                    <td class="px-3 py-2 text-slate-600 dark:text-slate-300">${esc(r.email || '-')}</td>
+                    <td class="px-3 py-2 font-mono text-slate-500">${r.password ? '••••••' : '-'}</td>
+                    <td class="px-3 py-2 font-semibold">${esc(r.extra || '-')}</td>
+                    <td class="px-3 py-2">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">
+                            <i class="fa-solid ${icon}"></i> ${esc(r.resultMsg)}
+                        </span>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function startBulkExcelImport() {
+            const validRows = ExcelImportState.rows.filter(r => r.valid);
+            if (!validRows.length || ExcelImportState.isRunning) return;
+
+            ExcelImportState.isRunning = true;
+            ExcelImportState.completed = false;
+            const isStu = ExcelImportState.targetType === 'siswa';
+
+            document.getElementById('imp-btn-start').disabled = true;
+            document.getElementById('imp-btn-cancel').disabled = true;
+            document.getElementById('imp-progress-section').classList.remove('hidden');
+            document.getElementById('imp-report-section').classList.add('hidden');
+
+            // Tambahkan kelas baru ke profil sekolah bila dicentang (hanya 1 write!)
+            const autoAddClass = isStu && ExcelImportState.newClasses.length > 0 && document.getElementById('imp-autoadd-class')?.checked;
+            if (autoAddClass) {
+                if (!Array.isArray(currentSchool.classes)) currentSchool.classes = [];
+                ExcelImportState.newClasses.forEach(c => {
+                    if (!currentSchool.classes.includes(c)) currentSchool.classes.push(c);
+                });
+                try {
+                    if (!isDemoMode) {
+                        await db.collection('schools').doc(currentSchool.schoolId).update({ classes: currentSchool.classes });
+                    }
+                    renderSchoolClassesList();
+                } catch (e) { console.warn('Gagal auto-add kelas:', e.message); }
+            }
+
+            let impApp = null;
+            let impAuth = null;
+            let impDb = null;
+
+            if (!isDemoMode) {
+                // Gunakan Secondary Firebase App agar sesi Admin utama TIDAK ter-logout
+                impApp = firebase.initializeApp(firebaseConfig, 'OdhengBulkImporter_' + Date.now());
+                impAuth = impApp.auth();
+                impDb = impApp.firestore();
+            }
+
+            let okCount = 0;
+            let failCount = 0;
+            const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+            try {
+                for (let i = 0; i < validRows.length; i++) {
+                    const row = validRows[i];
+                    row.status = 'processing';
+                    row.resultMsg = 'Mendaftarkan...';
+                    const pct = Math.round(((i) / validRows.length) * 100);
+                    document.getElementById('imp-progress-bar').style.width = `${pct}%`;
+                    document.getElementById('imp-progress-pct').textContent = `${pct}%`;
+                    document.getElementById('imp-progress-text').innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memproses ${i + 1} / ${validRows.length}: ${esc(row.name)}`;
+                    renderExcelImportPreview();
+
+                    try {
+                        if (isDemoMode) {
+                            const exists = DemoStore.users.some(u => (u.email || '').toLowerCase() === row.email);
+                            if (exists) throw { code: 'auth/email-already-in-use' };
+                            const newUser = {
+                                uid: `demo_imp_${Date.now()}_${i}`,
+                                name: row.name,
+                                email: row.email,
+                                role: isStu ? 'siswa' : row.extra,
+                                schoolId: currentSchool.schoolId,
+                                schoolName: currentSchool.name,
+                                status: 'active',
+                                createdAt: Date.now()
+                            };
+                            if (isStu) {
+                                newUser.className = row.extra;
+                                newUser.nisn = row.nisn || '';
+                            }
+                            DemoStore.users.push(newUser);
+                            await sleep(90);
+                        } else {
+                            const cred = await impAuth.createUserWithEmailAndPassword(row.email, row.password);
+                            const profileData = {
+                                uid: cred.user.uid,
+                                name: row.name,
+                                email: row.email,
+                                role: isStu ? 'siswa' : row.extra,
+                                schoolId: currentSchool.schoolId,
+                                schoolName: currentSchool.name,
+                                status: 'active',
+                                createdAt: Date.now()
+                            };
+                            if (isStu) {
+                                profileData.className = row.extra;
+                                profileData.nisn = row.nisn || '';
+                            }
+                            await impDb.collection('users').doc(cred.user.uid).set(profileData);
+                            await impAuth.signOut();
+                            await sleep(250); // Jeda aman anti rate-limit Firebase Auth
+                        }
+                        row.status = 'success';
+                        row.resultMsg = 'Berhasil didaftarkan';
+                        okCount++;
+                    } catch (err) {
+                        row.status = 'failed';
+                        const errMap = {
+                            'auth/email-already-in-use': 'Email / NISN sudah terdaftar',
+                            'auth/invalid-email': 'Format email tidak valid',
+                            'auth/weak-password': 'Password terlalu lemah',
+                            'auth/too-many-requests': 'Terlalu banyak permintaan, coba lagi nanti'
+                        };
+                        row.resultMsg = errMap[err.code] || (err.message || 'Gagal mendaftar');
+                        failCount++;
+                    }
+                }
+            } finally {
+                if (impApp) {
+                    try { await impApp.delete(); } catch (e) {}
+                }
+                ExcelImportState.isRunning = false;
+                ExcelImportState.completed = true;
+                document.getElementById('imp-btn-cancel').disabled = false;
+                document.getElementById('imp-progress-bar').style.width = '100%';
+                document.getElementById('imp-progress-pct').textContent = '100%';
+                document.getElementById('imp-progress-text').innerHTML = `<i class="fa-solid fa-check-circle text-emerald-600 mr-1.5"></i> Selesai memproses ${validRows.length} baris valid.`;
+
+                const invalidSkipped = ExcelImportState.rows.length - validRows.length;
+                document.getElementById('imp-report-summary').textContent = `Berhasil: ${okCount} akun • Gagal: ${failCount} akun${invalidSkipped ? ` • Dilewati (Error Validasi): ${invalidSkipped}` : ''}`;
+                document.getElementById('imp-report-section').classList.remove('hidden');
+                renderExcelImportPreview();
+                await loadSchoolUsers();
+                showToast(`Import selesai! ${okCount} akun berhasil didaftarkan.`);
+            }
+        }
+
+        function downloadImportReportExcel() {
+            if (typeof XLSX === 'undefined' || !ExcelImportState.rows.length) return;
+            const isStu = ExcelImportState.targetType === 'siswa';
+            const npsn = currentSchool?.schoolId || '-';
+            const reportData = ExcelImportState.rows.map(r => {
+                const base = {
+                    'Baris Excel': r.rowNum,
+                    'Nama Lengkap': r.name
+                };
+                if (isStu) {
+                    base['NPSN Sekolah'] = npsn;
+                    base['NISN (Login ujian.html)'] = r.nisn || '-';
+                }
+                base['Email Login'] = r.email;
+                base['Password Awal'] = r.password;
+                if (isStu) base['Kelas'] = r.extra;
+                else base['Role'] = r.extra;
+                base['Status Import'] = r.status === 'success' ? 'BERHASIL' : 'GAGAL';
+                base['Keterangan'] = r.resultMsg;
+                return base;
+            });
+            const ws = XLSX.utils.json_to_sheet(reportData);
+            ws['!cols'] = isStu
+                ? [{ wch: 11 }, { wch: 24 }, { wch: 14 }, { wch: 20 }, { wch: 32 }, { wch: 14 }, { wch: 14 }, { wch: 13 }, { wch: 26 }]
+                : [{ wch: 12 }, { wch: 26 }, { wch: 32 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 28 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Laporan_Import');
+            XLSX.writeFile(wb, `Laporan_Akun_${isStu ? 'Siswa' : 'Guru'}_ODHENG_${currentSchool?.schoolId || 'Sekolah'}.xlsx`);
+            showToast('Laporan & Kartu Login (.xlsx) berhasil diunduh!');
         }
 
         // =========================================================================
