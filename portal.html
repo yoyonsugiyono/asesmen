@@ -252,6 +252,16 @@
                             <input type="password" id="rsc-pass" minlength="6" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="Min. 6 karakter">
                         </div>
                     </div>
+                    <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2">
+                        <div class="text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                            <div class="font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-hand-holding-heart text-amber-600"></i> Donasi Seikhlasnya &amp; Aktivasi Sekolah</div>
+                            <p class="mt-0.5 opacity-90">Untuk menggunakan ODHÈNG, sekolah cukup berdonasi <b>seikhlasnya</b> sebagai dukungan operasional &amp; pengembangan. Setelah konfirmasi ke Pengembang (Super Admin), masukkan <b>Kode Aktivasi</b> di bawah ini.</p>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-amber-800 dark:text-amber-300 uppercase mb-1">Kode Aktivasi / Konfirmasi Donasi</label>
+                            <input type="text" id="rsc-activation-code" required maxlength="16" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'')" class="w-full rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-black tracking-widest uppercase outline-none focus:border-amber-500" placeholder="ODH-XXXXXX">
+                        </div>
+                    </div>
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-colors">Daftarkan Sekolah &amp; Buat Kode Gabung</button>
                 </form>
 
@@ -279,6 +289,9 @@
                             <i class="fa-solid fa-crown block mb-0.5 text-sm"></i> Demo Super Admin
                         </button>
                     </div>
+                </div>
+                <div class="pt-2 text-center text-[10px] text-slate-400 dark:text-slate-500 font-medium">
+                    Pengembang Aplikasi : Yoyon Sugiyono, S.Pd., M.Pd., Gr. (Kepala UPTD SDN Margantoko 2)
                 </div>
             </div>
         </div>
@@ -755,6 +768,7 @@
                 <button type="button" id="satab-schools" onclick="switchSuperAdminTab('schools')" class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white">Daftar Sekolah</button>
                 <button type="button" id="satab-users" onclick="switchSuperAdminTab('users')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Pengguna Global</button>
                 <button type="button" id="satab-quizzes" onclick="switchSuperAdminTab('quizzes')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Bank Kuis Global</button>
+                <button type="button" id="satab-codes" onclick="switchSuperAdminTab('codes')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-hand-holding-heart mr-1 text-amber-500"></i>Kode Aktivasi (Donasi)</button>
             </div>
 
             <!-- Tab Daftar Sekolah -->
@@ -810,8 +824,40 @@
                     <tbody id="sa-quizzes-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                 </table>
             </div>
+
+            <!-- Tab Kode Aktivasi (Konfirmasi Donasi Seikhlasnya) -->
+            <div id="sapanel-codes" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-end gap-3">
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Catatan Sekolah / Donatur (Opsional)</label>
+                        <input type="text" id="sa-new-code-note" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs outline-none focus:border-purple-500" placeholder="Misal: SDN Margantoko 1 — Donasi Seikhlasnya">
+                    </div>
+                    <button type="button" onclick="createActivationCode()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Buat Kode Aktivasi Baru
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3">Kode Aktivasi</th>
+                                <th class="px-4 py-3">Catatan / Keterangan</th>
+                                <th class="px-4 py-3 text-center">Status</th>
+                                <th class="px-4 py-3">Dipakai Oleh Sekolah</th>
+                                <th class="px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sa-codes-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
         </section>
     </main>
+
+    <!-- ==================== FOOTER PENGEMBANG ==================== -->
+    <footer class="py-3 px-4 text-center text-[11px] text-slate-400 dark:text-slate-500 border-t border-slate-200/70 dark:border-slate-800/70 bg-white/60 dark:bg-slate-900/40 no-print">
+        <span class="font-semibold text-slate-500 dark:text-slate-400">Pengembang Aplikasi :</span> Yoyon Sugiyono, S.Pd., M.Pd., Gr. (Kepala UPTD SDN Margantoko 2)
+    </footer>
 
     <!-- ==================== MODAL: KOREKSI MANUAL ESAI ==================== -->
     <div id="modal-essay-grade" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
@@ -1058,6 +1104,7 @@
         let saSchoolsCache = [];
         let saUsersCache = [];
         let saQuizzesCache = [];
+        let saCodesCache = [];
 
         // =========================================================================
         // 2. DEMO / OFFLINE DATA STORE
@@ -1178,6 +1225,9 @@
                 }
             },
             submissions: [],
+            activationCodes: [
+                { code: 'ODH-DEMO01', note: 'Contoh Kode Donasi (Tersedia)', used: false, usedByNpsn: '', usedBySchool: '', createdAt: Date.now() - 3600000 }
+            ],
             examSessions: [
                 {
                     id: 'demo_quiz_1_demo_siswa', quizId: 'demo_quiz_1', schoolId: '20101234',
@@ -1487,9 +1537,26 @@
             const name = document.getElementById('rsc-name').value.trim();
             const level = document.getElementById('rsc-level').value;
             const classes = document.getElementById('rsc-classes').value.split(',').map(c => c.trim()).filter(Boolean);
+            const actCode = (document.getElementById('rsc-activation-code')?.value || '').trim().toUpperCase();
+            if (!actCode) { showAuthAlert('Masukkan Kode Aktivasi / Konfirmasi Donasi dari Super Admin.'); return; }
+
             try {
+                // 1. Validasi Kode Aktivasi (Konfirmasi Donasi Seikhlasnya)
+                const codeSnap = await db.collection('activation_codes').doc(actCode).get();
+                if (!codeSnap.exists) {
+                    showAuthAlert('Kode Aktivasi tidak ditemukan. Silakan konfirmasi donasi seikhlasnya ke Pengembang untuk mendapatkan kode.');
+                    return;
+                }
+                if (codeSnap.data().used === true) {
+                    showAuthAlert('Kode Aktivasi ini sudah pernah digunakan oleh sekolah lain.');
+                    return;
+                }
+
+                // 2. Cek duplikasi NPSN
                 const exist = await db.collection('schools').doc(npsn).get();
                 if (exist.exists) { showAuthAlert(`NPSN ${npsn} sudah terdaftar. Silakan gunakan tab Gabung Guru.`); return; }
+
+                // 3. Buat akun Auth & profil sekolah
                 let user = auth.currentUser;
                 if (!user) {
                     const cred = await auth.createUserWithEmailAndPassword(
@@ -1503,6 +1570,7 @@
                 await db.collection('schools').doc(npsn).set({
                     schoolId: npsn, name, level, status: 'active',
                     teacherJoinCode, studentJoinCode, proctorPin: 'ODH123',
+                    activationCode: actCode,
                     classes: classes.length ? classes : ['Kelas Umum'],
                     adminUid: user.uid, createdAt: Date.now()
                 });
@@ -1510,9 +1578,14 @@
                     uid: user.uid, name: adminName, email: user.email || '',
                     role: 'admin_sekolah', schoolId: npsn, schoolName: name, status: 'active', createdAt: Date.now()
                 });
+                // 4. Tandai kode aktivasi telah terpakai
+                await db.collection('activation_codes').doc(actCode).update({
+                    used: true, usedByNpsn: npsn, usedBySchool: name, usedAt: Date.now()
+                });
+
                 isGoogleOnboarding = false;
                 await loadUserProfile(user);
-                showToast(`Sekolah ${name} berhasil didaftarkan!`);
+                showToast(`Terima kasih atas donasi Anda! Sekolah ${name} berhasil diaktifkan.`);
             } catch (err) {
                 showAuthAlert('Gagal daftar sekolah: ' + err.message);
             }
@@ -3326,9 +3399,10 @@
         }
 
         function switchSuperAdminTab(tab) {
-            ['schools', 'users', 'quizzes'].forEach(t => {
-                document.getElementById('sapanel-' + t).classList.toggle('hidden', t !== tab);
+            ['schools', 'users', 'quizzes', 'codes'].forEach(t => {
+                document.getElementById('sapanel-' + t)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('satab-' + t);
+                if (!btn) return;
                 btn.className = t === tab
                     ? 'px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white'
                     : 'px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
@@ -3341,15 +3415,18 @@
                     saSchoolsCache = DemoStore.schools;
                     saUsersCache = DemoStore.users;
                     saQuizzesCache = DemoStore.quizzesMeta;
+                    saCodesCache = DemoStore.activationCodes;
                 } else {
-                    const [scSnap, uSnap, qSnap] = await Promise.all([
+                    const [scSnap, uSnap, qSnap, cSnap] = await Promise.all([
                         db.collection('schools').get(),
                         db.collection('users').get(),
-                        db.collection('quizzes_meta').get()
+                        db.collection('quizzes_meta').get(),
+                        db.collection('activation_codes').get()
                     ]);
                     saSchoolsCache = scSnap.docs.map(d => d.data());
                     saUsersCache = uSnap.docs.map(d => d.data());
                     saQuizzesCache = qSnap.docs.map(d => d.data());
+                    saCodesCache = cSnap.docs.map(d => d.data());
                 }
 
                 const totalTeachers = saUsersCache.filter(u => u.role === 'guru' || u.role === 'admin_sekolah').length;
@@ -3372,6 +3449,7 @@
                 renderSuperAdminSchools();
                 renderSuperAdminUsers();
                 renderSuperAdminQuizzes();
+                renderSuperAdminCodes();
             } catch (err) { showToast('Gagal memuat data Super Admin: ' + err.message); }
         }
 
@@ -3455,6 +3533,77 @@
                         <button type="button" onclick="confirmDeleteGlobalQuiz('${q.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 font-bold text-[11px]">Hapus</button>
                     </td>
                 </tr>`).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada kuis global.</td></tr>`;
+        }
+
+        function renderSuperAdminCodes() {
+            const tbody = document.getElementById('sa-codes-tbody');
+            if (!tbody) return;
+            const list = [...saCodesCache].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            tbody.innerHTML = list.map(c => `
+                <tr>
+                    <td class="px-4 py-3">
+                        <span class="font-black tracking-widest text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-2.5 py-1 rounded-lg">${esc(c.code)}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-600 dark:text-slate-300">${esc(c.note || '-')}</td>
+                    <td class="px-4 py-3 text-center">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${c.used ? 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'}">${c.used ? 'Terpakai' : 'Tersedia'}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-500">
+                        ${c.used ? `<b>${esc(c.usedBySchool || '-')}</b> (${esc(c.usedByNpsn || '-')})` : '<span class="italic text-slate-400">Belum dipakai</span>'}
+                    </td>
+                    <td class="px-4 py-3 text-right space-x-1.5">
+                        <button type="button" onclick="copyActivationCode('${esc(c.code)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px]"><i class="fa-regular fa-copy mr-1"></i>Salin</button>
+                        <button type="button" onclick="deleteActivationCode('${esc(c.code)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]">Hapus</button>
+                    </td>
+                </tr>`).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada kode aktivasi. Klik tombol "Buat Kode Aktivasi Baru" di atas.</td></tr>`;
+        }
+
+        async function createActivationCode() {
+            const note = (document.getElementById('sa-new-code-note')?.value || '').trim();
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let rnd = '';
+            for (let i = 0; i < 6; i++) rnd += chars[Math.floor(Math.random() * chars.length)];
+            const code = 'ODH-' + rnd;
+            const docData = {
+                code, note, used: false, usedByNpsn: '', usedBySchool: '',
+                createdAt: Date.now(), createdBy: currentUser?.uid || ''
+            };
+            try {
+                if (isDemoMode) {
+                    DemoStore.activationCodes.unshift(docData);
+                } else {
+                    await db.collection('activation_codes').doc(code).set(docData);
+                }
+                if (document.getElementById('sa-new-code-note')) document.getElementById('sa-new-code-note').value = '';
+                showToast(`Kode Aktivasi ${code} berhasil dibuat!`);
+                await loadSuperAdminData();
+                switchSuperAdminTab('codes');
+            } catch (err) {
+                showToast('Gagal membuat kode aktivasi: ' + err.message);
+            }
+        }
+
+        function copyActivationCode(code) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(code).then(() => showToast(`Kode ${code} disalin!`)).catch(() => showToast(`Kode: ${code}`));
+            } else {
+                showToast(`Kode Aktivasi: ${code}`);
+            }
+        }
+
+        async function deleteActivationCode(code) {
+            try {
+                if (isDemoMode) {
+                    DemoStore.activationCodes = DemoStore.activationCodes.filter(c => c.code !== code);
+                } else {
+                    await db.collection('activation_codes').doc(code).delete();
+                }
+                showToast(`Kode ${code} dihapus.`);
+                await loadSuperAdminData();
+                switchSuperAdminTab('codes');
+            } catch (err) {
+                showToast('Gagal menghapus kode: ' + err.message);
+            }
         }
 
         function confirmDeleteGlobalQuiz(quizId) {
