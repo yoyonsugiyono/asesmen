@@ -525,6 +525,13 @@
                             </div>
                             <input type="checkbox" id="set-shuffle-opt" onchange="updateQuizSetting('shuffleOptions', this.checked); renderShuffleButtons();" class="w-4 h-4 accent-blue-600 rounded">
                         </label>
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Tampilkan Nilai ke Siswa</div>
+                                <div class="text-[11px] text-slate-500">Jika dimatikan, skor &amp; status KKTP disembunyikan setelah siswa mengumpulkan ujian.</div>
+                            </div>
+                            <input type="checkbox" id="set-show-score" checked onchange="updateQuizSetting('showScore', this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+                        </label>
                     </div>
                 </div>
                 <hr class="border-slate-100">
@@ -931,6 +938,7 @@
                 endTime: '',
                 shuffleQuestions: true,
                 shuffleOptions: true,
+                showScore: true,
                 targetClasses: []
             },
             questions: []
@@ -2067,6 +2075,8 @@
             if (maxSel) maxSel.value = String((st.maxAttempts !== undefined && st.maxAttempts !== null) ? Number(st.maxAttempts) : 1);
             document.getElementById('set-shuffle-q').checked = st.shuffleQuestions !== false;
             document.getElementById('set-shuffle-opt').checked = st.shuffleOptions !== false;
+            const showScoreEl = document.getElementById('set-show-score');
+            if (showScoreEl) showScoreEl.checked = st.showScore !== false;
             document.getElementById('set-start').value = st.startTime || '';
             document.getElementById('set-end').value = st.endTime || '';
             renderTargetClassesCheckboxes();
@@ -2146,6 +2156,7 @@
                     questionCount: AppState.questions.length,
                     sizeKB: compKB,
                     status: AppState.settings.status || 'aktif',
+                    showScore: AppState.settings.showScore !== false,
                     maxAttempts: (AppState.settings.maxAttempts !== undefined && AppState.settings.maxAttempts !== null) ? Number(AppState.settings.maxAttempts) : 1,
                     extraAttempts: {},
                     targetClasses: Array.isArray(AppState.settings.targetClasses) ? AppState.settings.targetClasses : [],
@@ -2219,7 +2230,7 @@
                     quizTitle: loaded.quizTitle || 'Kuis',
                     quizDesc: loaded.quizDesc || '',
                     identity: { ...getDefaultIdentity(), ...(loaded.identity || {}) },
-                    settings: { status: 'aktif', maxAttempts: 1, startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true, targetClasses: [], ...(loaded.settings || {}) },
+                    settings: { status: 'aktif', showScore: true, maxAttempts: 1, startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true, targetClasses: [], ...(loaded.settings || {}) },
                     questions: (loaded.questions || []).map(normalizeIncomingAIQuestion)
                 };
                 document.getElementById('quiz-title').value = AppState.quizTitle;
