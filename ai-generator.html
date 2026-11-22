@@ -680,10 +680,14 @@
         const QUESTION_FORMATS = [
             { key: 'pg', label: 'Pilihan Ganda', desc: 'Pilihan tunggal (Kunci di A)', defaultCount: 3, checked: true, color: 'blue', icon: 'fa-regular fa-circle-dot' },
             { key: 'pg_kompleks', label: 'PG Kompleks', desc: 'Jawaban benar > 1', defaultCount: 1, checked: true, color: 'emerald', icon: 'fa-regular fa-square-check' },
+            { key: 'pgk_kategori', label: 'PGK Kategori (B/S)', desc: 'Benar/Salah, Setuju, Fakta/Opini', defaultCount: 0, checked: false, color: 'cyan', icon: 'fa-solid fa-table-list' },
             { key: 'isian', label: 'Isian Singkat', desc: 'Satu kata / frasa singkat', defaultCount: 0, checked: false, color: 'orange', icon: 'fa-solid fa-pen' },
             { key: 'rumpang', label: 'Kalimat Rumpang', desc: 'Melengkapi [bagian kosong]', defaultCount: 0, checked: false, color: 'purple', icon: 'fa-solid fa-align-left' },
             { key: 'menjodohkan', label: 'Menjodohkan', desc: 'Hubungkan dua kolom', defaultCount: 0, checked: false, color: 'pink', icon: 'fa-solid fa-code-compare' },
-            { key: 'drag_drop', label: 'Drag & Drop', desc: 'Klasifikasi ke kategori', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-hand-pointer' },
+            { key: 'drag_drop', label: 'D&D: Mengelompokkan', desc: 'Tarik item ke kategori', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-layer-group' },
+            { key: 'dnd_urut', label: 'D&D: Mengurutkan', desc: 'Tarik kartu sesuai urutan', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-arrow-down-1-9' },
+            { key: 'dnd_rumpang', label: 'D&D: Kalimat Rumpang', desc: 'Tarik kata ke bagian kosong', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-puzzle-piece' },
+            { key: 'dnd_jodoh', label: 'D&D: Menjodohkan', desc: 'Tarik kartu pasangan', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-link' },
             { key: 'uraian', label: 'Uraian / Essay', desc: 'Deskripsi / analisis bebas', defaultCount: 1, checked: true, color: 'teal', icon: 'fa-solid fa-align-justify' }
         ];
 
@@ -696,7 +700,7 @@
             difficulty: 'Sedang',
             optionCount: 4,
             syncedIdentity: null,
-            counts: { pg: 3, pg_kompleks: 1, isian: 0, rumpang: 0, menjodohkan: 0, drag_drop: 0, uraian: 1 },
+            counts: { pg: 3, pg_kompleks: 1, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 1 },
             generatedQuiz: {
                 title: '',
                 description: '',
@@ -1054,7 +1058,7 @@
                 cb.checked = ['Unistruktural', 'Multistruktural', 'Relasional'].includes(cb.value);
             });
 
-            AppState.counts = { pg: 2, pg_kompleks: 1, isian: 1, rumpang: 1, menjodohkan: 1, drag_drop: 1, uraian: 1 };
+            AppState.counts = { pg: 2, pg_kompleks: 1, pgk_kategori: 1, isian: 1, rumpang: 0, menjodohkan: 0, drag_drop: 1, dnd_urut: 1, dnd_rumpang: 1, dnd_jodoh: 1, uraian: 1 };
             renderFormatCards();
             hideErrorBanner();
             showToast("Data simulasi Kurikulum Merdeka berhasil diisi!");
@@ -1086,7 +1090,7 @@
 
         // Enforce Key at Index 0 (Opsi A) for pg & pg_kompleks
         function normalizeQuestionObject(q, optionCount) {
-            const validTypes = ['pg', 'pg_kompleks', 'isian', 'rumpang', 'menjodohkan', 'drag_drop', 'uraian'];
+            const validTypes = ['pg', 'pg_kompleks', 'pgk_kategori', 'isian', 'rumpang', 'menjodohkan', 'drag_drop', 'dnd_urut', 'dnd_rumpang', 'dnd_jodoh', 'uraian'];
             const type = validTypes.includes(q.type) ? q.type : 'pg';
             const out = {
                 id: q.id || genId(),
@@ -1139,11 +1143,29 @@
                 out.pairs = Array.isArray(q.pairs) && q.pairs.length >= 2
                     ? q.pairs.map(p => ({ left: p.left || 'Pernyataan', right: p.right || 'Pasangan' }))
                     : [{ left: 'Konsep A', right: 'Penjelasan A' }, { left: 'Konsep B', right: 'Penjelasan B' }, { left: 'Konsep C', right: 'Penjelasan C' }];
+            } else if (type === 'pgk_kategori') {
+                out.labels = (Array.isArray(q.labels) && q.labels.length >= 2) ? q.labels.slice(0, 2) : ['Benar', 'Salah'];
+                out.statements = (Array.isArray(q.statements) && q.statements.length >= 2)
+                    ? q.statements.map(st => ({ text: st.text || 'Pernyataan', correctLabel: out.labels.includes(st.correctLabel) ? st.correctLabel : out.labels[0] }))
+                    : [{ text: 'Pernyataan 1', correctLabel: out.labels[0] }, { text: 'Pernyataan 2', correctLabel: out.labels[1] }];
             } else if (type === 'drag_drop') {
                 out.categories = Array.isArray(q.categories) && q.categories.length >= 2 ? q.categories : ['Kategori 1', 'Kategori 2'];
                 out.items = Array.isArray(q.items) && q.items.length >= 2
                     ? q.items.map(it => ({ text: it.text || 'Item', category: out.categories.includes(it.category) ? it.category : out.categories[0] }))
                     : [{ text: 'Item 1', category: out.categories[0] }, { text: 'Item 2', category: out.categories[1] }];
+            } else if (type === 'dnd_urut') {
+                out.items = Array.isArray(q.items) && q.items.length >= 2
+                    ? q.items.map(it => ({ text: typeof it === 'string' ? it : (it.text || 'Langkah') }))
+                    : [{ text: 'Langkah 1' }, { text: 'Langkah 2' }, { text: 'Langkah 3' }];
+            } else if (type === 'dnd_rumpang') {
+                if (!/\[.*?\]/.test(out.question)) out.question += ' [jawaban]';
+                const matches = [...out.question.matchAll(/\[(.*?)\]/g)].map(m => m[1]);
+                out.answer = matches.join(', ');
+                out.distractors = Array.isArray(q.distractors) ? q.distractors.filter(Boolean) : [];
+            } else if (type === 'dnd_jodoh') {
+                out.pairs = Array.isArray(q.pairs) && q.pairs.length >= 2
+                    ? q.pairs.map(p => ({ left: p.left || 'Pernyataan', right: p.right || 'Pasangan' }))
+                    : [{ left: 'Konsep A', right: 'Penjelasan A' }, { left: 'Konsep B', right: 'Penjelasan B' }, { left: 'Konsep C', right: 'Penjelasan C' }];
             } else if (type === 'uraian') {
                 out.answer = q.answer || 'Lihat rubrik penilaian di pembahasan.';
             }
@@ -1190,8 +1212,12 @@ ATURAN WAJIB:
 3. Untuk tipe "isian": isi field "answer" dengan kata atau frasa jawaban singkat yang tepat.
 4. Untuk tipe "rumpang": tuliskan kalimat di field "question" yang memiliki 2 sampai 3 bagian jawaban di dalam tanda kurung siku, misal: "Tumbuhan hijau membuat makanannya sendiri melalui proses [fotosintesis] dengan bantuan cahaya [matahari]."
 5. Untuk tipe "menjodohkan": isi array "pairs" berisi 3-4 pasangan { "left": "...", "right": "..." }.
-6. Untuk tipe "drag_drop": isi "categories" (2-3 kategori) dan "items" (4-6 item dengan field "category" yang PERSIS sama dengan salah satu isi "categories").
-7. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
+6. Untuk tipe "pgk_kategori": isi "labels" tepat 2 label (contoh: ["Benar","Salah"], ["Setuju","Tidak Setuju"], atau ["Fakta","Opini"]) dan "statements" berisi 3-4 objek { "text": "...", "correctLabel": "..." } yang nilainya PERSIS sama dengan salah satu isi "labels".
+7. Untuk tipe "drag_drop" (D&D Mengelompokkan): isi "categories" (2-3 kategori) dan "items" (4-6 item dengan field "category" yang PERSIS sama dengan salah satu isi "categories").
+8. Untuk tipe "dnd_urut" (D&D Mengurutkan): isi "items" berisi 3-5 objek { "text": "..." } yang tersusun dalam URUTAN YANG BENAR dari awal hingga akhir.
+9. Untuk tipe "dnd_rumpang" (D&D Kalimat Rumpang): tuliskan kalimat di "question" dengan 2-3 bagian jawaban di dalam tanda kurung siku [jawaban], serta isi "distractors" berisi 2-3 kata pengecoh.
+10. Untuk tipe "dnd_jodoh" (D&D Menjodohkan): isi array "pairs" berisi 3-4 pasangan { "left": "...", "right": "..." }.
+11. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
 8. Jika soal mengandung rumus matematika/IPA, gunakan format LaTeX dengan tanda $...$ (inline) atau $$...$$ (blok).
 9. Setiap soal WAJIB memiliki: "type", "question", "bloom", "solo", "difficulty", "weight" (angka bobot poin), "indicator" (dimulai dengan "Peserta didik mampu..."), dan "explanation".`;
 
@@ -1208,10 +1234,14 @@ ${cfg.refText ? `\nMateri Referensi:\n"""\n${cfg.refText.slice(0, 10000)}\n"""\n
 Distribusi jumlah soal WAJIB TEPAT:
 - pg: ${counts.pg || 0}
 - pg_kompleks: ${counts.pg_kompleks || 0}
+- pgk_kategori: ${counts.pgk_kategori || 0}
 - isian: ${counts.isian || 0}
 - rumpang: ${counts.rumpang || 0}
 - menjodohkan: ${counts.menjodohkan || 0}
 - drag_drop: ${counts.drag_drop || 0}
+- dnd_urut: ${counts.dnd_urut || 0}
+- dnd_rumpang: ${counts.dnd_rumpang || 0}
+- dnd_jodoh: ${counts.dnd_jodoh || 0}
 - uraian: ${counts.uraian || 0}
 Total: ${total} soal.`;
 
@@ -1255,13 +1285,23 @@ Total: ${total} soal.`;
                                                 required: ["left", "right"]
                                             }
                                         },
+                                        labels: { type: "ARRAY", items: { type: "STRING" } },
+                                        statements: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: { text: { type: "STRING" }, correctLabel: { type: "STRING" } },
+                                                required: ["text", "correctLabel"]
+                                            }
+                                        },
+                                        distractors: { type: "ARRAY", items: { type: "STRING" } },
                                         categories: { type: "ARRAY", items: { type: "STRING" } },
                                         items: {
                                             type: "ARRAY",
                                             items: {
                                                 type: "OBJECT",
                                                 properties: { text: { type: "STRING" }, category: { type: "STRING" } },
-                                                required: ["text", "category"]
+                                                required: ["text"]
                                             }
                                         }
                                     },
@@ -1400,6 +1440,79 @@ Total: ${total} soal.`;
                 }, cfg.optionCount));
             }
 
+            for (let i = 0; i < (counts.pgk_kategori || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'pgk_kategori',
+                    question: `Tentukan apakah setiap pernyataan berikut Benar atau Salah terkait materi ${topicShort}!`,
+                    labels: ['Benar', 'Salah'],
+                    statements: [
+                        { text: `Konsep utama ${topicShort} berperan penting dalam keseimbangan sistem.`, correctLabel: 'Benar' },
+                        { text: `Perubahan pada satu komponen ${topicShort} tidak memengaruhi komponen lainnya.`, correctLabel: 'Salah' },
+                        { text: `Pemahaman ${topicShort} dapat diterapkan untuk memecahkan masalah sehari-hari.`, correctLabel: 'Benar' }
+                    ],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu menilai kebenaran beberapa pernyataan terkait ${topicShort}.`,
+                    explanation: `Pernyataan 1 dan 3 sesuai konsep ${topicShort}, sedangkan pernyataan 2 keliru.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.dnd_urut || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'dnd_urut',
+                    question: `Urutkan tahapan proses berikut dari awal hingga akhir pada materi ${topicShort}!`,
+                    items: [
+                        { text: `Tahap awal / identifikasi unsur ${topicShort}` },
+                        { text: `Proses interaksi utama dalam ${topicShort}` },
+                        { text: `Hasil akhir dan dampak keseimbangan sistem` }
+                    ],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu mengurutkan tahapan proses pada materi ${topicShort}.`,
+                    explanation: `Urutan disusun secara kronologis mulai dari tahap awal hingga hasil akhir.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.dnd_rumpang || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'dnd_rumpang',
+                    question: `Tarik kata yang tepat untuk melengkapi kalimat: Pada materi ${topicShort}, setiap komponen memiliki [peran] khusus yang menjaga [keseimbangan] lingkungan.`,
+                    distractors: ['hambatan', 'kebetulan'],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu melengkapi kalimat konsep ${topicShort} dengan pilihan kata yang tepat.`,
+                    explanation: `Kata kunci yang tepat adalah "peran" dan "keseimbangan".`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.dnd_jodoh || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'dnd_jodoh',
+                    question: `Tarik dan pasangkan kartu jawaban yang sesuai untuk setiap konsep ${topicShort}!`,
+                    pairs: [
+                        { left: `Komponen Utama ${topicShort}`, right: 'Penggerak proses inti' },
+                        { left: 'Keterkaitan Unsur', right: 'Menjaga stabilitas sistem' },
+                        { left: 'Dampak Gangguan', right: 'Ketidakseimbangan lingkungan' }
+                    ],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu menjodohkan konsep dan fungsi pada materi ${topicShort}.`,
+                    explanation: `Setiap pasangan menunjukkan hubungan fungsional pada ${topicShort}.`
+                }, cfg.optionCount));
+            }
+
             for (let i = 0; i < (counts.uraian || 0); i++) {
                 seq++;
                 list.push(normalizeQuestionObject({
@@ -1511,7 +1624,7 @@ Total: ${total} soal.`;
             const targetQ = AppState.generatedQuiz.questions[index];
             if (!targetQ) return;
             const cfg = collectConfig();
-            const singleCounts = { pg: 0, pg_kompleks: 0, isian: 0, rumpang: 0, menjodohkan: 0, drag_drop: 0, uraian: 0 };
+            const singleCounts = { pg: 0, pg_kompleks: 0, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 0 };
             singleCounts[targetQ.type] = 1;
 
             const btn = document.getElementById(`btn-regen-${index}`);
@@ -1554,7 +1667,11 @@ Total: ${total} soal.`;
                 isian: { label: 'Isian Singkat', cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300' },
                 rumpang: { label: 'Kalimat Rumpang', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300' },
                 menjodohkan: { label: 'Menjodohkan', cls: 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300' },
-                drag_drop: { label: 'Drag & Drop', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
+                pgk_kategori: { label: 'PGK Kategori', cls: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300' },
+                drag_drop: { label: 'D&D: Mengelompokkan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
+                dnd_urut: { label: 'D&D: Mengurutkan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
+                dnd_rumpang: { label: 'D&D: Kalimat Rumpang', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
+                dnd_jodoh: { label: 'D&D: Menjodohkan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
                 uraian: { label: 'Uraian / Essay', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300' }
             };
             return map[type] || { label: type, cls: 'bg-slate-100 text-slate-700' };
@@ -1607,10 +1724,10 @@ Total: ${total} soal.`;
                         <span class="font-bold text-orange-800 dark:text-orange-300">Kunci Jawaban:</span>
                         <span class="font-extrabold text-slate-800 dark:text-white ml-1">${escapeHtml(q.answer)}</span>
                     </div>`;
-                } else if (q.type === 'rumpang') {
+                } else if (q.type === 'rumpang' || q.type === 'dnd_rumpang') {
                     const highlighted = escapeHtml(q.question).replace(/\[(.*?)\]/g, `<span class="inline-block px-2 py-0.5 mx-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-bold border border-emerald-300 dark:border-emerald-700">$1</span>`);
                     bodyHtml = `<div class="mt-2 p-3 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 text-sm leading-relaxed">${highlighted}</div>`;
-                } else if (q.type === 'menjodohkan') {
+                } else if (q.type === 'menjodohkan' || q.type === 'dnd_jodoh') {
                     bodyHtml = `<div class="mt-3 space-y-1.5">` + (q.pairs || []).map(p => `
                         <div class="flex items-center gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5">
                             <span class="flex-1 font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(p.left)}</span>
@@ -1626,6 +1743,11 @@ Total: ${total} soal.`;
                             ${(q.items || []).map(it => `<div class="text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex justify-between gap-2"><span>${escapeHtml(it.text)}</span><span class="font-bold text-indigo-600 dark:text-indigo-400 shrink-0">&rarr; ${escapeHtml(it.category)}</span></div>`).join('')}
                         </div>
                     </div>`;
+                } else if (q.type === 'pgk_kategori') {
+                    const lbs = (Array.isArray(q.labels) && q.labels.length >= 2) ? q.labels : ['Benar', 'Salah'];
+                    bodyHtml = `<div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"><table class="w-full text-left text-xs"><thead class="bg-cyan-50 dark:bg-cyan-950/40 text-cyan-900 dark:text-cyan-200 font-bold"><tr><th class="p-2.5">Pernyataan</th><th class="p-2.5 text-center w-32">Kunci (${escapeHtml(lbs.join(' / '))})</th></tr></thead><tbody class="divide-y divide-slate-200 dark:divide-slate-700">` + (q.statements || []).map((st, si) => `<tr><td class="p-2.5">${si + 1}. ${escapeHtml(st.text)}</td><td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-bold">${escapeHtml(st.correctLabel)}</span></td></tr>`).join('') + `</tbody></table></div>`;
+                } else if (q.type === 'dnd_urut') {
+                    bodyHtml = `<div class="mt-3 space-y-1.5">` + (q.items || []).map((it, ui) => `<div class="flex items-center gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-2"><span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold flex items-center justify-center shrink-0">${ui + 1}</span><span>${escapeHtml(it.text)}</span></div>`).join('') + `</div>`;
                 } else if (q.type === 'uraian') {
                     bodyHtml = `<div class="mt-2 text-xs italic text-teal-700 dark:text-teal-300"><i class="fa-solid fa-pen-nib mr-1"></i> Dinilai manual oleh Guru menggunakan rubrik pembahasan di bawah.</div>`;
                 }
@@ -1656,7 +1778,7 @@ Total: ${total} soal.`;
                     </div>
 
                     <!-- Pertanyaan -->
-                    ${q.type !== 'rumpang' ? `<div class="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">${escapeHtml(q.question)}</div>` : ''}
+                    ${(q.type !== 'rumpang' && q.type !== 'dnd_rumpang') ? `<div class="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">${escapeHtml(q.question)}</div>` : ''}
 
                     ${bodyHtml}
 
@@ -1718,7 +1840,11 @@ Total: ${total} soal.`;
                 isian: 'short',
                 rumpang: 'cloze',
                 menjodohkan: 'matching',
+                pgk_kategori: 'pgk_kategori',
                 drag_drop: 'dnd',
+                dnd_urut: 'dnd_urut',
+                dnd_rumpang: 'dnd_rumpang',
+                dnd_jodoh: 'dnd_jodoh',
                 uraian: 'essay'
             };
 
@@ -1743,9 +1869,18 @@ Total: ${total} soal.`;
                     base.correctAnswer = q.answer || '';
                 } else if (mappedType === 'matching') {
                     base.pairs = (q.pairs || []).map(p => ({ id: genId(), left: p.left || '', right: p.right || '', leftImageUrl: null }));
+                } else if (mappedType === 'pgk_kategori') {
+                    base.labels = (Array.isArray(q.labels) && q.labels.length >= 2) ? q.labels : ['Benar', 'Salah'];
+                    base.statements = (q.statements || []).map(st => ({ id: genId(), text: st.text || '', correctLabel: st.correctLabel || base.labels[0] }));
                 } else if (mappedType === 'dnd') {
                     base.categories = q.categories || ['Kategori 1', 'Kategori 2'];
                     base.items = (q.items || []).map(it => ({ id: genId(), text: it.text || '', category: it.category || base.categories[0], imageUrl: null }));
+                } else if (mappedType === 'dnd_urut') {
+                    base.items = (q.items || []).map(it => ({ id: genId(), text: it.text || '' }));
+                } else if (mappedType === 'dnd_rumpang') {
+                    base.distractors = Array.isArray(q.distractors) ? q.distractors : [];
+                } else if (mappedType === 'dnd_jodoh') {
+                    base.pairs = (q.pairs || []).map(p => ({ id: genId(), left: p.left || '', right: p.right || '', leftImageUrl: null }));
                 }
                 return base;
             });
