@@ -158,7 +158,7 @@
                     </div>
 
                     <div class="p-5 space-y-4">
-                        <!-- Sync Notification Banner (shown if loaded from index.html) -->
+                        <!-- Sync Notification Banner (shown if loaded from studio.html) -->
                         <div id="identity-sync-banner" class="hidden p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
                             <i class="fa-solid fa-link shrink-0"></i>
                             <span>Identitas asesmen otomatis disinkronkan dari <b>ODHÈNG Studio</b>.</span>
@@ -440,7 +440,7 @@
                             <div id="fallback-notice" class="hidden p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
                                 <i class="fa-solid fa-circle-info mt-0.5 shrink-0"></i>
                                 <div>
-                                    <b>Mode Simulasi Cerdas Aktif:</b> Koneksi API Gemini sedang tidak tersedia/offline, sehingga sistem menghasilkan paket soal simulasi terstruktur agar seluruh fitur pratinjau, transfer ke QuizGen, dan Firebase tetap dapat diuji.
+                                    <b>Mode Simulasi Cerdas Aktif:</b> Koneksi API Gemini sedang tidak tersedia/offline, sehingga sistem menghasilkan paket soal simulasi terstruktur agar seluruh fitur pratinjau, transfer ke ODHÈNG Studio, dan Firebase tetap dapat diuji.
                                 </div>
                             </div>
 
@@ -1682,7 +1682,7 @@ Total: ${total} soal.`;
         }
 
         // =========================================================================
-        // 8. INTEGRASI DENGAN QUIZGEN (index.html) & FIREBASE CLOUD
+        // 8. INTEGRASI DENGAN ODHÈNG STUDIO (studio.html) & FIREBASE CLOUD
         // =========================================================================
         function buildIdentityPayload() {
             const cfg = collectConfig();
@@ -1710,7 +1710,7 @@ Total: ${total} soal.`;
             };
         }
 
-        // Convert to QuizGen AppState question schema (for full compatibility with index.html & portal.html)
+        // Convert to ODHÈNG Studio AppState question schema (for full compatibility with studio.html & portal.html)
         function mapToQuizGenEditorFormat(questions) {
             const typeMap = {
                 pg: 'mcq',
@@ -1751,7 +1751,7 @@ Total: ${total} soal.`;
             });
         }
 
-        // Action 1: Kirim ke Editor QuizGen (index.html?fromAI=1) — 0 Kuota Firebase!
+        // Action 1: Kirim ke ODHÈNG Studio (studio.html?fromAI=1) — 0 Kuota Firebase!
         function sendToQuizGenEditor() {
             const qs = AppState.generatedQuiz.questions || [];
             if (qs.length === 0) { showToast("Belum ada soal untuk dikirim."); return; }
@@ -1769,7 +1769,7 @@ Total: ${total} soal.`;
             try {
                 localStorage.setItem('quizgen_ai_transfer', JSON.stringify(transferPackage));
                 showToast("Paket soal tersimpan! Membuka ODHÈNG Studio...");
-                setTimeout(() => { window.location.href = 'index.html?fromAI=1'; }, 500);
+                setTimeout(() => { window.location.href = 'studio.html?fromAI=1'; }, 500);
             } catch (err) {
                 showErrorBanner("Gagal menyimpan ke penyimpanan lokal browser: " + err.message);
             }
@@ -1804,6 +1804,7 @@ Total: ${total} soal.`;
                     identity,
                     settings: {
                         status: 'draft',
+                        maxAttempts: 1,
                         startTime: '',
                         endTime: '',
                         shuffleQuestions: true,
@@ -1857,6 +1858,8 @@ Total: ${total} soal.`;
                     questionCount: editorQuestions.length,
                     sizeKB: compKB,
                     status: 'draft',
+                    maxAttempts: 1,
+                    extraAttempts: {},
                     targetClasses: [],
                     startTime: '',
                     endTime: ''
