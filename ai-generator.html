@@ -507,26 +507,30 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: PENGATURAN API KEY GEMINI ==================== -->
+    <!-- ==================== MODAL: PENGATURAN PROXY WORKER & API KEY ==================== -->
     <div id="modal-apikey" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <h3 class="font-bold text-slate-800 dark:text-white text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-key text-amber-500"></i> Pengaturan API Key Gemini (Opsional)
+                    <i class="fa-solid fa-server text-amber-500"></i> Pengaturan Koneksi AI (Proxy / API Key)
                 </h3>
                 <button type="button" onclick="closeApiKeyModal()" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <div class="p-5 space-y-3 text-xs text-slate-600 dark:text-slate-300">
+            <div class="p-5 space-y-3.5 text-xs text-slate-600 dark:text-slate-300">
                 <p class="leading-relaxed">
-                    Biarkan kosong untuk menggunakan panggilan Gemini API bawaan lingkungan ini. Jika Anda menghosting file ini secara mandiri di <b>Cloudflare Pages</b>, masukkan API Key Google AI Studio Anda di bawah ini (disimpan aman hanya di browser Anda).
+                    Secara bawaan, aplikasi menggunakan <b>Proxy Cloudflare Worker</b> sekolah agar API Key aman di server. Anda dapat mengganti URL Proxy atau memakai API Key pribadi di bawah ini (opsional).
                 </p>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Gemini API Key</label>
-                    <input type="password" id="input-gemini-key" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="AIzaSy... (kosongkan untuk bawaan)">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">URL Proxy Cloudflare Worker (Disarankan)</label>
+                    <input type="url" id="input-proxy-url" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="https://odheng-ai-proxy.xxx.workers.dev">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Gemini API Key Pribadi (Cadangan / Opsional)</label>
+                    <input type="password" id="input-gemini-key" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="AIzaSy... (kosongkan jika pakai Proxy)">
                 </div>
             </div>
             <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                <button type="button" onclick="clearApiKey()" class="text-xs font-bold text-red-500 hover:text-red-600">Hapus Key</button>
+                <button type="button" onclick="clearApiKey()" class="text-xs font-bold text-red-500 hover:text-red-600">Reset Bawaan</button>
                 <div class="flex gap-2">
                     <button type="button" onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Batal</button>
                     <button type="button" onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan</button>
@@ -761,8 +765,21 @@
             if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
         }
 
-        // Optional Gemini API Key Modal
+        // Ganti URL di bawah ini dengan URL Cloudflare Worker milik sekolah/kabupaten Anda:
+        const DEFAULT_AI_PROXY_URL = "https://odheng-ai-proxy.yoyonsugiyono.workers.dev";
+
+        function getActiveProxyUrl() {
+            const saved = (localStorage.getItem('quizgen_ai_proxy_url') || '').trim();
+            if (saved) return saved;
+            if (DEFAULT_AI_PROXY_URL && !DEFAULT_AI_PROXY_URL.includes('GANTI-SUBDOMAIN-ANDA')) {
+                return DEFAULT_AI_PROXY_URL;
+            }
+            return '';
+        }
+
+        // Optional Proxy & Gemini API Key Modal
         function openApiKeyModal() {
+            document.getElementById('input-proxy-url').value = localStorage.getItem('quizgen_ai_proxy_url') || '';
             document.getElementById('input-gemini-key').value = localStorage.getItem('quizgen_gemini_apikey') || '';
             document.getElementById('modal-apikey').classList.remove('hidden');
         }
@@ -772,21 +789,24 @@
         }
 
         function saveApiKey() {
-            const val = document.getElementById('input-gemini-key').value.trim();
-            if (val) {
-                localStorage.setItem('quizgen_gemini_apikey', val);
-                showToast("API Key Gemini tersimpan di browser.");
-            } else {
-                localStorage.removeItem('quizgen_gemini_apikey');
-                showToast("Menggunakan panggilan Gemini API bawaan.");
-            }
+            const proxyVal = document.getElementById('input-proxy-url').value.trim().replace(/\/+$/, '');
+            const keyVal = document.getElementById('input-gemini-key').value.trim();
+            if (proxyVal) localStorage.setItem('quizgen_ai_proxy_url', proxyVal);
+            else localStorage.removeItem('quizgen_ai_proxy_url');
+
+            if (keyVal) localStorage.setItem('quizgen_gemini_apikey', keyVal);
+            else localStorage.removeItem('quizgen_gemini_apikey');
+
+            showToast(proxyVal ? "URL Proxy Cloudflare Worker tersimpan!" : (keyVal ? "API Key Gemini tersimpan di browser." : "Kembali ke pengaturan bawaan."));
             closeApiKeyModal();
         }
 
         function clearApiKey() {
+            localStorage.removeItem('quizgen_ai_proxy_url');
             localStorage.removeItem('quizgen_gemini_apikey');
+            document.getElementById('input-proxy-url').value = '';
             document.getElementById('input-gemini-key').value = '';
-            showToast("API Key dihapus. Kembali ke mode bawaan.");
+            showToast("Pengaturan direset ke Proxy bawaan.");
             closeApiKeyModal();
         }
 
@@ -1174,9 +1194,11 @@
         }
 
         async function fetchGeminiWithBackoff(payload, maxRetries = 4) {
-            const customKey = localStorage.getItem('quizgen_gemini_apikey') || '';
-            const apiKey = customKey || "";
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const customKey = (localStorage.getItem('quizgen_gemini_apikey') || '').trim();
+            const proxyUrl = getActiveProxyUrl();
+            const url = (!customKey && proxyUrl)
+                ? proxyUrl
+                : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${customKey}`;
 
             let delay = 1000;
             for (let attempt = 0; attempt < maxRetries; attempt++) {
