@@ -169,8 +169,15 @@
                         <p class="text-[11px] text-indigo-800 font-bold"><i class="fa-solid fa-fire text-amber-500 mr-1"></i> Firebase Cloud DB</p>
                         <span id="fb-status-dot" class="w-2 h-2 rounded-full bg-emerald-500" title="Status Koneksi Firebase"></span>
                     </div>
-                    <button type="button" id="btn-fb-save" onclick="saveQuizToFirebase()" class="w-full mb-1.5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white rounded-lg transition-colors shadow-sm">
+                    <div id="fb-edit-indicator" class="hidden mb-2 px-2 py-1 rounded-lg bg-amber-100 border border-amber-200 text-[10px] font-bold text-amber-800 flex items-center justify-between gap-1">
+                        <span class="truncate"><i class="fa-solid fa-pen-to-square mr-1"></i>Mode Edit Kuis</span>
+                        <button type="button" onclick="resetCurrentQuizId()" class="text-amber-700 hover:text-red-600 underline shrink-0" title="Lepas tautan agar simpan sebagai kuis baru">Baru</button>
+                    </div>
+                    <button type="button" id="btn-fb-save" onclick="saveQuizToFirebase(false)" class="w-full mb-1.5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white rounded-lg transition-colors shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan / Publikasi
+                    </button>
+                    <button type="button" id="btn-fb-save-new" onclick="saveQuizToFirebase(true)" class="hidden w-full mb-1.5 py-1.5 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-lg transition-colors shadow-sm">
+                        <i class="fa-solid fa-copy mr-1"></i> Simpan Sebagai Baru
                     </button>
                     <button type="button" id="btn-fb-load" onclick="openCloudDbModal()" class="w-full py-2 text-xs font-bold bg-white text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors shadow-sm">
                         <i class="fa-solid fa-database mr-1"></i> Daftar Kuis (Cloud)
@@ -539,6 +546,16 @@
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Filter Target Kelas / Rombel</label>
                     <p class="text-[11px] text-slate-500 mb-2.5">Kosongkan semua centang agar dapat diakses <b>Semua Kelas</b>.</p>
                     <div id="set-target-classes-list" class="flex flex-wrap gap-2"></div>
+                </div>
+                <hr class="border-slate-100">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Token Ujian (Opsional)</label>
+                    <p class="text-[11px] text-slate-500 mb-2">Kosongkan jika siswa boleh langsung masuk tanpa token. Isi 6 karakter jika ingin mengunci ujian dengan token pengawas.</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="set-exam-token" maxlength="10" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); updateQuizSetting('examToken', this.value);" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs font-black tracking-widest uppercase outline-none focus:border-blue-500" placeholder="TANPA TOKEN">
+                        <button type="button" onclick="generateStudioExamToken()" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shrink-0"><i class="fa-solid fa-shuffle mr-1"></i>Acak</button>
+                        <button type="button" onclick="clearStudioExamToken()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold shrink-0">Hapus</button>
+                    </div>
                 </div>
                 <hr class="border-slate-100">
                 <div>
@@ -939,11 +956,13 @@
                 shuffleQuestions: true,
                 shuffleOptions: true,
                 showScore: true,
+                examToken: '',
                 targetClasses: []
             },
             questions: []
         };
 
+        let currentQuizId = null;
         let isIdentityPanelOpen = true;
         let currentUploadCallback = null;
         let pendingAITransfer = null;
@@ -1744,6 +1763,8 @@
                 return;
             }
             AppState.questions = [];
+            currentQuizId = null;
+            updateCloudSaveButtons();
             btnEl.dataset.confirm = '';
             btnEl.className = "w-full py-2 px-3 text-left text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors";
             btnEl.innerHTML = '<i class="fa-solid fa-trash w-5 text-center mr-1"></i> Hapus Semua Soal';
@@ -2077,6 +2098,8 @@
             document.getElementById('set-shuffle-opt').checked = st.shuffleOptions !== false;
             const showScoreEl = document.getElementById('set-show-score');
             if (showScoreEl) showScoreEl.checked = st.showScore !== false;
+            const tokEl = document.getElementById('set-exam-token');
+            if (tokEl) tokEl.value = (st.examToken || '').toUpperCase();
             document.getElementById('set-start').value = st.startTime || '';
             document.getElementById('set-end').value = st.endTime || '';
             renderTargetClassesCheckboxes();
@@ -2084,6 +2107,21 @@
         }
         function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
         function updateQuizSetting(k, v) { AppState.settings[k] = v; }
+        function generateStudioExamToken() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let tok = '';
+            for (let i = 0; i < 6; i++) tok += chars[Math.floor(Math.random() * chars.length)];
+            AppState.settings.examToken = tok;
+            const el = document.getElementById('set-exam-token');
+            if (el) el.value = tok;
+            showToast(`Token Ujian dibuat: ${tok}`);
+        }
+        function clearStudioExamToken() {
+            AppState.settings.examToken = '';
+            const el = document.getElementById('set-exam-token');
+            if (el) el.value = '';
+            showToast('Token Ujian dihapus (siswa masuk tanpa token).');
+        }
 
         function renderTargetClassesCheckboxes() {
             const box = document.getElementById('set-target-classes-list');
@@ -2109,19 +2147,45 @@
         // =========================================================================
         // 9. FIREBASE CLOUD DB (KOMPRESI LZ-STRING + CHUNKING >700KB)
         // =========================================================================
-        async function saveQuizToFirebase() {
+        function updateCloudSaveButtons() {
+            const btnSave = document.getElementById('btn-fb-save');
+            const btnNew = document.getElementById('btn-fb-save-new');
+            const ind = document.getElementById('fb-edit-indicator');
+            if (!btnSave) return;
+            if (currentQuizId) {
+                btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Perbarui Kuis Ini';
+                btnNew?.classList.remove('hidden');
+                ind?.classList.remove('hidden');
+            } else {
+                btnSave.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan / Publikasi';
+                btnNew?.classList.add('hidden');
+                ind?.classList.add('hidden');
+            }
+        }
+
+        function resetCurrentQuizId() {
+            currentQuizId = null;
+            updateCloudSaveButtons();
+            showToast('Mode Kuis Baru aktif. Klik Simpan untuk membuat paket soal baru.');
+        }
+
+        async function saveQuizToFirebase(saveAsNew = false) {
             if (AppState.questions.length === 0) { showToast("Tambahkan minimal 1 soal sebelum menyimpan!"); return; }
             if (!db || isDemoMode) { showToast("Mode Demo/Offline aktif. Login terlebih dahulu untuk menyimpan ke Firebase Cloud."); return; }
 
+            const isUpdate = !saveAsNew && !!currentQuizId;
             const btn = document.getElementById('btn-fb-save');
-            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan...';
+            const btnNew = document.getElementById('btn-fb-save-new');
+            btn.disabled = true;
+            if (btnNew) btnNew.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> ${isUpdate ? 'Memperbarui...' : 'Menyimpan...'}`;
 
             try {
                 const cleanState = JSON.parse(JSON.stringify(AppState));
                 cleanState.questions.forEach(q => delete q._isDefaultSample);
                 const rawJSON = JSON.stringify(cleanState);
                 const compressed = LZString.compressToUTF16(rawJSON);
-                const quizId = 'quiz_' + Date.now();
+                const quizId = isUpdate ? currentQuizId : ('quiz_' + Date.now());
                 const rawKB = (new Blob([rawJSON]).size / 1024).toFixed(1);
                 const compKB = (new Blob([compressed]).size / 1024).toFixed(1);
                 const pct = Math.max(0, Math.round((1 - (compKB / rawKB)) * 100));
@@ -2141,7 +2205,7 @@
                 }
 
                 const id = AppState.identity;
-                await db.collection('quizzes_meta').doc(quizId).set({
+                const metaPayload = {
                     id: quizId,
                     schoolId: currentUserProfile?.schoolId || 'default',
                     schoolName: currentUserProfile?.schoolName || id.schoolName || '',
@@ -2157,18 +2221,28 @@
                     sizeKB: compKB,
                     status: AppState.settings.status || 'aktif',
                     showScore: AppState.settings.showScore !== false,
+                    examToken: (AppState.settings.examToken || '').trim().toUpperCase(),
                     maxAttempts: (AppState.settings.maxAttempts !== undefined && AppState.settings.maxAttempts !== null) ? Number(AppState.settings.maxAttempts) : 1,
-                    extraAttempts: {},
                     targetClasses: Array.isArray(AppState.settings.targetClasses) ? AppState.settings.targetClasses : [],
                     startTime: AppState.settings.startTime || '',
                     endTime: AppState.settings.endTime || ''
-                });
+                };
 
-                showToast(`Tersimpan ke Firebase! ${rawKB} KB → ${compKB} KB (Hemat ${pct}%)`);
+                if (isUpdate) {
+                    await db.collection('quizzes_meta').doc(quizId).set(metaPayload, { merge: true });
+                } else {
+                    metaPayload.extraAttempts = {};
+                    await db.collection('quizzes_meta').doc(quizId).set(metaPayload);
+                }
+
+                currentQuizId = quizId;
+                showToast(`${isUpdate ? 'Kuis berhasil diperbarui!' : 'Tersimpan sebagai kuis baru!'} (${rawKB} KB → ${compKB} KB, Hemat ${pct}%)`);
             } catch (err) {
                 showToast("Gagal simpan Firebase: " + (err.message || "Periksa koneksi/Rules."));
             } finally {
-                btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan / Publikasi';
+                btn.disabled = false;
+                if (btnNew) btnNew.disabled = false;
+                updateCloudSaveButtons();
             }
         }
 
@@ -2230,16 +2304,18 @@
                     quizTitle: loaded.quizTitle || 'Kuis',
                     quizDesc: loaded.quizDesc || '',
                     identity: { ...getDefaultIdentity(), ...(loaded.identity || {}) },
-                    settings: { status: 'aktif', showScore: true, maxAttempts: 1, startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true, targetClasses: [], ...(loaded.settings || {}) },
+                    settings: { status: 'aktif', showScore: true, examToken: '', maxAttempts: 1, startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true, targetClasses: [], ...(loaded.settings || {}) },
                     questions: (loaded.questions || []).map(normalizeIncomingAIQuestion)
                 };
                 document.getElementById('quiz-title').value = AppState.quizTitle;
                 document.getElementById('quiz-desc').value = AppState.quizDesc;
+                currentQuizId = quizId;
+                updateCloudSaveButtons();
                 renderIdentityForm();
                 renderShuffleButtons();
                 renderEditor();
                 closeDbModal();
-                showToast("Kuis berhasil dimuat dari Firebase!");
+                showToast("Kuis dimuat (Mode Edit aktif — klik Perbarui untuk menimpa tanpa duplikat).");
             } catch (err) {
                 showToast("Gagal memuat kuis: " + err.message);
             }
