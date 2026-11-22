@@ -446,6 +446,27 @@
         </section>
     </main>
 
+    <!-- ==================== MODAL: INPUT TOKEN UJIAN ==================== -->
+    <div id="modal-exam-token" class="hidden fixed inset-0 z-[105] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm overflow-hidden p-6 space-y-4">
+            <div class="text-center">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-600 flex items-center justify-center mx-auto text-xl mb-3">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <h3 class="font-extrabold text-base text-slate-800 dark:text-white">Masukkan Token Ujian</h3>
+                <p id="tok-quiz-title" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+            </div>
+            <div id="tok-error" class="hidden p-2.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-bold text-center"></div>
+            <form onsubmit="submitExamToken(event)" class="space-y-3">
+                <input type="text" id="tok-input" required maxlength="10" autocomplete="off" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="w-full rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-center text-lg font-black tracking-[0.25em] uppercase outline-none focus:border-amber-500" placeholder="XXXXXX">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeExamTokenModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Mulai Ujian</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== MODAL: KONFIRMASI KUSTOM ==================== -->
     <div id="modal-confirm" class="hidden fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm overflow-hidden p-6 text-center space-y-4">
@@ -571,6 +592,7 @@
         let cbtQuestions = [];
         let cbtIndex = 0;
         let cbtTimerId = null;
+        let cbtEndTime = null; // Timestamp selesai ujian (Anti-Reset Timer)
         let cbtAnswers = {};
         let cbtSelectedTap = null; // { qId, val } untuk mode Tap-to-Place di HP/IFP
 
@@ -679,7 +701,8 @@
                     ]
                 }
             },
-            submissions: []
+            submissions: [],
+            examSessions: []
         };
 
         // =========================================================================
@@ -919,6 +942,43 @@
             }
         }
 
+        // =========================================================================
+        // 4B. LIVE MONITORING SESSION REPORTER (HEMAT KUOTA: 4 MOMEN KUNCI SAJA)
+        // =========================================================================
+        async function updateLiveExamSession(status, extra = {}) {
+            if (!activeQuizId || !currentUser) return;
+            const answeredCount = Array.isArray(cbtQuestions)
+                ? cbtQuestions.filter(q => isQuestionAnswered(q)).length
+                : 0;
+            const docId = `${activeQuizId}_${currentUser.uid}`;
+            const payload = {
+                quizId: activeQuizId,
+                schoolId: currentUser.schoolId || 'default',
+                studentUid: currentUser.uid,
+                studentName: currentUser.name || '-',
+                studentClass: currentUser.className || 'Umum',
+                attemptNumber: activeAttemptNumber || 1,
+                status: status, // 'mengerjakan' | 'terkunci' | 'selesai'
+                violationCount: GuardState.violationCount || 0,
+                answeredCount,
+                totalQuestions: Array.isArray(cbtQuestions) ? cbtQuestions.length : 0,
+                usedExamBro: IS_EXAMBRO,
+                updatedAt: Date.now(),
+                ...extra
+            };
+            try {
+                if (isDemoMode) {
+                    const idx = DemoStore.examSessions.findIndex(x => x.id === docId);
+                    if (idx >= 0) DemoStore.examSessions[idx] = { ...DemoStore.examSessions[idx], ...payload };
+                    else DemoStore.examSessions.push({ id: docId, ...payload });
+                } else if (db) {
+                    await db.collection('exam_sessions').doc(docId).set(payload, { merge: true });
+                }
+            } catch (err) {
+                console.warn('Live monitoring sync info:', err.message);
+            }
+        }
+
         function triggerGuardLock(reason) {
             if (!GuardState.active) return;
             const now = Date.now();
@@ -949,6 +1009,7 @@
 
             updateGuardPillUI();
             startGuardAlarm();
+            updateLiveExamSession('terkunci', { lastViolation: reason, lockedAt: now, lockedQNum: qNum });
             setTimeout(() => document.getElementById('guard-pin-input')?.focus(), 100);
         }
 
@@ -978,6 +1039,7 @@
             GuardState.lastTriggerTs = Date.now();
             stopGuardAlarm();
             document.getElementById('odheng-guard-lockscreen').classList.add('hidden');
+            updateLiveExamSession('mengerjakan', { lastUnlockedAt: Date.now() });
             showToast('Kunci layar dibuka oleh Pengawas. Silakan lanjutkan ujian.');
         }
 
@@ -1481,7 +1543,10 @@
                             <div>
                                 <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
                                     <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">${esc(m.subject || 'Umum')}</span>
-                                    ${limitBadge}
+                                    <div class="flex items-center gap-1 flex-wrap">
+                                        ${m.examToken ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"><i class="fa-solid fa-key mr-0.5"></i>Token</span>` : ''}
+                                        ${limitBadge}
+                                    </div>
                                 </div>
                                 <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">${esc(m.title)}</h4>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.examType || 'Asesmen')} • ${esc(m.grade || '')} • ${m.questionCount || 0} Soal</p>
@@ -1527,7 +1592,41 @@
             }
         }
 
-        async function startCBTExam(quizId) {
+        let pendingTokenQuizId = null;
+        let pendingTokenExpected = '';
+
+        function openExamTokenModal(quizId, quizTitle, expectedToken) {
+            pendingTokenQuizId = quizId;
+            pendingTokenExpected = String(expectedToken || '').trim().toUpperCase();
+            document.getElementById('tok-quiz-title').textContent = quizTitle || 'Ujian Terkunci Token';
+            document.getElementById('tok-input').value = '';
+            document.getElementById('tok-error').classList.add('hidden');
+            document.getElementById('modal-exam-token').classList.remove('hidden');
+            setTimeout(() => document.getElementById('tok-input')?.focus(), 80);
+        }
+
+        function closeExamTokenModal() {
+            pendingTokenQuizId = null;
+            pendingTokenExpected = '';
+            document.getElementById('modal-exam-token').classList.add('hidden');
+        }
+
+        function submitExamToken(e) {
+            e.preventDefault();
+            const entered = (document.getElementById('tok-input').value || '').trim().toUpperCase();
+            if (entered !== pendingTokenExpected) {
+                const err = document.getElementById('tok-error');
+                err.textContent = 'Token Ujian tidak sesuai! Periksa kembali token dari Pengawas.';
+                err.classList.remove('hidden');
+                document.getElementById('tok-input').select();
+                return;
+            }
+            const qid = pendingTokenQuizId;
+            closeExamTokenModal();
+            if (qid) startCBTExam(qid, entered);
+        }
+
+        async function startCBTExam(quizId, verifiedToken = '') {
             if (currentSchool && currentSchool.requireExamBro === true && !IS_EXAMBRO && !isDemoMode) {
                 showToast('Sekolah mewajibkan ujian dikerjakan melalui aplikasi ODHÈNG ExamBro (APK).');
                 return;
@@ -1566,6 +1665,12 @@
                 if (effectiveMax > 0 && prevAttempts >= effectiveMax) {
                     showToast(`Batas pengerjaan sudah tercapai (${prevAttempts}/${effectiveMax}). Hubungi Guru untuk reset.`);
                     loadStudentDashboard();
+                    return;
+                }
+
+                const reqToken = String(meta.examToken || '').trim().toUpperCase();
+                if (reqToken && String(verifiedToken || '').trim().toUpperCase() !== reqToken) {
+                    openExamTokenModal(quizId, meta.title || 'Ujian CBT', reqToken);
                     return;
                 }
 
@@ -1630,27 +1735,37 @@
                 document.getElementById('cbt-student-name').textContent = currentUser.name;
                 document.getElementById('cbt-student-class').textContent = currentUser.className || 'Umum';
 
+                const durationMs = Math.max(60, (Number(id.duration) || 60) * 60) * 1000;
                 const savedDraft = loadCbtDraft(quizId);
-                if (savedDraft && savedDraft.answers && Object.keys(savedDraft.answers).length > 0) {
-                    cbtAnswers = savedDraft.answers;
-                    cbtIndex = Math.min(Math.max(0, Number(savedDraft.index) || 0), Math.max(0, cbtQuestions.length - 1));
-                    showToast('Jawaban sementara sebelumnya berhasil dipulihkan.');
+                if (savedDraft && Number(savedDraft.attemptNumber || 1) === activeAttemptNumber) {
+                    if (savedDraft.answers && Object.keys(savedDraft.answers).length > 0) {
+                        cbtAnswers = savedDraft.answers;
+                        cbtIndex = Math.min(Math.max(0, Number(savedDraft.index) || 0), Math.max(0, cbtQuestions.length - 1));
+                        showToast('Jawaban & sisa waktu sebelumnya berhasil dipulihkan.');
+                    }
+                    cbtEndTime = (savedDraft.endTime && Number(savedDraft.endTime) > 0)
+                        ? Number(savedDraft.endTime)
+                        : (Date.now() + durationMs);
+                } else {
+                    cbtEndTime = Date.now() + durationMs;
                 }
+                saveCbtDraft();
 
                 showView('view-cbt');
-                startCBTTimer(id.duration || 60);
+                startCBTTimer(cbtEndTime);
                 renderCBTQuestion(cbtIndex);
                 startOdhengGuard();
+                updateLiveExamSession('mengerjakan', { startedAt: Date.now(), lastViolation: '' });
             } catch (err) {
                 showToast('Gagal memulai ujian: ' + err.message);
             }
         }
 
-        function startCBTTimer(minutes) {
+        function startCBTTimer(endTimeMs) {
             clearInterval(cbtTimerId);
-            let secs = Math.max(60, (Number(minutes) || 60) * 60);
             const el = document.getElementById('cbt-timer');
             const tick = () => {
+                const secs = Math.max(0, Math.floor((endTimeMs - Date.now()) / 1000));
                 const m = Math.floor(secs / 60), s = secs % 60;
                 el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
                 if (secs <= 0) {
@@ -1658,7 +1773,6 @@
                     showToast('Waktu habis! Ujian dikumpulkan otomatis.');
                     finalizeCBTExam();
                 }
-                secs--;
             };
             tick();
             cbtTimerId = setInterval(tick, 1000);
@@ -1932,6 +2046,8 @@
                 localStorage.setItem(getCbtDraftKey(activeQuizId), JSON.stringify({
                     answers: cbtAnswers,
                     index: cbtIndex,
+                    endTime: cbtEndTime,
+                    attemptNumber: activeAttemptNumber,
                     updatedAt: Date.now()
                 }));
             } catch (e) {}
@@ -1949,6 +2065,7 @@
             } catch (e) { return null; }
         }
         function clearCbtDraft(quizId) {
+            cbtEndTime = null;
             if (!quizId) return;
             try { localStorage.removeItem(getCbtDraftKey(quizId)); } catch (e) {}
         }
@@ -2195,6 +2312,7 @@
                 } else {
                     await db.collection('submissions').doc(uniqueDocId).set(subPayload);
                 }
+                await updateLiveExamSession('selesai', { score: finalScore, finishedAt: Date.now() });
                 clearCbtDraft(activeQuizId);
             } catch (err) {
                 showToast('Peringatan simpan nilai: ' + err.message);
