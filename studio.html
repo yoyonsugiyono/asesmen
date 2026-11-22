@@ -420,6 +420,11 @@
 
                 <!-- Daftar Kartu Soal -->
                 <div id="questions-list" class="flex flex-col gap-5"></div>
+
+                <!-- Footer Pengembang -->
+                <footer class="mt-10 pt-4 border-t border-slate-200 text-center text-[11px] text-slate-400">
+                    <span class="font-semibold text-slate-500">Pengembang Aplikasi :</span> Yoyon Sugiyono, S.Pd., M.Pd., Gr. (Kepala UPTD SDN Margantoko 2)
+                </footer>
             </div>
         </div>
     </main>
@@ -760,6 +765,16 @@
                             <input type="password" id="qg-sch-pass" minlength="6" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="Min. 6 karakter">
                         </div>
                     </div>
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                        <div class="text-[11px] text-amber-900 leading-relaxed">
+                            <div class="font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-hand-holding-heart text-amber-600"></i> Donasi Seikhlasnya &amp; Aktivasi Sekolah</div>
+                            <p class="mt-0.5 opacity-90">Sekolah cukup berdonasi <b>seikhlasnya</b> untuk dukungan server &amp; pengembangan. Setelah konfirmasi ke Pengembang (Super Admin), masukkan <b>Kode Aktivasi</b> di bawah ini.</p>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-amber-800 uppercase mb-1">Kode Aktivasi / Konfirmasi Donasi</label>
+                            <input type="text" id="qg-sch-activation-code" required maxlength="16" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'')" class="w-full border border-amber-300 rounded-xl px-3 py-2 text-sm font-black tracking-widest uppercase bg-white outline-none focus:border-amber-500" placeholder="ODH-XXXXXX">
+                        </div>
+                    </div>
                     <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-sm transition-colors">Daftarkan Sekolah &amp; Buat Kode Gabung</button>
                 </form>
 
@@ -808,6 +823,9 @@
                     <button type="button" onclick="enterOfflineDemoMode()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-laptop-code text-slate-500"></i> Masuk Mode Offline / Demo (Tanpa Login)
                     </button>
+                    <p class="mt-3 text-[10px] text-slate-400 font-medium">
+                        Pengembang Aplikasi : Yoyon Sugiyono, S.Pd., M.Pd., Gr. (Kepala UPTD SDN Margantoko 2)
+                    </p>
                 </div>
             </div>
         </div>
@@ -3214,11 +3232,26 @@ ${kktpTbl}
             const schoolName = document.getElementById('qg-sch-name').value.trim();
             const level = document.getElementById('qg-sch-level').value;
             const classes = document.getElementById('qg-sch-classes').value.split(',').map(c => c.trim()).filter(Boolean);
+            const actCode = (document.getElementById('qg-sch-activation-code')?.value || '').trim().toUpperCase();
+            if (!actCode) { showAuthAlert('Masukkan Kode Aktivasi / Konfirmasi Donasi dari Super Admin.'); return; }
 
             try {
+                // 1. Validasi Kode Aktivasi (Konfirmasi Donasi Seikhlasnya)
+                const codeSnap = await db.collection('activation_codes').doc(actCode).get();
+                if (!codeSnap.exists) {
+                    showAuthAlert('Kode Aktivasi tidak ditemukan. Silakan konfirmasi donasi seikhlasnya ke Pengembang untuk mendapatkan kode.');
+                    return;
+                }
+                if (codeSnap.data().used === true) {
+                    showAuthAlert('Kode Aktivasi ini sudah pernah digunakan oleh sekolah lain.');
+                    return;
+                }
+
+                // 2. Cek duplikasi NPSN
                 const exist = await db.collection('schools').doc(npsn).get();
                 if (exist.exists) { showAuthAlert(`NPSN ${npsn} sudah terdaftar. Gunakan tab "Gabung Guru".`); return; }
 
+                // 3. Buat akun Auth & profil sekolah
                 let user = auth.currentUser;
                 if (!user) {
                     const cred = await auth.createUserWithEmailAndPassword(document.getElementById('qg-sch-email').value.trim(), document.getElementById('qg-sch-pass').value);
@@ -3228,7 +3261,8 @@ ${kktpTbl}
                 const studentJoinCode = genJoinCode('SW');
                 await db.collection('schools').doc(npsn).set({
                     schoolId: npsn, name: schoolName, level, status: 'active',
-                    teacherJoinCode, studentJoinCode,
+                    teacherJoinCode, studentJoinCode, proctorPin: 'ODH123',
+                    activationCode: actCode,
                     classes: classes.length ? classes : ['Kelas 5A'],
                     adminUid: user.uid, createdAt: Date.now()
                 });
@@ -3236,9 +3270,14 @@ ${kktpTbl}
                     uid: user.uid, name: adminName, email: user.email || '',
                     role: 'admin_sekolah', schoolId: npsn, schoolName, status: 'active', createdAt: Date.now()
                 });
+                // 4. Tandai kode aktivasi telah terpakai
+                await db.collection('activation_codes').doc(actCode).update({
+                    used: true, usedByNpsn: npsn, usedBySchool: schoolName, usedAt: Date.now()
+                });
+
                 isGoogleOnboarding = false;
                 await loadAuthenticatedProfile(user);
-                showToast(`Sekolah ${schoolName} terdaftar! Kode Guru: ${teacherJoinCode}`);
+                showToast(`Terima kasih atas donasi Anda! Sekolah ${schoolName} berhasil diaktifkan.`);
             } catch (err) {
                 showAuthAlert("Gagal daftar sekolah: " + err.message);
             }
