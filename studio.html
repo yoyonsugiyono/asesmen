@@ -82,6 +82,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <a href="portal.html" class="flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-xl text-xs font-bold transition-colors" title="Kembali ke ODHÈNG Portal (Dashboard Guru &amp; Analisis)">
+                <i class="fa-solid fa-arrow-left text-amber-300"></i> <span class="hidden sm:inline">Portal</span>
+            </a>
             <button type="button" onclick="openPrintSoalModal()" class="hidden xl:flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-xl text-xs font-bold transition-colors">
                 <i class="fa-solid fa-print text-amber-300"></i> Cetak Soal
             </button>
@@ -477,6 +480,18 @@
                 </div>
                 <hr class="border-slate-100">
                 <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Batas Pengerjaan Siswa</label>
+                    <p class="text-[11px] text-slate-500 mb-2">Atur berapa kali siswa dapat mengerjakan ujian ini (default: 1x; dapat di-reset per siswa di ODHÈNG Portal).</p>
+                    <select id="set-max-attempts" onchange="updateQuizSetting('maxAttempts', parseInt(this.value) || 0)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white outline-none focus:border-blue-500">
+                        <option value="1">1x (Sekali Pengerjaan)</option>
+                        <option value="2">2x Percobaan</option>
+                        <option value="3">3x Percobaan</option>
+                        <option value="5">5x Percobaan</option>
+                        <option value="0">Tanpa Batas</option>
+                    </select>
+                </div>
+                <hr class="border-slate-100">
+                <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Pengacakan Ujian</label>
                     <div class="space-y-2">
                         <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
@@ -738,8 +753,11 @@
                 <div id="auth-wrong-role-box" class="hidden text-center py-4 space-y-3">
                     <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-shield-halved"></i></div>
                     <h4 class="font-bold text-slate-800">Akses Khusus Pendidik</h4>
-                    <p class="text-xs text-slate-500">Akun Anda terdaftar sebagai <b>Siswa</b>. Silakan gunakan <b>ODHÈNG Portal (portal.html)</b> untuk mengerjakan ujian.</p>
-                    <button type="button" onclick="logoutQuizGen()" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">Keluar Akun</button>
+                    <p class="text-xs text-slate-500">Akun Anda terdaftar sebagai <b>Siswa</b>. Silakan masuk melalui <b>ODHÈNG CBT (index.html)</b> untuk mengerjakan ujian.</p>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <a href="index.html" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">Buka ODHÈNG CBT</a>
+                        <button type="button" onclick="logoutQuizGen()" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">Keluar Akun</button>
+                    </div>
                 </div>
 
                 <!-- Fallback Mode Offline / Demo -->
@@ -891,6 +909,7 @@
             identity: getDefaultIdentity(),
             settings: {
                 status: 'aktif',
+                maxAttempts: 1,
                 startTime: '',
                 endTime: '',
                 shuffleQuestions: true,
@@ -1842,7 +1861,7 @@
                             </div>
                         </div>
                         ${q.type === 'cloze' ? `<p class="text-[11px] text-purple-600 mt-1.5 font-medium"><i class="fa-solid fa-circle-info mr-1"></i> Gunakan tanda kurung siku <b>[jawaban]</b> untuk membuat bagian rumpang.</p>` : ''}
-                        ${q.type === 'essay' ? `<p class="text-[11px] text-teal-600 mt-1.5 font-medium"><i class="fa-solid fa-circle-info mr-1"></i> Soal Uraian dinilai secara manual oleh Guru di QuizPortal.</p>` : ''}
+                        ${q.type === 'essay' ? `<p class="text-[11px] text-teal-600 mt-1.5 font-medium"><i class="fa-solid fa-circle-info mr-1"></i> Soal Uraian dinilai secara manual oleh Guru di ODHÈNG Portal.</p>` : ''}
                         ${q.imageUrl ? `<div class="mt-2.5 relative inline-block"><img src="${q.imageUrl}" class="max-h-40 rounded-xl border border-slate-200 shadow-sm"><button type="button" onclick="removeQuestionImage('${q.id}')" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center shadow text-xs"><i class="fa-solid fa-xmark"></i></button></div>` : ''}
                     </div>
 
@@ -1899,6 +1918,8 @@
             const st = AppState.settings;
             const r = document.querySelector(`input[name="set-status"][value="${st.status || 'aktif'}"]`);
             if (r) r.checked = true;
+            const maxSel = document.getElementById('set-max-attempts');
+            if (maxSel) maxSel.value = String((st.maxAttempts !== undefined && st.maxAttempts !== null) ? Number(st.maxAttempts) : 1);
             document.getElementById('set-shuffle-q').checked = st.shuffleQuestions !== false;
             document.getElementById('set-shuffle-opt').checked = st.shuffleOptions !== false;
             document.getElementById('set-start').value = st.startTime || '';
@@ -1980,6 +2001,8 @@
                     questionCount: AppState.questions.length,
                     sizeKB: compKB,
                     status: AppState.settings.status || 'aktif',
+                    maxAttempts: (AppState.settings.maxAttempts !== undefined && AppState.settings.maxAttempts !== null) ? Number(AppState.settings.maxAttempts) : 1,
+                    extraAttempts: {},
                     targetClasses: Array.isArray(AppState.settings.targetClasses) ? AppState.settings.targetClasses : [],
                     startTime: AppState.settings.startTime || '',
                     endTime: AppState.settings.endTime || ''
@@ -2051,7 +2074,7 @@
                     quizTitle: loaded.quizTitle || 'Kuis',
                     quizDesc: loaded.quizDesc || '',
                     identity: { ...getDefaultIdentity(), ...(loaded.identity || {}) },
-                    settings: { status: 'aktif', startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true, targetClasses: [], ...(loaded.settings || {}) },
+                    settings: { status: 'aktif', maxAttempts: 1, startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true, targetClasses: [], ...(loaded.settings || {}) },
                     questions: (loaded.questions || []).map(normalizeIncomingAIQuestion)
                 };
                 document.getElementById('quiz-title').value = AppState.quizTitle;
@@ -2714,7 +2737,7 @@
                         <div class="text-lg font-black text-emerald-900 tracking-wider mt-1">${escapeHtml(s.studentJoinCode || '-')}</div>
                     </div>
                 </div>
-                <p class="text-xs text-slate-500">Bagikan <b>NPSN</b> &amp; <b>Kode Gabung Guru</b> kepada pendidik lain, dan <b>Kode Gabung Siswa</b> kepada siswa di <b>QuizPortal</b>.</p>`;
+                <p class="text-xs text-slate-500">Bagikan <b>NPSN</b> &amp; <b>Kode Gabung Guru</b> kepada pendidik lain, dan <b>Kode Gabung Siswa</b> kepada siswa di <b>ODHÈNG CBT (index.html)</b>.</p>`;
             document.getElementById('school-code-modal').classList.remove('hidden');
         }
 
