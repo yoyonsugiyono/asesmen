@@ -331,7 +331,7 @@
             <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
                 <!-- Teacher/Admin Quick Links -->
                 <div id="nav-teacher-links" class="hidden flex items-center flex-wrap gap-1.5">
-                    <a href="index.html" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-bold transition-colors flex items-center gap-1.5">
+                    <a href="studio.html" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-bold transition-colors flex items-center gap-1.5">
                         <i class="fa-solid fa-pen-to-square text-amber-300"></i> <span class="hidden md:inline">ODHÈNG Studio</span>
                     </a>
                     <a href="ai-generator.html" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-extrabold shadow-sm transition-colors flex items-center gap-1.5">
@@ -515,7 +515,7 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kelola status ujian aktif/draft, koreksi manual esai, serta analisis hasil &amp; butir soal.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <a href="index.html" class="px-4 py-2 rounded-xl odheng-btn-primary text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                    <a href="studio.html" class="px-4 py-2 rounded-xl odheng-btn-primary text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
                         <i class="fa-solid fa-plus"></i> Buat Soal (ODHÈNG Studio)
                     </a>
                     <button type="button" onclick="loadTeacherDashboard()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">
@@ -743,6 +743,13 @@
                             <input type="text" id="sadm-proctor-pin" maxlength="12" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-black uppercase tracking-widest outline-none focus:border-rose-500" placeholder="ODH123">
                             <button type="button" onclick="saveProctorPin()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">Simpan PIN</button>
                         </div>
+                        <label class="mt-2 flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 cursor-pointer">
+                            <input type="checkbox" id="sadm-require-exambro" onchange="saveRequireExamBro(this.checked)" class="mt-0.5 w-4 h-4 accent-rose-600 rounded">
+                            <div class="text-xs">
+                                <div class="font-extrabold text-amber-900 dark:text-amber-200">Wajib Gunakan ODHÈNG ExamBro (APK)</div>
+                                <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">Jika diaktifkan, siswa hanya dapat memulai ujian dari aplikasi ODHÈNG ExamBro dan diblokir dari browser biasa.</p>
+                            </div>
+                        </label>
                     </div>
                 </div>
 
@@ -801,6 +808,37 @@
                         <button type="button" onclick="openExcelImportModal('siswa')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
                             <i class="fa-solid fa-file-excel"></i> Import Excel Siswa
                         </button>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3">Nama Siswa</th>
+                                <th class="px-4 py-3">Email</th>
+                                <th class="px-4 py-3">Kelas / Rombel</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sadm-students-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 7: DASHBOARD SUPER ADMIN GLOBAL -->
+        <section id="view-super-admin" class="hidden space-y-5 fade-in">
+            <div class="rounded-2xl bg-gradient-to-r from-purple-700 via-indigo-700 to-slate-900 text-white p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="goHomeDashboard()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-lg font-extrabold flex items-center gap-2">
+                            <i class="fa-solid fa-crown text-amber-300"></i> Dashboard Super Admin Global
+                        </h2>
+                        <p class="text-xs text-purple-100/90">Kendali lintas sekolah, pengguna global, dan bank kuis ekosistem ODHÈNG.</p>
                     </div>
                 </div>
                 <button type="button" onclick="loadSuperAdminData()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">
@@ -1037,16 +1075,16 @@
                     </div>
                 </div>
 
-                <!-- Opsi Format Email NISN Otomatis (Khusus Siswa — Sinkron ujian.html) -->
+                <!-- Opsi Format Email NISN Otomatis (Khusus Siswa — Sinkron index.html) -->
                 <div id="imp-nisn-auto-box" class="hidden p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex flex-wrap items-center justify-between gap-2.5">
                     <label class="inline-flex items-start gap-2.5 cursor-pointer flex-1 min-w-[220px]">
                         <input type="checkbox" id="imp-nisn-auto-cb" checked onchange="reparseExcelRowsIfLoaded()" class="mt-0.5 w-4 h-4 accent-blue-600 rounded">
                         <div class="text-xs">
                             <div class="font-extrabold text-blue-900 dark:text-blue-200">
-                                <i class="fa-solid fa-id-card mr-1 text-blue-600"></i> Format Email NISN Otomatis (Sinkron <code>ujian.html</code>)
+                                <i class="fa-solid fa-id-card mr-1 text-blue-600"></i> Format Email NISN Otomatis (Sinkron <code>index.html</code>)
                             </div>
                             <p id="imp-nisn-auto-desc" class="text-[11px] text-blue-700/90 dark:text-blue-300/80 mt-0.5">
-                                Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@NPSN.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>ujian.html</code>.
+                                Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@NPSN.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>index.html</code>.
                             </p>
                         </div>
                     </label>
@@ -2604,7 +2642,7 @@
                 metas.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
                 if (metas.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs text-slate-400">Belum ada paket soal di sekolah Anda. Buat soal di <b>ODHÈNG Studio (index.html)</b> lalu klik <b>Simpan / Publikasi</b>.</div>`;
+                    grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs text-slate-400">Belum ada paket soal di sekolah Anda. Buat soal di <b>ODHÈNG Studio (studio.html)</b> lalu klik <b>Simpan / Publikasi</b>.</div>`;
                     return;
                 }
 
@@ -2929,6 +2967,101 @@
             }
         }
 
+        function openEssayGradingModal(subId) {
+            const sub = analysisSubs.find(s => s.id === subId);
+            if (!sub || !analysisQuiz) return;
+            gradingSubId = subId;
+
+            document.getElementById('eg-student-info').textContent = `${sub.studentName} (${sub.studentClass || 'Umum'}) • Nilai Saat Ini: ${sub.score ?? 0}`;
+            const qs = analysisQuiz.questions || [];
+            const essayItems = (sub.details || []).filter(d => normalizeQType(d.type) === 'uraian');
+
+            const body = document.getElementById('eg-body');
+            if (essayItems.length === 0) {
+                body.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada butir soal uraian/esai pada pengerjaan ini.</p>`;
+            } else {
+                body.innerHTML = essayItems.map((det, idx) => {
+                    const qObj = qs[det.origIndex] || qs.find(x => x.id === det.qId) || {};
+                    const qText = qObj.questionText ?? qObj.question ?? `Soal Uraian #${(det.origIndex ?? idx) + 1}`;
+                    const maxW = Number(det.maxScore) || Number(qObj.weight) || 20;
+                    const curSc = Number(det.score) || 0;
+                    return `
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="text-xs font-bold text-slate-800 dark:text-white leading-relaxed">
+                                <span class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 mr-1.5">Soal ${(det.origIndex ?? idx) + 1}</span>
+                                ${esc(qText)}
+                            </div>
+                            <span class="shrink-0 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-lg">Maks: ${maxW}</span>
+                        </div>
+                        ${qObj.explanation ? `<div class="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-[11px] text-indigo-800 dark:text-indigo-200"><b>Rubrik / Kunci:</b> ${esc(qObj.explanation)}</div>` : ''}
+                        <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 whitespace-pre-line">
+                            <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Jawaban Siswa:</div>
+                            ${esc(det.answerText || '(Tidak dijawab)')}
+                        </div>
+                        <div class="flex items-center justify-end gap-2.5 pt-1">
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Skor Diberikan (0 – ${maxW}):</label>
+                            <input type="number" min="0" max="${maxW}" step="0.5" value="${curSc}" data-essay-orig="${det.origIndex}" data-essay-max="${maxW}" class="eg-score-input w-24 rounded-xl border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-center text-sm font-black text-indigo-700 dark:text-indigo-300 outline-none focus:border-indigo-500">
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            document.getElementById('modal-essay-grade').classList.remove('hidden');
+            renderMath(body);
+        }
+
+        function closeEssayModal() {
+            gradingSubId = null;
+            document.getElementById('modal-essay-grade').classList.add('hidden');
+        }
+
+        async function saveEssayGrades() {
+            if (!gradingSubId || !analysisQuiz) return;
+            const sub = analysisSubs.find(s => s.id === gradingSubId);
+            if (!sub) return;
+
+            const inputs = document.querySelectorAll('#eg-body .eg-score-input');
+            const updatedDetails = (sub.details || []).map(d => ({ ...d }));
+            inputs.forEach(inp => {
+                const origIdx = Number(inp.getAttribute('data-essay-orig'));
+                const maxW = Number(inp.getAttribute('data-essay-max')) || 20;
+                const val = Math.max(0, Math.min(maxW, Number(inp.value) || 0));
+                const target = updatedDetails.find(d => d.origIndex === origIdx && normalizeQType(d.type) === 'uraian');
+                if (target) target.score = val;
+            });
+
+            const totalEarned = updatedDetails.reduce((a, d) => a + (Number(d.score) || 0), 0);
+            const totalMax = updatedDetails.reduce((a, d) => a + (Number(d.maxScore) || 0), 0) || Number(sub.maxPoints) || 100;
+            const newScore = totalMax > 0 ? Math.round((totalEarned / totalMax) * 100) : 0;
+            const kEval = evaluateKKTP(newScore, analysisQuiz.identity);
+
+            const patch = {
+                details: updatedDetails,
+                earnedPoints: Number(totalEarned.toFixed(2)),
+                maxPoints: totalMax,
+                score: newScore,
+                kktpPassed: kEval.passed,
+                kktpStatus: kEval.status,
+                kktpLabel: kEval.label,
+                needsEssayGrading: false
+            };
+
+            try {
+                if (isDemoMode) {
+                    const ds = DemoStore.submissions.find(x => x.id === gradingSubId);
+                    if (ds) Object.assign(ds, patch);
+                } else {
+                    await db.collection('submissions').doc(gradingSubId).update(patch);
+                }
+                Object.assign(sub, patch);
+                closeEssayModal();
+                renderAllAnalysisTabs();
+                showToast(`Nilai esai ${sub.studentName} disimpan! Nilai akhir terbaru: ${newScore}.`);
+            } catch (err) {
+                showToast('Gagal menyimpan koreksi esai: ' + err.message);
+            }
+        }
+
         function renderResultsAnalysisTab() {
             const n = analysisSubs.length;
             const scores = analysisSubs.map(s => Number(s.score) || 0);
@@ -3123,6 +3256,8 @@
             document.getElementById('sadm-code-guru').textContent = currentSchool.teacherJoinCode || '-';
             document.getElementById('sadm-code-siswa').textContent = currentSchool.studentJoinCode || '-';
             document.getElementById('sadm-proctor-pin').value = getProctorPin();
+            const reqExEl = document.getElementById('sadm-require-exambro');
+            if (reqExEl) reqExEl.checked = !!(currentSchool && currentSchool.requireExamBro === true);
             renderSchoolClassesList();
             switchSchoolAdminTab('profile');
             await loadSchoolUsers();
@@ -3136,6 +3271,15 @@
                 if (!isDemoMode) await db.collection('schools').doc(currentSchool.schoolId).update({ proctorPin: pin });
                 showToast(`PIN Pengawas ODHÈNG Guard diperbarui menjadi ${pin}`);
             } catch (err) { showToast('Gagal menyimpan PIN Pengawas: ' + err.message); }
+        }
+
+        async function saveRequireExamBro(enabled) {
+            const val = !!enabled;
+            currentSchool.requireExamBro = val;
+            try {
+                if (!isDemoMode) await db.collection('schools').doc(currentSchool.schoolId).update({ requireExamBro: val });
+                showToast(val ? 'Mode Wajib ODHÈNG ExamBro DIAKTIFKAN.' : 'Mode Wajib ODHÈNG ExamBro DINONAKTIFKAN.');
+            } catch (err) { showToast('Gagal memperbarui pengaturan ExamBro: ' + err.message); }
         }
 
         function switchSchoolAdminTab(tab) {
@@ -3288,7 +3432,7 @@
             completed: false
         };
 
-        // Helper format email baku NISN (100% identik dengan ujian.html)
+        // Helper format email baku NISN (100% identik dengan index.html)
         function buildNisnEmail(nisn, npsn) {
             const cleanNisn = String(nisn || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
             const cleanNpsn = String(npsn || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -3310,7 +3454,7 @@
                 ? `Kolom: Nama Lengkap, NISN, Email (boleh kosong jika pakai NISN otomatis), Password (min. 6 karakter), dan Kelas.`
                 : 'Kolom wajib: Nama Lengkap, Email, Password (min. 6 karakter), dan Role (isi "guru" atau "admin_sekolah").';
             document.getElementById('imp-nisn-auto-box').classList.toggle('hidden', !isStu);
-            document.getElementById('imp-nisn-auto-desc').innerHTML = `Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@${esc(npsn)}.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>ujian.html</code>.`;
+            document.getElementById('imp-nisn-auto-desc').innerHTML = `Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@${esc(npsn)}.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>index.html</code>.`;
             document.getElementById('imp-col-extra').textContent = isStu ? 'Kelas' : 'Role';
             document.getElementById('imp-file-label').textContent = 'Pilih File .xlsx / .csv';
             document.getElementById('imp-file-input').value = '';
@@ -3674,7 +3818,7 @@
                 };
                 if (isStu) {
                     base['NPSN Sekolah'] = npsn;
-                    base['NISN (Login ujian.html)'] = r.nisn || '-';
+                    base['NISN (Login index.html)'] = r.nisn || '-';
                 }
                 base['Email Login'] = r.email;
                 base['Password Awal'] = r.password;
