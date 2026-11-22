@@ -1204,6 +1204,7 @@
         let cbtIndex = 0;
         let cbtTimerId = null;
         let cbtAnswers = {};
+        let cbtSelectedTap = null; // { qId, val } untuk mode Tap-to-Place di HP/IFP
 
         // ODHÈNG Guard Runtime State (Kunci Layar + PIN Pengawas + Alarm + Anti-Translate)
         const GuardState = {
@@ -1431,10 +1432,14 @@
             const m = {
                 mcq: 'pg', pg: 'pg', multiple_choice: 'pg',
                 cmcq: 'pg_kompleks', pg_kompleks: 'pg_kompleks', complex_mc: 'pg_kompleks',
+                pgk_kategori: 'pgk_kategori', kategori: 'pgk_kategori', benar_salah: 'pgk_kategori',
                 short: 'isian', isian: 'isian', short_answer: 'isian',
                 cloze: 'rumpang', rumpang: 'rumpang', fill_blank: 'rumpang',
                 matching: 'menjodohkan', menjodohkan: 'menjodohkan',
                 dnd: 'klasifikasi', klasifikasi: 'klasifikasi', drag_drop: 'klasifikasi',
+                dnd_urut: 'dnd_urut', urutkan: 'dnd_urut',
+                dnd_rumpang: 'dnd_rumpang',
+                dnd_jodoh: 'dnd_jodoh',
                 essay: 'uraian', uraian: 'uraian'
             };
             return m[raw] || 'pg';
@@ -1442,9 +1447,11 @@
 
         function getTypeLabel(t) {
             return {
-                pg: 'Pilihan Ganda', pg_kompleks: 'PG Kompleks', isian: 'Isian Singkat',
-                rumpang: 'Kalimat Rumpang', menjodohkan: 'Menjodohkan',
-                klasifikasi: 'Klasifikasi / Drag & Drop', uraian: 'Uraian / Esai'
+                pg: 'Pilihan Ganda', pg_kompleks: 'PG Kompleks', pgk_kategori: 'PGK Kategori',
+                isian: 'Isian Singkat', rumpang: 'Kalimat Rumpang', menjodohkan: 'Menjodohkan',
+                klasifikasi: 'D&D: Mengelompokkan', dnd_urut: 'D&D: Mengurutkan',
+                dnd_rumpang: 'D&D: Kalimat Rumpang', dnd_jodoh: 'D&D: Menjodohkan',
+                uraian: 'Uraian / Esai'
             }[normalizeQType(t)] || t;
         }
 
@@ -2280,6 +2287,19 @@
                     if (q._normType === 'klasifikasi' && Array.isArray(q.items)) {
                         q._shuffledItems = shuffleArr(q.items.map((it, ii) => ({ ...it, id: it.id || `it_${origIdx}_${ii}` })));
                     }
+                    if (q._normType === 'dnd_urut' && Array.isArray(q.items)) {
+                        q.items = q.items.map((it, ii) => ({ ...it, id: it.id || `ur_${origIdx}_${ii}` }));
+                        q._shuffledItems = shuffleArr(q.items);
+                    }
+                    if (q._normType === 'dnd_rumpang') {
+                        q._blankKeys = [...q._text.matchAll(/\[(.*?)\]/g)].map(m => m[1].trim());
+                        const dists = Array.isArray(q.distractors) ? q.distractors : [];
+                        q._chips = shuffleArr([...q._blankKeys, ...dists].map((txt, ci) => ({ id: `ch_${origIdx}_${ci}`, text: txt })));
+                    }
+                    if (q._normType === 'dnd_jodoh' && Array.isArray(q.pairs)) {
+                        q.pairs = q.pairs.map((p, pi) => ({ ...p, id: p.id || `pr_${origIdx}_${pi}` }));
+                        q._rightCards = shuffleArr(q.pairs.map((p, pi) => ({ id: `rc_${origIdx}_${pi}`, text: p.right })));
+                    }
                     return q;
                 });
 
@@ -2329,7 +2349,11 @@
             if (q._normType === 'isian' || q._normType === 'uraian') return String(a).trim().length > 0;
             if (q._normType === 'rumpang') return Array.isArray(a) && a.length > 0 && a.every(v => String(v || '').trim().length > 0);
             if (q._normType === 'menjodohkan') return (q.pairs || []).length > 0 && (q.pairs || []).every(p => a[p.id] && a[p.id] !== '');
+            if (q._normType === 'pgk_kategori') return (q.statements || []).length > 0 && (q.statements || []).every(st => a[st.id] && a[st.id] !== '');
             if (q._normType === 'klasifikasi') return (q._shuffledItems || []).length > 0 && (q._shuffledItems || []).every(it => a[it.id]);
+            if (q._normType === 'dnd_urut') return (q.items || []).length > 0 && (q.items || []).every((_, si) => a[si]);
+            if (q._normType === 'dnd_rumpang') return (q._blankKeys || []).length > 0 && (q._blankKeys || []).every((_, bi) => a[bi]);
+            if (q._normType === 'dnd_jodoh') return (q.pairs || []).length > 0 && (q.pairs || []).every(p => a[p.id]);
             return false;
         }
 
@@ -2399,22 +2423,43 @@
                             ${(q._rightChoices || []).map(r => `<option value="${esc(r)}" ${map[p.id] === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
                         </select>
                     </div>`).join('') + `</div>`;
+            } else if (q._normType === 'pgk_kategori') {
+                const map = (saved && typeof saved === 'object') ? saved : {};
+                const lbs = (Array.isArray(q.labels) && q.labels.length >= 2) ? q.labels : ['Benar', 'Salah'];
+                bodyHtml = `
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="px-4 py-3">Pernyataan</th>
+                                    ${lbs.map(lb => `<th class="px-3 py-3 text-center w-28">${esc(lb)}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                ${(q.statements || []).map((st, si) => `
+                                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                        <td class="px-4 py-3 text-sm font-medium leading-relaxed"><span class="font-bold text-slate-400 mr-1.5">${si + 1}.</span>${esc(st.text)}</td>
+                                        ${lbs.map(lb => `
+                                            <td class="px-3 py-3 text-center">
+                                                <input type="radio" name="pgk_${esc(q.id)}_${esc(st.id)}" value="${esc(lb)}" ${map[st.id] === lb ? 'checked' : ''} onchange="setCBTMap('${q.id}', '${esc(st.id)}', '${esc(lb)}')" class="w-4 h-4 accent-cyan-600 cursor-pointer">
+                                            </td>`).join('')}
+                                    </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
             } else if (q._normType === 'klasifikasi') {
                 const map = (saved && typeof saved === 'object') ? saved : {};
                 const cats = q.categories || [];
                 const items = q._shuffledItems || [];
                 const unassigned = items.filter(it => !map[it.id]);
+                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
                 bodyHtml = `
                     <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik (Drag &amp; Drop) atau pilih kategori untuk setiap item:</p>
+                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik (Drag &amp; Drop) atau <b>ketuk item lalu ketuk kotak kategori</b>:</p>
                         <div class="flex flex-wrap gap-2 drop-zone bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700" ondragover="cbtAllowDrop(event)" ondrop="cbtDropItem(event, '${q.id}', '')">
                             ${unassigned.length ? unassigned.map(it => `
-                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
+                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" onclick="cbtTapChip('${q.id}', '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg ${selVal === it.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-indigo-600'} text-white text-xs font-bold flex items-center gap-2 shadow-sm cursor-pointer transition-all">
                                     <span>${esc(it.text)}</span>
-                                    <select onchange="setCBTMap('${q.id}', '${esc(it.id)}', this.value); renderCBTQuestion(${idx});" class="bg-indigo-800 text-white text-[10px] rounded px-1 py-0.5 outline-none">
-                                        <option value="">Pindah...</option>
-                                        ${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
-                                    </select>
                                 </div>`).join('') : '<span class="text-xs text-emerald-600 font-semibold italic">Semua item sudah dikelompokkan.</span>'}
                         </div>
                     </div>
@@ -2422,14 +2467,103 @@
                         ${cats.map(c => {
                             const inCat = items.filter(it => map[it.id] === c);
                             return `
-                            <div class="drop-zone p-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40" ondragover="cbtAllowDrop(event)" ondrop="cbtDropItem(event, '${q.id}', '${esc(c)}')">
+                            <div onclick="cbtTapTargetCat('${q.id}', '${esc(c)}')" class="drop-zone p-3.5 rounded-xl border-2 border-dashed ${selVal ? 'border-amber-400 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'}" ondragover="cbtAllowDrop(event)" ondrop="cbtDropItem(event, '${q.id}', '${esc(c)}')">
                                 <h4 class="text-xs font-extrabold uppercase text-center text-indigo-600 dark:text-indigo-400 pb-2 mb-2 border-b border-slate-200 dark:border-slate-700">${esc(c)}</h4>
                                 <div class="flex flex-wrap gap-2 min-h-[40px]">
                                     ${inCat.map(it => `
-                                        <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
+                                        <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" onclick="event.stopPropagation(); cbtTapChip('${q.id}', '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
                                             <span>${esc(it.text)}</span>
-                                            <button type="button" onclick="setCBTMap('${q.id}', '${esc(it.id)}', ''); renderCBTQuestion(${idx});" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                                            <button type="button" onclick="event.stopPropagation(); setCBTMap('${q.id}', '${esc(it.id)}', ''); renderCBTQuestion(${idx});" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
                                         </div>`).join('')}
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>`;
+            } else if (q._normType === 'dnd_urut') {
+                const map = (saved && typeof saved === 'object') ? saved : {};
+                const items = q._shuffledItems || [];
+                const usedIds = Object.values(map);
+                const unassigned = items.filter(it => !usedIds.includes(it.id));
+                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
+                bodyHtml = `
+                    <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik kartu ke kotak nomor urut, atau <b>ketuk kartu lalu ketuk kotak urutan</b>:</p>
+                        <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 min-h-[48px]">
+                            ${unassigned.length ? unassigned.map(it => `
+                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" onclick="cbtTapChip('${q.id}', '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg ${selVal === it.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-indigo-600'} text-white text-xs font-bold cursor-pointer shadow-sm transition-all">
+                                    ${esc(it.text)}
+                                </div>`).join('') : '<span class="text-xs text-emerald-600 font-semibold italic">Semua kartu sudah ditempatkan.</span>'}
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        ${(q.items || []).map((_, si) => {
+                            const placedId = map[si];
+                            const placedObj = items.find(x => x.id === placedId);
+                            return `
+                            <div onclick="cbtTapSlot('${q.id}', '${si}')" ondragover="cbtAllowDrop(event)" ondrop="cbtDropSlot(event, '${q.id}', '${si}')" class="drop-zone flex items-center gap-3 p-2.5 rounded-xl border-2 border-dashed ${selVal ? 'border-amber-400 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'}">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${si + 1}</span>
+                                <div class="flex-1 min-h-[30px] flex items-center">
+                                    ${placedObj ? `<div class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-2"><span>${esc(placedObj.text)}</span><button type="button" onclick="event.stopPropagation(); cbtClearSlot('${q.id}', '${si}')" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>` : '<span class="text-xs text-slate-400 italic">Letakkan urutan ke-' + (si + 1) + ' di sini...</span>'}
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>`;
+            } else if (q._normType === 'dnd_rumpang') {
+                const map = (saved && typeof saved === 'object') ? saved : {};
+                const chips = q._chips || [];
+                const usedChipIds = Object.values(map);
+                const unassigned = chips.filter(ch => !usedChipIds.includes(ch.id));
+                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
+                let bi = 0;
+                const sentenceHtml = esc(q._text).replace(/\[(.*?)\]/g, () => {
+                    const slotIdx = String(bi++);
+                    const placedId = map[slotIdx];
+                    const placedObj = chips.find(x => x.id === placedId);
+                    if (placedObj) {
+                        return `<span onclick="cbtClearSlot('${q.id}', '${slotIdx}')" class="inline-flex items-center gap-1.5 align-middle mx-1 px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer" title="Klik untuk melepas">${esc(placedObj.text)} <i class="fa-solid fa-xmark text-[10px]"></i></span>`;
+                    }
+                    return `<span onclick="cbtTapSlot('${q.id}', '${slotIdx}')" ondragover="cbtAllowDrop(event)" ondrop="cbtDropSlot(event, '${q.id}', '${slotIdx}')" class="inline-flex items-center justify-center align-middle min-w-[92px] min-h-[28px] mx-1 px-2 py-0.5 rounded-lg border-2 border-dashed ${selVal ? 'border-amber-500 bg-amber-100/70 dark:bg-amber-950/50 cursor-pointer' : 'border-purple-400 bg-purple-50/70 dark:bg-purple-950/30'} text-[11px] font-bold text-purple-600 dark:text-purple-300">...</span>`;
+                });
+                bodyHtml = `
+                    <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik kata ke bagian kosong, atau <b>ketuk kata lalu ketuk bagian kosong</b>:</p>
+                        <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 min-h-[44px]">
+                            ${unassigned.length ? unassigned.map(ch => `
+                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(ch.id)}')" onclick="cbtTapChip('${q.id}', '${esc(ch.id)}')" class="drag-item px-3 py-1 rounded-lg ${selVal === ch.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-purple-600'} text-white text-xs font-bold cursor-pointer shadow-sm transition-all">
+                                    ${esc(ch.text)}
+                                </div>`).join('') : '<span class="text-xs text-slate-400 italic">Semua pilihan kata terpakai.</span>'}
+                        </div>
+                    </div>
+                    <div class="text-base leading-loose p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">${sentenceHtml}</div>`;
+            } else if (q._normType === 'dnd_jodoh') {
+                const map = (saved && typeof saved === 'object') ? saved : {};
+                const rCards = q._rightCards || [];
+                const usedCardIds = Object.values(map);
+                const unassigned = rCards.filter(rc => !usedCardIds.includes(rc.id));
+                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
+                bodyHtml = `
+                    <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik kartu jawaban ke pasangannya, atau <b>ketuk kartu lalu ketuk kotak pasangan</b>:</p>
+                        <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 min-h-[44px]">
+                            ${unassigned.length ? unassigned.map(rc => `
+                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(rc.id)}')" onclick="cbtTapChip('${q.id}', '${esc(rc.id)}')" class="drag-item px-3 py-1.5 rounded-lg ${selVal === rc.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-pink-600'} text-white text-xs font-bold cursor-pointer shadow-sm transition-all">
+                                    ${esc(rc.text)}
+                                </div>`).join('') : '<span class="text-xs text-emerald-600 font-semibold italic">Semua kartu pasangan sudah ditempatkan.</span>'}
+                        </div>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${(q.pairs || []).map(p => {
+                            const placedId = map[p.id];
+                            const placedObj = rCards.find(x => x.id === placedId);
+                            return `
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                                <div class="flex-1 text-sm font-semibold flex items-center gap-2">
+                                    ${p.leftImageUrl ? `<img src="${p.leftImageUrl}" class="h-12 rounded border bg-white">` : ''}
+                                    <span>${esc(p.left)}</span>
+                                </div>
+                                <i class="fa-solid fa-arrow-right text-slate-400 hidden sm:inline"></i>
+                                <div onclick="cbtTapSlot('${q.id}', '${esc(p.id)}')" ondragover="cbtAllowDrop(event)" ondrop="cbtDropSlot(event, '${q.id}', '${esc(p.id)}')" class="drop-zone flex-1 min-h-[44px] p-2 rounded-xl border-2 border-dashed ${selVal ? 'border-amber-400 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer' : 'border-pink-300 dark:border-pink-800 bg-white dark:bg-slate-900'} flex items-center">
+                                    ${placedObj ? `<div class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-2"><span>${esc(placedObj.text)}</span><button type="button" onclick="event.stopPropagation(); cbtClearSlot('${q.id}', '${esc(p.id)}')" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>` : '<span class="text-xs text-slate-400 italic">Letakkan pasangan di sini...</span>'}
                                 </div>
                             </div>`;
                         }).join('')}
@@ -2446,7 +2580,7 @@
                     </div>
                     <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">Bobot: ${q.weight || 10} Poin</span>
                 </div>
-                ${q._normType !== 'rumpang' ? `<div class="text-base font-semibold text-slate-800 dark:text-slate-100 leading-relaxed mb-5 whitespace-pre-line">${esc(q._text)}</div>` : ''}
+                ${(q._normType !== 'rumpang' && q._normType !== 'dnd_rumpang') ? `<div class="text-base font-semibold text-slate-800 dark:text-slate-100 leading-relaxed mb-5 whitespace-pre-line">${esc(q._text)}</div>` : ''}
                 ${q.imageUrl ? `<img src="${q.imageUrl}" class="max-h-64 rounded-xl border border-slate-200 dark:border-slate-700 mb-5">` : ''}
                 ${bodyHtml}`;
 
@@ -2491,7 +2625,42 @@
             ev.preventDefault();
             ev.currentTarget.classList.remove('dragover');
             const itemId = ev.dataTransfer.getData('text/plain');
-            if (itemId) { setCBTMap(qId, itemId, cat); renderCBTQuestion(cbtIndex); }
+            if (itemId) { cbtSelectedTap = null; setCBTMap(qId, itemId, cat); renderCBTQuestion(cbtIndex); }
+        }
+        function cbtTapChip(qId, val) {
+            if (cbtSelectedTap && cbtSelectedTap.qId === qId && cbtSelectedTap.val === val) cbtSelectedTap = null;
+            else cbtSelectedTap = { qId, val };
+            renderCBTQuestion(cbtIndex);
+        }
+        function cbtTapTargetCat(qId, cat) {
+            if (!cbtSelectedTap || cbtSelectedTap.qId !== qId) return;
+            const val = cbtSelectedTap.val;
+            cbtSelectedTap = null;
+            setCBTMap(qId, val, cat);
+            renderCBTQuestion(cbtIndex);
+        }
+        function cbtAssignSlot(qId, slotKey, val) {
+            const obj = (cbtAnswers[qId] && typeof cbtAnswers[qId] === 'object') ? { ...cbtAnswers[qId] } : {};
+            Object.keys(obj).forEach(k => { if (obj[k] === val) delete obj[k]; });
+            obj[slotKey] = val;
+            cbtAnswers[qId] = obj;
+            cbtSelectedTap = null;
+            renderCBTQuestion(cbtIndex);
+        }
+        function cbtTapSlot(qId, slotKey) {
+            if (!cbtSelectedTap || cbtSelectedTap.qId !== qId) return;
+            cbtAssignSlot(qId, slotKey, cbtSelectedTap.val);
+        }
+        function cbtDropSlot(ev, qId, slotKey) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('dragover');
+            const val = ev.dataTransfer.getData('text/plain');
+            if (val) cbtAssignSlot(qId, slotKey, val);
+        }
+        function cbtClearSlot(qId, slotKey) {
+            setCBTMap(qId, slotKey, '');
+            cbtSelectedTap = null;
+            renderCBTQuestion(cbtIndex);
         }
 
         function confirmSubmitExam() {
@@ -2553,6 +2722,13 @@
                     pairs.forEach(p => { if (map[p.id] === p.right) ok++; });
                     answerText = pairs.map(p => `${p.left}→${map[p.id] || '-'}`).join('; ');
                     if (pairs.length) earned = Number(((ok / pairs.length) * w).toFixed(2));
+                } else if (q._normType === 'pgk_kategori') {
+                    const map = (ans && typeof ans === 'object') ? ans : {};
+                    const stmts = q.statements || [];
+                    let ok = 0;
+                    stmts.forEach(st => { if (map[st.id] === st.correctLabel) ok++; });
+                    answerText = stmts.map((st, si) => `${si + 1}:${map[st.id] || '-'}`).join('; ');
+                    if (stmts.length) earned = Number(((ok / stmts.length) * w).toFixed(2));
                 } else if (q._normType === 'klasifikasi') {
                     const map = (ans && typeof ans === 'object') ? ans : {};
                     const items = q._shuffledItems || [];
@@ -2560,6 +2736,41 @@
                     items.forEach(it => { if (map[it.id] === it.category) ok++; });
                     answerText = items.map(it => `${it.text}→${map[it.id] || '-'}`).join('; ');
                     if (items.length) earned = Number(((ok / items.length) * w).toFixed(2));
+                } else if (q._normType === 'dnd_urut') {
+                    const map = (ans && typeof ans === 'object') ? ans : {};
+                    const items = q.items || [];
+                    let ok = 0;
+                    items.forEach((it, si) => { if (map[si] === it.id) ok++; });
+                    answerText = items.map((_, si) => {
+                        const obj = items.find(x => x.id === map[si]);
+                        return `${si + 1}.${obj ? obj.text : '-'}`;
+                    }).join(' | ');
+                    if (items.length) earned = Number(((ok / items.length) * w).toFixed(2));
+                } else if (q._normType === 'dnd_rumpang') {
+                    const map = (ans && typeof ans === 'object') ? ans : {};
+                    const keys = q._blankKeys || [];
+                    const chips = q._chips || [];
+                    let ok = 0;
+                    const chosenTexts = keys.map((k, bi) => {
+                        const ch = chips.find(x => x.id === map[bi]);
+                        const txt = ch ? ch.text : '';
+                        if (txt && txt.toLowerCase().trim() === k.toLowerCase().trim()) ok++;
+                        return txt || '-';
+                    });
+                    answerText = chosenTexts.join(' | ');
+                    if (keys.length) earned = Number(((ok / keys.length) * w).toFixed(2));
+                } else if (q._normType === 'dnd_jodoh') {
+                    const map = (ans && typeof ans === 'object') ? ans : {};
+                    const pairs = q.pairs || [];
+                    const rCards = q._rightCards || [];
+                    let ok = 0;
+                    answerText = pairs.map(p => {
+                        const rc = rCards.find(x => x.id === map[p.id]);
+                        const txt = rc ? rc.text : '';
+                        if (txt === p.right) ok++;
+                        return `${p.left}→${txt || '-'}`;
+                    }).join('; ');
+                    if (pairs.length) earned = Number(((ok / pairs.length) * w).toFixed(2));
                 } else if (q._normType === 'uraian') {
                     needsEssayGrading = true;
                     answerText = String(ans || '').trim();
