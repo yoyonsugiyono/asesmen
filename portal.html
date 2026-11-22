@@ -131,12 +131,30 @@
             <!-- Alert Box -->
             <div id="auth-alert" class="hidden mx-6 mt-4 p-3 rounded-xl text-xs font-semibold border"></div>
 
+            <!-- Student Redirect Notice (Jika Siswa Login di portal.html) -->
+            <div id="auth-student-redirect" class="hidden p-6 text-center space-y-4">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-2xl">
+                    <i class="fa-solid fa-user-graduate"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-base text-slate-800 dark:text-white">Akun Siswa Terdeteksi</h3>
+                    <p id="student-redirect-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">Halaman ini khusus untuk Guru, Admin Sekolah, dan Super Admin. Silakan masuk melalui ODHÈNG CBT untuk mengerjakan ujian.</p>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <a href="index.html" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">
+                        <i class="fa-solid fa-arrow-right-to-bracket mr-1.5"></i> Buka ODHÈNG CBT (Ruang Ujian Siswa)
+                    </a>
+                    <button type="button" onclick="handleLogout()" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs">
+                        Keluar &amp; Ganti Akun Guru / Admin
+                    </button>
+                </div>
+            </div>
+
             <!-- Main Auth Content -->
             <div id="auth-body" class="hidden p-6 space-y-4">
                 <!-- Tabs -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
+                <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
                     <button type="button" id="atab-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg font-bold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm">Masuk</button>
-                    <button type="button" id="atab-siswa" onclick="switchAuthTab('siswa')" class="py-2 rounded-lg font-semibold text-slate-600 dark:text-slate-400">Gabung Siswa</button>
                     <button type="button" id="atab-guru" onclick="switchAuthTab('guru')" class="py-2 rounded-lg font-semibold text-slate-600 dark:text-slate-400">Gabung Guru</button>
                     <button type="button" id="atab-sekolah" onclick="switchAuthTab('sekolah')" class="py-2 rounded-lg font-semibold text-slate-600 dark:text-slate-400">Daftar Sekolah</button>
                 </div>
@@ -164,44 +182,6 @@
                     </button>
                 </form>
 
-                <!-- Tab 2: Gabung Siswa -->
-                <form id="aform-siswa" onsubmit="handleRegisterStudent(event)" class="hidden space-y-3">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Nama Lengkap Siswa</label>
-                        <input type="text" id="rs-name" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="Ahmad Pratama">
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">NPSN Sekolah</label>
-                            <div class="flex gap-1.5">
-                                <input type="text" id="rs-npsn" required class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="20101234">
-                                <button type="button" onclick="checkSchoolForStudent()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">Cek Sekolah</button>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Kode Gabung Siswa</label>
-                            <input type="text" id="rs-code" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm uppercase outline-none focus:border-indigo-500" placeholder="SW-XXXX">
-                        </div>
-                    </div>
-                    <div id="rs-school-info" class="hidden p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 font-semibold"></div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Pilih Kelas / Rombel</label>
-                        <select id="rs-class" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
-                            <option value="">-- Klik "Cek Sekolah" terlebih dahulu --</option>
-                        </select>
-                    </div>
-                    <div id="rs-cred-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Email Siswa</label>
-                            <input type="email" id="rs-email" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="siswa@belajar.id">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Password</label>
-                            <input type="password" id="rs-pass" minlength="6" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="Min. 6 karakter">
-                        </div>
-                    </div>
-                    <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">Daftar &amp; Gabung sebagai Siswa</button>
-                </form>
 
                 <!-- Tab 3: Gabung Guru -->
                 <form id="aform-guru" onsubmit="handleRegisterTeacher(event)" class="hidden space-y-3">
@@ -291,15 +271,12 @@
                     <p class="text-[11px] font-bold text-slate-400 uppercase text-center mb-2.5">
                         <i class="fa-solid fa-flask mr-1 text-emerald-500"></i> Masuk Mode Demo / Offline (Uji Cepat Tanpa Login)
                     </p>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" onclick="enterDemoMode('siswa')" class="py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold transition-colors">
-                            <i class="fa-solid fa-user-graduate block mb-0.5 text-sm"></i> Demo Siswa
-                        </button>
+                    <div class="grid grid-cols-2 gap-2">
                         <button type="button" onclick="enterDemoMode('admin_sekolah')" class="py-2 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition-colors">
-                            <i class="fa-solid fa-chalkboard-user block mb-0.5 text-sm"></i> Guru / Admin
+                            <i class="fa-solid fa-chalkboard-user block mb-0.5 text-sm"></i> Demo Guru / Admin
                         </button>
                         <button type="button" onclick="enterDemoMode('super_admin')" class="py-2 px-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-bold transition-colors">
-                            <i class="fa-solid fa-crown block mb-0.5 text-sm"></i> Super Admin
+                            <i class="fa-solid fa-crown block mb-0.5 text-sm"></i> Demo Super Admin
                         </button>
                     </div>
                 </div>
@@ -374,136 +351,7 @@
     <!-- ==================== MAIN APP VIEWS ==================== -->
     <main id="app-container" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
 
-        <!-- VIEW 1: DASHBOARD SISWA -->
-        <section id="view-student-dash" class="hidden space-y-6 fade-in">
-            <div class="rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-blue-100" id="stu-banner-school">Satuan Pendidikan</p>
-                    <h2 class="text-2xl font-extrabold mt-0.5" id="stu-banner-greeting">Halo, Siswa!</h2>
-                    <p class="text-xs text-blue-50/90 mt-1" id="stu-banner-class">Kelas: -</p>
-                </div>
-                <button type="button" onclick="loadStudentDashboard()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition-colors">
-                    <i class="fa-solid fa-rotate mr-1.5"></i> Muat Ulang Ujian
-                </button>
-            </div>
-
-            <div>
-                <h3 class="text-base font-extrabold text-slate-800 dark:text-white mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-file-signature text-indigo-600"></i> Daftar Ujian Tersedia untuk Kelas Anda
-                </h3>
-                <div id="stu-quiz-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-            </div>
-
-            <div>
-                <h3 class="text-base font-extrabold text-slate-800 dark:text-white mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> Riwayat Ujian yang Telah Dikerjakan
-                </h3>
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                            <tr>
-                                <th class="px-4 py-3">Judul Ujian</th>
-                                <th class="px-4 py-3">Waktu Selesai</th>
-                                <th class="px-4 py-3 text-center">Nilai</th>
-                                <th class="px-4 py-3">Status KKTP &amp; Koreksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="stu-history-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- VIEW 2: CBT UJIAN SISWA (2 KOLOM) -->
-        <section id="view-cbt" translate="no" class="hidden fade-in notranslate">
-            <!-- Header Ujian -->
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl p-5 shadow-md mb-5 flex flex-wrap items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <p id="cbt-kop-school" class="text-[11px] font-bold uppercase tracking-widest text-blue-200"></p>
-                    <h2 id="cbt-title" class="text-xl font-extrabold truncate"></h2>
-                    <div id="cbt-meta-badges" class="flex flex-wrap gap-1.5 mt-2 text-[11px]"></div>
-                </div>
-                <div class="flex items-center gap-3 shrink-0">
-                    <div id="cbt-guard-pill" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold" title="ODHÈNG Guard Aktif: Anti-Translate & Kunci Layar Pengawas">
-                        <i class="fa-solid fa-shield-halved text-emerald-300"></i>
-                        <span id="cbt-guard-pill-text">ODHÈNG Guard Aktif</span>
-                    </div>
-                    <div class="text-right hidden sm:block">
-                        <div class="text-xs font-bold" id="cbt-student-name">-</div>
-                        <div class="text-[11px] text-blue-200" id="cbt-student-class">-</div>
-                    </div>
-                    <div class="bg-white/15 border border-white/25 rounded-xl px-4 py-2 text-center min-w-[100px]">
-                        <div class="text-[10px] font-bold uppercase text-blue-100">Sisa Waktu</div>
-                        <div id="cbt-timer" class="text-lg font-black tracking-wider">00:00</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2 Kolom CBT -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Kolom Kiri (8 kolom): Soal Aktif -->
-                <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col min-h-[480px]">
-                    <div id="cbt-question-area" translate="no" class="p-5 sm:p-7 flex-1 cbt-protected notranslate"></div>
-                    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                        <button type="button" id="cbt-btn-prev" onclick="cbtStep(-1)" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-100 text-xs font-bold transition-colors">
-                            <i class="fa-solid fa-chevron-left mr-1"></i> Sebelumnya
-                        </button>
-                        <span id="cbt-progress-label" class="text-xs font-extrabold text-slate-500 dark:text-slate-400">1 / 1</span>
-                        <div class="flex items-center gap-2">
-                            <button type="button" id="cbt-btn-next" onclick="cbtStep(1)" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
-                                Selanjutnya <i class="fa-solid fa-chevron-right ml-1"></i>
-                            </button>
-                            <button type="button" id="cbt-btn-finish" onclick="confirmSubmitExam()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
-                                <i class="fa-solid fa-paper-plane mr-1"></i> Kumpulkan Ujian
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Kolom Kanan (4 kolom): Navigasi Nomor Soal -->
-                <aside class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 lg:sticky lg:top-24">
-                    <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                        <h3 class="font-bold text-sm text-slate-800 dark:text-white">Navigasi Nomor Soal</h3>
-                        <span id="cbt-answered-count" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">0/0 Dijawab</span>
-                    </div>
-                    <div id="cbt-nav-grid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2"></div>
-
-                    <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-md bg-blue-600"></span> Soal Aktif (Biru)</div>
-                        <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-md bg-emerald-500"></span> Sudah Dijawab (Hijau)</div>
-                        <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-md bg-red-100 dark:bg-red-950 border border-red-400"></span> Belum Dijawab (Merah)</div>
-                    </div>
-
-                    <button type="button" onclick="confirmSubmitExam()" class="mt-5 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition-colors flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-check-double"></i> Kumpulkan Ujian Sekarang
-                    </button>
-                </aside>
-            </div>
-        </section>
-
-        <!-- VIEW 3: HASIL UJIAN SISWA -->
-        <section id="view-cbt-result" class="hidden max-w-2xl mx-auto fade-in">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-8 text-center space-y-5">
-                <div class="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center mx-auto text-3xl">
-                    <i class="fa-solid fa-award"></i>
-                </div>
-                <div>
-                    <h2 class="text-2xl font-extrabold text-slate-800 dark:text-white">Ujian Berhasil Dikumpulkan!</h2>
-                    <p id="res-quiz-title" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
-                </div>
-                <div class="py-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
-                    <div class="text-xs font-bold uppercase text-slate-400">Nilai Akhir Berbobot</div>
-                    <div id="res-final-score" class="text-6xl font-black text-indigo-600 dark:text-indigo-400 mt-1">0</div>
-                </div>
-                <div id="res-kktp-box" class="text-left"></div>
-                <div id="res-essay-notice" class="hidden p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 font-semibold">
-                    <i class="fa-solid fa-hourglass-half mr-1.5"></i> Paket ujian ini memiliki soal <b>Uraian / Esai</b>. Nilai akhir dapat berubah setelah Guru selesai melakukan koreksi manual.
-                </div>
-                <button type="button" onclick="goHomeDashboard()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm">
-                    <i class="fa-solid fa-house mr-1.5"></i> Kembali ke Dashboard Siswa
-                </button>
-            </div>
-        </section>
+        
 
         <!-- VIEW 4: DASHBOARD GURU (DAFTAR UJIAN SEKOLAH) -->
         <section id="view-teacher-dash" class="hidden space-y-6 fade-in">
@@ -958,64 +806,6 @@
         </div>
     </div>
 
-    <!-- ==================== OVERLAY KUNCI LAYAR ODHÈNG GUARD (PIN PENGAWAS + ALARM) ==================== -->
-    <div id="odheng-guard-lockscreen" translate="no" class="hidden fixed inset-0 z-[200] bg-red-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto notranslate">
-        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border-2 border-red-500 overflow-hidden my-auto fade-in">
-            <div class="bg-gradient-to-r from-red-700 via-rose-700 to-red-800 text-white p-6 text-center space-y-2">
-                <div class="w-16 h-16 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center mx-auto text-3xl guard-pulse">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
-                <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-black/25 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                    <i class="fa-solid fa-shield-halved"></i> ODHÈNG Guard — Layar Terkunci
-                </div>
-                <h2 class="text-xl font-black tracking-tight">Pelanggaran Terdeteksi!</h2>
-                <p id="guard-lock-reason" class="text-xs text-red-100 leading-relaxed">Anda terdeteksi meninggalkan layar ujian atau membuka aplikasi lain.</p>
-            </div>
-
-            <div class="p-6 space-y-4">
-                <div class="grid grid-cols-2 gap-3 text-center">
-                    <div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800">
-                        <div class="text-[10px] font-bold uppercase text-red-600 dark:text-red-400">Total Pelanggaran</div>
-                        <div id="guard-lock-count" class="text-2xl font-black text-red-700 dark:text-red-300 mt-0.5">1x</div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                        <div class="text-[10px] font-bold uppercase text-slate-500">Saat Soal Nomor</div>
-                        <div id="guard-lock-qnum" class="text-2xl font-black text-slate-800 dark:text-white mt-0.5">#1</div>
-                    </div>
-                </div>
-
-                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                    <i class="fa-solid fa-circle-info mr-1 text-amber-600"></i>
-                    <b>Jangan panik!</b> Jawaban Anda <b>tidak terhapus</b> dan tidak langsung dikumpulkan. Silakan panggil <b>Pengawas / Guru</b> di kelas untuk memasukkan PIN pembuka agar ujian dapat dilanjutkan.
-                </div>
-
-                <div id="guard-pin-error" class="hidden p-2.5 rounded-xl bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-xs font-bold text-center border border-red-300 dark:border-red-800"></div>
-
-                <form onsubmit="unlockOdhengGuard(event)" class="space-y-3">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Masukkan PIN Pengawas / Guru</label>
-                        <input type="password" id="guard-pin-input" required autocomplete="off" class="w-full rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-center text-base font-black tracking-[0.25em] uppercase outline-none focus:border-red-500" placeholder="••••••">
-                    </div>
-                    <div id="guard-demo-hint" class="hidden text-[11px] text-center font-semibold text-indigo-600 dark:text-indigo-400">
-                        Mode Demo: gunakan PIN Pengawas <span class="font-black px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900">ODH123</span>
-                    </div>
-                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition-colors flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-unlock-keyhole"></i> Buka Kunci &amp; Lanjutkan Ujian
-                    </button>
-                </form>
-
-                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                    <span id="guard-alarm-status" class="font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-volume-high animate-pulse"></i> Alarm Peringatan Aktif
-                    </span>
-                    <button type="button" onclick="toggleGuardAlarmMute()" id="guard-btn-mute" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold">
-                        Senyapkan Suara
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- ==================== MODAL: DETAIL LOG PELANGGARAN SISWA (GURU) ==================== -->
     <div id="modal-violation-log" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
@@ -1196,30 +986,7 @@
         let isDemoMode = false;
         let isGoogleOnboarding = false;
 
-        // CBT Runtime State
-        let activeQuiz = null;
-        let activeQuizId = null;
-        let activeAttemptNumber = 1;
-        let cbtQuestions = [];
-        let cbtIndex = 0;
-        let cbtTimerId = null;
-        let cbtAnswers = {};
-        let cbtSelectedTap = null; // { qId, val } untuk mode Tap-to-Place di HP/IFP
-
-        // ODHÈNG Guard Runtime State (Kunci Layar + PIN Pengawas + Alarm + Anti-Translate)
-        const GuardState = {
-            active: false,
-            locked: false,
-            violationCount: 0,
-            logs: [],
-            awayStartTs: null,
-            totalAwaySeconds: 0,
-            lastTriggerTs: 0,
-            alarmInterval: null,
-            audioCtx: null,
-            alarmMuted: false,
-            translateObserver: null
-        };
+        
 
         // Analysis State
         let analysisQuizId = null;
@@ -1499,13 +1266,10 @@
         // 4. VIEW ROUTING & AUTHENTICATION MULTI-SEKOLAH (RBAC)
         // =========================================================================
         const ALL_VIEWS = [
-            'view-student-dash', 'view-cbt', 'view-cbt-result',
             'view-teacher-dash', 'view-analysis', 'view-school-admin', 'view-super-admin'
         ];
 
         function showView(viewId) {
-            clearInterval(cbtTimerId);
-            if (viewId !== 'view-cbt') stopOdhengGuard();
             ALL_VIEWS.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', id !== viewId);
@@ -1514,253 +1278,10 @@
         }
 
         // =========================================================================
-        // 4B. ODHÈNG GUARD ENGINE (KUNCI LAYAR + PIN PENGAWAS + ALARM + ANTI-TRANSLATE)
+        // 4B. HELPER PIN PENGAWAS & LOG KEAMANAN ODHÈNG GUARD
         // =========================================================================
         function getProctorPin() {
             return String((currentSchool && currentSchool.proctorPin) ? currentSchool.proctorPin : 'ODH123').trim().toUpperCase();
-        }
-
-        function playAlarmBeep(highTone) {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                if (!GuardState.audioCtx) GuardState.audioCtx = new AudioCtx();
-                if (GuardState.audioCtx.state === 'suspended') GuardState.audioCtx.resume();
-                const osc = GuardState.audioCtx.createOscillator();
-                const gain = GuardState.audioCtx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(highTone ? 880 : 660, GuardState.audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.18, GuardState.audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, GuardState.audioCtx.currentTime + 0.35);
-                osc.connect(gain);
-                gain.connect(GuardState.audioCtx.destination);
-                osc.start();
-                osc.stop(GuardState.audioCtx.currentTime + 0.36);
-            } catch (e) {}
-        }
-
-        function startGuardAlarm() {
-            stopGuardAlarm();
-            if (GuardState.alarmMuted) return;
-            let toggle = true;
-            playAlarmBeep(true);
-            GuardState.alarmInterval = setInterval(() => {
-                if (GuardState.locked && !GuardState.alarmMuted) {
-                    toggle = !toggle;
-                    playAlarmBeep(toggle);
-                }
-            }, 650);
-            updateGuardAlarmUI();
-        }
-
-        function stopGuardAlarm() {
-            if (GuardState.alarmInterval) {
-                clearInterval(GuardState.alarmInterval);
-                GuardState.alarmInterval = null;
-            }
-            updateGuardAlarmUI();
-        }
-
-        function toggleGuardAlarmMute() {
-            GuardState.alarmMuted = !GuardState.alarmMuted;
-            if (GuardState.alarmMuted) stopGuardAlarm();
-            else if (GuardState.locked) startGuardAlarm();
-            updateGuardAlarmUI();
-        }
-
-        function updateGuardAlarmUI() {
-            const st = document.getElementById('guard-alarm-status');
-            const btn = document.getElementById('guard-btn-mute');
-            if (!st || !btn) return;
-            if (GuardState.alarmMuted) {
-                st.innerHTML = '<i class="fa-solid fa-volume-xmark text-slate-400"></i> Suara Disenyapkan';
-                st.className = 'font-bold text-slate-500 flex items-center gap-1.5';
-                btn.textContent = 'Bunyikan Alarm';
-            } else {
-                st.innerHTML = '<i class="fa-solid fa-volume-high animate-pulse"></i> Alarm Peringatan Aktif';
-                st.className = 'font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5';
-                btn.textContent = 'Senyapkan Suara';
-            }
-        }
-
-        function updateGuardPillUI() {
-            const pill = document.getElementById('cbt-guard-pill');
-            const txt = document.getElementById('cbt-guard-pill-text');
-            if (!pill || !txt) return;
-            if (GuardState.violationCount === 0) {
-                pill.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold';
-                txt.textContent = 'ODHÈNG Guard Aktif';
-            } else {
-                pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/30 border border-red-300/60 text-red-100 text-[11px] font-extrabold';
-                txt.textContent = `Pelanggaran: ${GuardState.violationCount}x`;
-            }
-        }
-
-        function triggerGuardLock(reason) {
-            if (!GuardState.active) return;
-            const now = Date.now();
-            // Debounce agar event blur + visibilitychange bersamaan tidak terhitung ganda
-            if (GuardState.locked || (now - GuardState.lastTriggerTs < 1500)) return;
-
-            GuardState.lastTriggerTs = now;
-            GuardState.locked = true;
-            GuardState.awayStartTs = now;
-            GuardState.alarmMuted = false;
-            GuardState.violationCount += 1;
-
-            const qNum = cbtIndex + 1;
-            GuardState.logs.push({
-                time: new Date().toLocaleTimeString('id-ID'),
-                timestamp: now,
-                reason: reason,
-                questionNumber: qNum,
-                awaySeconds: 0
-            });
-
-            document.getElementById('guard-lock-reason').textContent = reason;
-            document.getElementById('guard-lock-count').textContent = `${GuardState.violationCount}x`;
-            document.getElementById('guard-lock-qnum').textContent = `#${qNum}`;
-            document.getElementById('guard-pin-input').value = '';
-            document.getElementById('guard-pin-error').classList.add('hidden');
-            document.getElementById('guard-demo-hint').classList.toggle('hidden', !isDemoMode);
-            document.getElementById('odheng-guard-lockscreen').classList.remove('hidden');
-
-            updateGuardPillUI();
-            startGuardAlarm();
-            setTimeout(() => document.getElementById('guard-pin-input')?.focus(), 100);
-        }
-
-        function unlockOdhengGuard(e) {
-            e.preventDefault();
-            const entered = (document.getElementById('guard-pin-input').value || '').trim().toUpperCase();
-            const expected = getProctorPin();
-            const errBox = document.getElementById('guard-pin-error');
-
-            if (entered !== expected) {
-                errBox.textContent = 'PIN Pengawas tidak sesuai! Minta pengawas memasukkan PIN yang benar.';
-                errBox.classList.remove('hidden');
-                document.getElementById('guard-pin-input').value = '';
-                document.getElementById('guard-pin-input').focus();
-                playAlarmBeep(true);
-                return;
-            }
-
-            // Hitung durasi terkunci / keluar layar
-            if (GuardState.awayStartTs && GuardState.logs.length > 0) {
-                const secs = Math.max(1, Math.round((Date.now() - GuardState.awayStartTs) / 1000));
-                GuardState.logs[GuardState.logs.length - 1].awaySeconds = secs;
-                GuardState.totalAwaySeconds += secs;
-            }
-
-            GuardState.locked = false;
-            GuardState.awayStartTs = null;
-            GuardState.lastTriggerTs = Date.now();
-            stopGuardAlarm();
-            document.getElementById('odheng-guard-lockscreen').classList.add('hidden');
-            showToast('Kunci layar dibuka oleh Pengawas. Silakan lanjutkan ujian dengan jujur.');
-        }
-
-        function onGuardVisibilityChange() {
-            if (GuardState.active && document.hidden) {
-                triggerGuardLock('Siswa berpindah tab browser atau meminimalkan aplikasi ujian.');
-            }
-        }
-
-        function onGuardWindowBlur() {
-            if (GuardState.active && !GuardState.locked) {
-                // Tunda 350ms agar tidak salah deteksi saat klik dropdown/select native di HP
-                setTimeout(() => {
-                    if (GuardState.active && !GuardState.locked && !document.hasFocus()) {
-                        triggerGuardLock('Fokus layar berpindah (Split Screen / Floating App / Aplikasi Lain).');
-                    }
-                }, 350);
-            }
-        }
-
-        function onGuardContextMenu(e) {
-            if (GuardState.active) {
-                e.preventDefault();
-                showToast('Klik kanan dinonaktifkan selama ujian (ODHÈNG Guard).');
-            }
-        }
-
-        function onGuardClipboard(e) {
-            if (GuardState.active) {
-                e.preventDefault();
-                showToast('Copy / Cut / Paste dinonaktifkan selama ujian (ODHÈNG Guard).');
-            }
-        }
-
-        function onGuardKeyDown(e) {
-            if (!GuardState.active) return;
-            const key = (e.key || '').toLowerCase();
-            const isCtrl = e.ctrlKey || e.metaKey;
-            if (e.key === 'F12' || (isCtrl && e.shiftKey && ['i', 'j', 'c'].includes(key)) || (isCtrl && ['u', 'c', 'v', 'x', 'p', 's'].includes(key))) {
-                e.preventDefault();
-                showToast('Pintasan keyboard ini diblokir oleh ODHÈNG Guard.');
-            }
-        }
-
-        function startOdhengGuard() {
-            stopOdhengGuard();
-            GuardState.active = true;
-            GuardState.locked = false;
-            GuardState.violationCount = 0;
-            GuardState.logs = [];
-            GuardState.awayStartTs = null;
-            GuardState.totalAwaySeconds = 0;
-            GuardState.lastTriggerTs = Date.now();
-            GuardState.alarmMuted = false;
-            updateGuardPillUI();
-
-            document.addEventListener('visibilitychange', onGuardVisibilityChange);
-            window.addEventListener('blur', onGuardWindowBlur);
-            document.addEventListener('contextmenu', onGuardContextMenu);
-            document.addEventListener('copy', onGuardClipboard);
-            document.addEventListener('cut', onGuardClipboard);
-            document.addEventListener('paste', onGuardClipboard);
-            document.addEventListener('keydown', onGuardKeyDown);
-
-            // Deteksi ekstensi Auto-Translate pihak ketiga
-            try {
-                GuardState.translateObserver = new MutationObserver(() => {
-                    const htmlCls = document.documentElement.className || '';
-                    if (htmlCls.includes('translated-ltr') || htmlCls.includes('translated-rtl')) {
-                        triggerGuardLock('Terdeteksi fitur/ekstensi terjemahan otomatis (Auto-Translate). Matikan terjemahan terlebih dahulu!');
-                    }
-                });
-                GuardState.translateObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'lang'] });
-            } catch (e) {}
-
-            // Coba masuk mode layar penuh secara opsional (tidak memaksa error jika diblokir iOS/browser)
-            try {
-                if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                }
-            } catch (e) {}
-        }
-
-        function stopOdhengGuard() {
-            GuardState.active = false;
-            GuardState.locked = false;
-            stopGuardAlarm();
-            document.getElementById('odheng-guard-lockscreen')?.classList.add('hidden');
-            document.removeEventListener('visibilitychange', onGuardVisibilityChange);
-            window.removeEventListener('blur', onGuardWindowBlur);
-            document.removeEventListener('contextmenu', onGuardContextMenu);
-            document.removeEventListener('copy', onGuardClipboard);
-            document.removeEventListener('cut', onGuardClipboard);
-            document.removeEventListener('paste', onGuardClipboard);
-            document.removeEventListener('keydown', onGuardKeyDown);
-            if (GuardState.translateObserver) {
-                try { GuardState.translateObserver.disconnect(); } catch (e) {}
-                GuardState.translateObserver = null;
-            }
-            try {
-                if (document.fullscreenElement && document.exitFullscreen) {
-                    document.exitFullscreen().catch(() => {});
-                }
-            } catch (e) {}
         }
 
         function openViolationLogModal(subId) {
@@ -1789,13 +1310,8 @@
 
         function goHomeDashboard() {
             if (!currentUser) return;
-            if (currentUser.role === 'siswa') {
-                showView('view-student-dash');
-                loadStudentDashboard();
-            } else {
-                showView('view-teacher-dash');
-                loadTeacherDashboard();
-            }
+            showView('view-teacher-dash');
+            loadTeacherDashboard();
         }
 
         function showAuthAlert(msg, isError = true) {
@@ -1810,20 +1326,21 @@
 
         function switchAuthTab(tab) {
             hideAuthAlert();
-            ['login', 'siswa', 'guru', 'sekolah'].forEach(t => {
+            ['login', 'guru', 'sekolah'].forEach(t => {
                 document.getElementById('aform-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('atab-' + t);
                 btn.className = t === tab
                     ? 'py-2 rounded-lg font-bold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm'
                     : 'py-2 rounded-lg font-semibold text-slate-600 dark:text-slate-400';
             });
-            ['rs-cred-box', 'rg-cred-box', 'rsc-cred-box'].forEach(id => {
+            ['rg-cred-box', 'rsc-cred-box'].forEach(id => {
                 document.getElementById(id).classList.toggle('hidden', isGoogleOnboarding);
             });
         }
 
         function showLoginFallback(msg = '') {
             document.getElementById('auth-loading').classList.add('hidden');
+            document.getElementById('auth-student-redirect').classList.add('hidden');
             document.getElementById('auth-body').classList.remove('hidden');
             switchAuthTab('login');
             if (msg) showAuthAlert(msg);
@@ -1863,57 +1380,7 @@
             }
         }
 
-        async function checkSchoolForStudent() {
-            hideAuthAlert();
-            const npsn = document.getElementById('rs-npsn').value.trim();
-            if (!npsn) { showAuthAlert('Masukkan NPSN sekolah terlebih dahulu.'); return; }
-            if (!db) { showAuthAlert('Firebase belum terhubung.'); return; }
-            try {
-                const snap = await db.collection('schools').doc(npsn).get();
-                if (!snap.exists) { showAuthAlert(`Sekolah dengan NPSN ${npsn} tidak ditemukan.`); return; }
-                const s = snap.data();
-                if (s.status === 'suspended') { showAuthAlert('Sekolah ini sedang ditangguhkan.'); return; }
-                const info = document.getElementById('rs-school-info');
-                info.textContent = `✓ Sekolah ditemukan: ${s.name} (${s.level || ''})`;
-                info.classList.remove('hidden');
-                const cls = Array.isArray(s.classes) && s.classes.length ? s.classes : ['Kelas Umum'];
-                document.getElementById('rs-class').innerHTML = cls.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-            } catch (err) {
-                showAuthAlert('Gagal mengecek sekolah: ' + err.message);
-            }
-        }
-
-        async function handleRegisterStudent(e) {
-            e.preventDefault(); hideAuthAlert();
-            if (!db || !auth) { showAuthAlert('Firebase belum siap.'); return; }
-            const name = document.getElementById('rs-name').value.trim();
-            const npsn = document.getElementById('rs-npsn').value.trim();
-            const code = document.getElementById('rs-code').value.trim().toUpperCase();
-            const className = document.getElementById('rs-class').value;
-            if (!className) { showAuthAlert('Klik "Cek Sekolah" dan pilih kelas terlebih dahulu.'); return; }
-            try {
-                const snap = await db.collection('schools').doc(npsn).get();
-                if (!snap.exists) { showAuthAlert('NPSN sekolah tidak ditemukan.'); return; }
-                const s = snap.data();
-                if ((s.studentJoinCode || '').toUpperCase() !== code) { showAuthAlert('Kode Gabung Siswa tidak sesuai.'); return; }
-                let user = auth.currentUser;
-                if (!user) {
-                    const cred = await auth.createUserWithEmailAndPassword(
-                        document.getElementById('rs-email').value.trim(),
-                        document.getElementById('rs-pass').value
-                    );
-                    user = cred.user;
-                }
-                await db.collection('users').doc(user.uid).set({
-                    uid: user.uid, name, email: user.email || '', role: 'siswa',
-                    className, schoolId: npsn, schoolName: s.name, status: 'active', createdAt: Date.now()
-                });
-                isGoogleOnboarding = false;
-                await loadUserProfile(user);
-            } catch (err) {
-                showAuthAlert('Gagal mendaftar siswa: ' + err.message);
-            }
-        }
+        
 
         async function handleRegisterTeacher(e) {
             e.preventDefault(); hideAuthAlert();
@@ -1987,23 +1454,30 @@
         async function loadUserProfile(user) {
             document.getElementById('auth-loading').classList.remove('hidden');
             document.getElementById('auth-body').classList.add('hidden');
+            document.getElementById('auth-student-redirect').classList.add('hidden');
             try {
                 const uSnap = await db.collection('users').doc(user.uid).get();
                 if (!uSnap.exists) {
                     isGoogleOnboarding = true;
                     document.getElementById('auth-loading').classList.add('hidden');
                     document.getElementById('auth-body').classList.remove('hidden');
-                    document.getElementById('rs-name').value = user.displayName || '';
                     document.getElementById('rg-name').value = user.displayName || '';
                     document.getElementById('rsc-admin').value = user.displayName || '';
-                    switchAuthTab('siswa');
-                    showAuthAlert('Akun Google terhubung! Lengkapi profil sekolah Anda (Siswa / Guru / Daftar Sekolah).', false);
+                    switchAuthTab('guru');
+                    showAuthAlert('Akun Google terhubung! Lengkapi profil Anda sebagai Guru atau Daftar Sekolah baru.', false);
                     return;
                 }
                 const profile = uSnap.data();
                 if (profile.status === 'disabled' || profile.status === 'suspended') {
                     await auth.signOut();
                     showLoginFallback('Akun Anda sedang dinonaktifkan oleh Admin. Hubungi pihak sekolah.');
+                    return;
+                }
+                if (profile.role === 'siswa') {
+                    document.getElementById('auth-loading').classList.add('hidden');
+                    document.getElementById('auth-student-redirect').classList.remove('hidden');
+                    document.getElementById('student-redirect-desc').textContent =
+                        `Anda login sebagai ${profile.name} (SISWA). Halaman ini khusus untuk Guru & Admin; silakan buka ODHÈNG CBT (index.html) untuk mengerjakan ujian.`;
                     return;
                 }
                 const sSnap = await db.collection('schools').doc(profile.schoolId).get();
@@ -2023,7 +1497,6 @@
         function enterDemoMode(role) {
             isDemoMode = true;
             const userMap = {
-                siswa: DemoStore.users.find(u => u.role === 'siswa'),
                 admin_sekolah: DemoStore.users.find(u => u.role === 'admin_sekolah'),
                 super_admin: DemoStore.users.find(u => u.role === 'super_admin')
             };
@@ -2064,7 +1537,6 @@
         }
 
         async function handleLogout() {
-            clearInterval(cbtTimerId);
             if (auth && !isDemoMode) { try { await auth.signOut(); } catch (e) {} }
             currentUser = null; currentSchool = null; isDemoMode = false; isGoogleOnboarding = false;
             document.getElementById('main-navbar').classList.add('hidden');
@@ -2130,710 +1602,13 @@
         }
 
         // =========================================================================
-        // 6. DASHBOARD SISWA & CBT 2 KOLOM
+        // 6. HELPER FORMAT JADWAL
         // =========================================================================
-        async function loadStudentDashboard() {
-            document.getElementById('stu-banner-school').textContent = currentSchool?.name || '';
-            document.getElementById('stu-banner-greeting').textContent = `Halo, ${currentUser.name}!`;
-            document.getElementById('stu-banner-class').textContent = `Kelas: ${currentUser.className || 'Umum'} • NPSN: ${currentUser.schoolId}`;
-
-            const grid = document.getElementById('stu-quiz-grid');
-            const tbody = document.getElementById('stu-history-tbody');
-            grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memuat ujian...</div>`;
-
-            try {
-                let metas = [], mySubs = [];
-                if (isDemoMode) {
-                    metas = DemoStore.quizzesMeta.filter(q => q.schoolId === currentUser.schoolId);
-                    mySubs = DemoStore.submissions.filter(s => s.studentUid === currentUser.uid);
-                } else {
-                    const [mSnap, sSnap] = await Promise.all([
-                        db.collection('quizzes_meta').where('schoolId', '==', currentUser.schoolId).get(),
-                        db.collection('submissions').where('studentUid', '==', currentUser.uid).get()
-                    ]);
-                    metas = mSnap.docs.map(d => d.data());
-                    mySubs = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                }
-
-                // Filter aktif & targetClasses
-                const stuClass = currentUser.className || '';
-                const available = metas.filter(m => {
-                    if (m.status && m.status !== 'aktif') return false;
-                    const tc = Array.isArray(m.targetClasses) ? m.targetClasses : [];
-                    return tc.length === 0 || tc.includes(stuClass);
-                }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-                if (available.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs text-slate-400">Belum ada ujian aktif untuk kelas Anda saat ini.</div>`;
-                } else {
-                    grid.innerHTML = available.map(m => {
-                        const quizSubs = mySubs.filter(s => s.quizId === m.id);
-                        const attemptsUsed = quizSubs.length;
-                        const baseMax = (m.maxAttempts !== undefined && m.maxAttempts !== null) ? Number(m.maxAttempts) : 1;
-                        const extra = (m.extraAttempts && Number(m.extraAttempts[currentUser.uid])) ? Number(m.extraAttempts[currentUser.uid]) : 0;
-                        const effectiveMax = baseMax === 0 ? 0 : (baseMax + extra);
-                        const isLocked = effectiveMax > 0 && attemptsUsed >= effectiveMax;
-
-                        const limitBadge = effectiveMax === 0
-                            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Tanpa Batas${attemptsUsed ? ` (${attemptsUsed}x)` : ''}</span>`
-                            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isLocked ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300' : 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300'}">Percobaan: ${attemptsUsed}/${effectiveMax}${extra > 0 ? ` (+${extra} Reset)` : ''}</span>`;
-
-                        const btnHtml = isLocked
-                            ? `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold cursor-not-allowed border border-slate-200 dark:border-slate-700">
-                                <i class="fa-solid fa-lock mr-1.5"></i> Sudah Dikerjakan (${attemptsUsed}/${effectiveMax})
-                               </button>`
-                            : `<button type="button" onclick="startCBTExam('${m.id}')" class="w-full py-2.5 rounded-xl ${attemptsUsed > 0 ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'} text-xs font-bold transition-colors">
-                                <i class="fa-solid ${attemptsUsed > 0 ? 'fa-rotate-right' : 'fa-play'} mr-1.5"></i> ${attemptsUsed > 0 ? `Kerjakan Ulang (Ke-${attemptsUsed + 1})` : 'Mulai Kerjakan Ujian'}
-                               </button>`;
-
-                        return `
-                        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
-                            <div>
-                                <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                                    <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">${esc(m.subject || 'Umum')}</span>
-                                    ${limitBadge}
-                                </div>
-                                <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">${esc(m.title)}</h4>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.examType || 'Asesmen')} • ${esc(m.grade || '')} • ${m.questionCount || 0} Soal</p>
-                            </div>
-                            ${btnHtml}
-                        </div>`;
-                    }).join('');
-                }
-
-                // Riwayat
-                mySubs.sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
-                if (mySubs.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat ujian.</td></tr>`;
-                } else {
-                    tbody.innerHTML = mySubs.map(s => `
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                            <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">
-                                ${esc(s.quizTitle || s.quizId)}
-                                <span class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">Ke-${s.attemptNumber || 1}</span>
-                            </td>
-                            <td class="px-4 py-3 text-slate-500">${new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')}</td>
-                            <td class="px-4 py-3 text-center font-black text-base text-indigo-600 dark:text-indigo-400">${s.score ?? 0}</td>
-                            <td class="px-4 py-3">
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.kktpPassed ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'}">${esc(s.kktpLabel || '-')}</span>
-                                ${s.needsEssayGrading ? `<span class="ml-1.5 text-[10px] font-bold text-amber-600">(Menunggu Koreksi Esai)</span>` : ''}
-                            </td>
-                        </tr>`).join('');
-                }
-            } catch (err) {
-                grid.innerHTML = `<div class="col-span-full text-center py-6 text-red-500 text-xs">Gagal memuat ujian: ${esc(err.message)}</div>`;
-            }
-        }
-
-        async function startCBTExam(quizId) {
-            showToast('Memeriksa akses & memuat paket soal...');
-            try {
-                // Validasi batas pengerjaan (attempt limit) sebelum memulai ujian
-                let meta = null;
-                let prevAttempts = 0;
-                if (isDemoMode) {
-                    meta = DemoStore.quizzesMeta.find(q => q.id === quizId) || {};
-                    prevAttempts = DemoStore.submissions.filter(s => s.quizId === quizId && s.studentUid === currentUser.uid).length;
-                } else {
-                    const [mSnap, sSnap] = await Promise.all([
-                        db.collection('quizzes_meta').doc(quizId).get(),
-                        db.collection('submissions').where('studentUid', '==', currentUser.uid).where('quizId', '==', quizId).get()
-                    ]);
-                    meta = mSnap.exists ? mSnap.data() : {};
-                    prevAttempts = sSnap.size;
-                }
-
-                const baseMax = (meta.maxAttempts !== undefined && meta.maxAttempts !== null) ? Number(meta.maxAttempts) : 1;
-                const extra = (meta.extraAttempts && Number(meta.extraAttempts[currentUser.uid])) ? Number(meta.extraAttempts[currentUser.uid]) : 0;
-                const effectiveMax = baseMax === 0 ? 0 : (baseMax + extra);
-
-                if (effectiveMax > 0 && prevAttempts >= effectiveMax) {
-                    showToast(`Batas pengerjaan ujian ini sudah tercapai (${prevAttempts}/${effectiveMax}). Hubungi Guru untuk reset.`);
-                    loadStudentDashboard();
-                    return;
-                }
-
-                const quizObj = await loadQuizObjectById(quizId);
-                if (!quizObj || !Array.isArray(quizObj.questions) || quizObj.questions.length === 0) {
-                    showToast('Paket soal kosong atau tidak ditemukan.');
-                    return;
-                }
-                activeQuizId = quizId;
-                activeQuiz = quizObj;
-                activeAttemptNumber = prevAttempts + 1;
-                cbtAnswers = {};
-                cbtIndex = 0;
-
-                let qs = quizObj.questions.map((rawQ, origIdx) => {
-                    const q = JSON.parse(JSON.stringify(rawQ));
-                    q._normType = normalizeQType(q.type);
-                    q._origIndex = origIdx;
-                    q._text = q.questionText ?? q.question ?? '';
-                    if ((q._normType === 'pg' || q._normType === 'pg_kompleks') && Array.isArray(q.options)) {
-                        q._displayOptions = q.options.map((o, oi) => ({
-                            id: o.id || `opt_${origIdx}_${oi}`,
-                            text: typeof o === 'string' ? o : (o.text || ''),
-                            isCorrect: !!o.isCorrect,
-                            imageUrl: o.imageUrl || null,
-                            origOptIdx: oi
-                        }));
-                        if (quizObj.settings?.shuffleOptions !== false) {
-                            q._displayOptions = shuffleArr(q._displayOptions);
-                        }
-                    }
-                    if (q._normType === 'menjodohkan' && Array.isArray(q.pairs)) {
-                        q._rightChoices = shuffleArr(q.pairs.map(p => p.right));
-                    }
-                    if (q._normType === 'klasifikasi' && Array.isArray(q.items)) {
-                        q._shuffledItems = shuffleArr(q.items.map((it, ii) => ({ ...it, id: it.id || `it_${origIdx}_${ii}` })));
-                    }
-                    if (q._normType === 'dnd_urut' && Array.isArray(q.items)) {
-                        q.items = q.items.map((it, ii) => ({ ...it, id: it.id || `ur_${origIdx}_${ii}` }));
-                        q._shuffledItems = shuffleArr(q.items);
-                    }
-                    if (q._normType === 'dnd_rumpang') {
-                        q._blankKeys = [...q._text.matchAll(/\[(.*?)\]/g)].map(m => m[1].trim());
-                        const dists = Array.isArray(q.distractors) ? q.distractors : [];
-                        q._chips = shuffleArr([...q._blankKeys, ...dists].map((txt, ci) => ({ id: `ch_${origIdx}_${ci}`, text: txt })));
-                    }
-                    if (q._normType === 'dnd_jodoh' && Array.isArray(q.pairs)) {
-                        q.pairs = q.pairs.map((p, pi) => ({ ...p, id: p.id || `pr_${origIdx}_${pi}` }));
-                        q._rightCards = shuffleArr(q.pairs.map((p, pi) => ({ id: `rc_${origIdx}_${pi}`, text: p.right })));
-                    }
-                    return q;
-                });
-
-                if (quizObj.settings?.shuffleQuestions !== false) qs = shuffleArr(qs);
-                cbtQuestions = qs;
-
-                const id = quizObj.identity || {};
-                document.getElementById('cbt-kop-school').textContent = `${id.schoolName || currentSchool?.name || ''} ${id.academicYear ? '• TP ' + id.academicYear : ''}`;
-                document.getElementById('cbt-title').textContent = quizObj.quizTitle || 'Ujian CBT';
-                document.getElementById('cbt-meta-badges').innerHTML = [id.examType, id.subject, id.grade, id.semester ? 'Sem. ' + id.semester : ''].filter(Boolean)
-                    .map(b => `<span class="bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">${esc(b)}</span>`).join('');
-                document.getElementById('cbt-student-name').textContent = currentUser.name;
-                document.getElementById('cbt-student-class').textContent = currentUser.className || 'Umum';
-
-                showView('view-cbt');
-                startCBTTimer(id.duration || 60);
-                renderCBTQuestion(0);
-                startOdhengGuard();
-            } catch (err) {
-                showToast('Gagal memulai ujian: ' + err.message);
-            }
-        }
-
-        function startCBTTimer(minutes) {
-            clearInterval(cbtTimerId);
-            let secs = Math.max(60, (Number(minutes) || 60) * 60);
-            const el = document.getElementById('cbt-timer');
-            const tick = () => {
-                const m = Math.floor(secs / 60), s = secs % 60;
-                el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-                if (secs <= 0) {
-                    clearInterval(cbtTimerId);
-                    showToast('Waktu habis! Ujian dikumpulkan otomatis.');
-                    finalizeCBTExam();
-                }
-                secs--;
-            };
-            tick();
-            cbtTimerId = setInterval(tick, 1000);
-        }
-
-        function isQuestionAnswered(q) {
-            const a = cbtAnswers[q.id];
-            if (a === undefined || a === null) return false;
-            if (q._normType === 'pg') return a !== '';
-            if (q._normType === 'pg_kompleks') return Array.isArray(a) && a.length > 0;
-            if (q._normType === 'isian' || q._normType === 'uraian') return String(a).trim().length > 0;
-            if (q._normType === 'rumpang') return Array.isArray(a) && a.length > 0 && a.every(v => String(v || '').trim().length > 0);
-            if (q._normType === 'menjodohkan') return (q.pairs || []).length > 0 && (q.pairs || []).every(p => a[p.id] && a[p.id] !== '');
-            if (q._normType === 'pgk_kategori') return (q.statements || []).length > 0 && (q.statements || []).every(st => a[st.id] && a[st.id] !== '');
-            if (q._normType === 'klasifikasi') return (q._shuffledItems || []).length > 0 && (q._shuffledItems || []).every(it => a[it.id]);
-            if (q._normType === 'dnd_urut') return (q.items || []).length > 0 && (q.items || []).every((_, si) => a[si]);
-            if (q._normType === 'dnd_rumpang') return (q._blankKeys || []).length > 0 && (q._blankKeys || []).every((_, bi) => a[bi]);
-            if (q._normType === 'dnd_jodoh') return (q.pairs || []).length > 0 && (q.pairs || []).every(p => a[p.id]);
-            return false;
-        }
-
-        function renderCBTNav() {
-            let answeredCount = 0;
-            const grid = document.getElementById('cbt-nav-grid');
-            grid.innerHTML = cbtQuestions.map((q, idx) => {
-                const ans = isQuestionAnswered(q);
-                if (ans) answeredCount++;
-                let cls = 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800';
-                if (idx === cbtIndex) cls = 'bg-blue-600 text-white shadow-md scale-105';
-                else if (ans) cls = 'bg-emerald-500 text-white shadow-sm';
-                return `<button type="button" onclick="renderCBTQuestion(${idx})" class="h-10 rounded-xl font-extrabold text-xs flex items-center justify-center transition-all ${cls}">${idx + 1}</button>`;
-            }).join('');
-            document.getElementById('cbt-answered-count').textContent = `${answeredCount}/${cbtQuestions.length} Dijawab`;
-        }
-
-        function renderCBTQuestion(idx) {
-            cbtIndex = idx;
-            const q = cbtQuestions[idx];
-            const area = document.getElementById('cbt-question-area');
-            const saved = cbtAnswers[q.id];
-            let bodyHtml = '';
-
-            if (q._normType === 'pg') {
-                bodyHtml = `<div class="space-y-2.5">` + (q._displayOptions || []).map((o, oi) => {
-                    const checked = saved === o.id ? 'checked' : '';
-                    return `
-                    <label class="flex items-start gap-3 p-3.5 rounded-xl border ${checked ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'} cursor-pointer transition-all">
-                        <input type="radio" name="cbt_pg" value="${esc(o.id)}" ${checked} onchange="setCBTAnswer('${q.id}', '${esc(o.id)}')" class="mt-1 w-4 h-4 accent-blue-600">
-                        <span class="font-extrabold text-sm text-indigo-600 dark:text-indigo-400">${LETTERS[oi] || oi + 1}.</span>
-                        <div class="flex-1 text-sm leading-relaxed">${esc(o.text)}${o.imageUrl ? `<img src="${o.imageUrl}" class="mt-2 max-h-36 rounded-lg border">` : ''}</div>
-                    </label>`;
-                }).join('') + `</div>`;
-            } else if (q._normType === 'pg_kompleks') {
-                const arr = Array.isArray(saved) ? saved : [];
-                bodyHtml = `<p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-2.5"><i class="fa-solid fa-square-check mr-1"></i> Pilih lebih dari satu jawaban yang benar:</p><div class="space-y-2.5">` + (q._displayOptions || []).map((o, oi) => {
-                    const checked = arr.includes(o.id) ? 'checked' : '';
-                    return `
-                    <label class="flex items-start gap-3 p-3.5 rounded-xl border ${checked ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'} cursor-pointer transition-all">
-                        <input type="checkbox" value="${esc(o.id)}" ${checked} onchange="toggleCBTComplex('${q.id}', '${esc(o.id)}', this.checked)" class="mt-1 w-4 h-4 accent-emerald-600 rounded">
-                        <span class="font-extrabold text-sm text-emerald-600 dark:text-emerald-400">${LETTERS[oi] || oi + 1}.</span>
-                        <div class="flex-1 text-sm leading-relaxed">${esc(o.text)}${o.imageUrl ? `<img src="${o.imageUrl}" class="mt-2 max-h-36 rounded-lg border">` : ''}</div>
-                    </label>`;
-                }).join('') + `</div>`;
-            } else if (q._normType === 'isian') {
-                bodyHtml = `<input type="text" value="${esc(saved || '')}" oninput="setCBTAnswer('${q.id}', this.value)" class="w-full sm:w-3/4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm font-semibold outline-none focus:border-indigo-500" placeholder="Ketik jawaban singkat Anda di sini...">`;
-            } else if (q._normType === 'rumpang') {
-                const arr = Array.isArray(saved) ? saved : [];
-                let blankIdx = 0;
-                const html = esc(q._text).replace(/\[(.*?)\]/g, () => {
-                    const bi = blankIdx++;
-                    return `<input type="text" value="${esc(arr[bi] || '')}" oninput="setCBTCloze('${q.id}', ${bi}, this.value)" class="cloze-input mx-1 text-indigo-700 dark:text-indigo-300" autocomplete="off" placeholder="...">`;
-                });
-                bodyHtml = `<div class="text-base leading-loose p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">${html}</div>`;
-            } else if (q._normType === 'menjodohkan') {
-                const map = (saved && typeof saved === 'object') ? saved : {};
-                bodyHtml = `<div class="space-y-3">` + (q.pairs || []).map(p => `
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                        <div class="flex-1 text-sm font-semibold flex items-center gap-2">
-                            ${p.leftImageUrl ? `<img src="${p.leftImageUrl}" class="h-12 rounded border bg-white">` : ''}
-                            <span>${esc(p.left)}</span>
-                        </div>
-                        <i class="fa-solid fa-arrow-right text-slate-400 hidden sm:inline"></i>
-                        <select onchange="setCBTMap('${q.id}', '${esc(p.id)}', this.value)" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                            <option value="">-- Pilih Pasangan --</option>
-                            ${(q._rightChoices || []).map(r => `<option value="${esc(r)}" ${map[p.id] === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
-                        </select>
-                    </div>`).join('') + `</div>`;
-            } else if (q._normType === 'pgk_kategori') {
-                const map = (saved && typeof saved === 'object') ? saved : {};
-                const lbs = (Array.isArray(q.labels) && q.labels.length >= 2) ? q.labels : ['Benar', 'Salah'];
-                bodyHtml = `
-                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700">
-                                <tr>
-                                    <th class="px-4 py-3">Pernyataan</th>
-                                    ${lbs.map(lb => `<th class="px-3 py-3 text-center w-28">${esc(lb)}</th>`).join('')}
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
-                                ${(q.statements || []).map((st, si) => `
-                                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                                        <td class="px-4 py-3 text-sm font-medium leading-relaxed"><span class="font-bold text-slate-400 mr-1.5">${si + 1}.</span>${esc(st.text)}</td>
-                                        ${lbs.map(lb => `
-                                            <td class="px-3 py-3 text-center">
-                                                <input type="radio" name="pgk_${esc(q.id)}_${esc(st.id)}" value="${esc(lb)}" ${map[st.id] === lb ? 'checked' : ''} onchange="setCBTMap('${q.id}', '${esc(st.id)}', '${esc(lb)}')" class="w-4 h-4 accent-cyan-600 cursor-pointer">
-                                            </td>`).join('')}
-                                    </tr>`).join('')}
-                            </tbody>
-                        </table>
-                    </div>`;
-            } else if (q._normType === 'klasifikasi') {
-                const map = (saved && typeof saved === 'object') ? saved : {};
-                const cats = q.categories || [];
-                const items = q._shuffledItems || [];
-                const unassigned = items.filter(it => !map[it.id]);
-                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
-                bodyHtml = `
-                    <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik (Drag &amp; Drop) atau <b>ketuk item lalu ketuk kotak kategori</b>:</p>
-                        <div class="flex flex-wrap gap-2 drop-zone bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700" ondragover="cbtAllowDrop(event)" ondrop="cbtDropItem(event, '${q.id}', '')">
-                            ${unassigned.length ? unassigned.map(it => `
-                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" onclick="cbtTapChip('${q.id}', '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg ${selVal === it.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-indigo-600'} text-white text-xs font-bold flex items-center gap-2 shadow-sm cursor-pointer transition-all">
-                                    <span>${esc(it.text)}</span>
-                                </div>`).join('') : '<span class="text-xs text-emerald-600 font-semibold italic">Semua item sudah dikelompokkan.</span>'}
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        ${cats.map(c => {
-                            const inCat = items.filter(it => map[it.id] === c);
-                            return `
-                            <div onclick="cbtTapTargetCat('${q.id}', '${esc(c)}')" class="drop-zone p-3.5 rounded-xl border-2 border-dashed ${selVal ? 'border-amber-400 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'}" ondragover="cbtAllowDrop(event)" ondrop="cbtDropItem(event, '${q.id}', '${esc(c)}')">
-                                <h4 class="text-xs font-extrabold uppercase text-center text-indigo-600 dark:text-indigo-400 pb-2 mb-2 border-b border-slate-200 dark:border-slate-700">${esc(c)}</h4>
-                                <div class="flex flex-wrap gap-2 min-h-[40px]">
-                                    ${inCat.map(it => `
-                                        <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" onclick="event.stopPropagation(); cbtTapChip('${q.id}', '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
-                                            <span>${esc(it.text)}</span>
-                                            <button type="button" onclick="event.stopPropagation(); setCBTMap('${q.id}', '${esc(it.id)}', ''); renderCBTQuestion(${idx});" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-                                        </div>`).join('')}
-                                </div>
-                            </div>`;
-                        }).join('')}
-                    </div>`;
-            } else if (q._normType === 'dnd_urut') {
-                const map = (saved && typeof saved === 'object') ? saved : {};
-                const items = q._shuffledItems || [];
-                const usedIds = Object.values(map);
-                const unassigned = items.filter(it => !usedIds.includes(it.id));
-                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
-                bodyHtml = `
-                    <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik kartu ke kotak nomor urut, atau <b>ketuk kartu lalu ketuk kotak urutan</b>:</p>
-                        <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 min-h-[48px]">
-                            ${unassigned.length ? unassigned.map(it => `
-                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(it.id)}')" onclick="cbtTapChip('${q.id}', '${esc(it.id)}')" class="drag-item px-3 py-1.5 rounded-lg ${selVal === it.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-indigo-600'} text-white text-xs font-bold cursor-pointer shadow-sm transition-all">
-                                    ${esc(it.text)}
-                                </div>`).join('') : '<span class="text-xs text-emerald-600 font-semibold italic">Semua kartu sudah ditempatkan.</span>'}
-                        </div>
-                    </div>
-                    <div class="space-y-2">
-                        ${(q.items || []).map((_, si) => {
-                            const placedId = map[si];
-                            const placedObj = items.find(x => x.id === placedId);
-                            return `
-                            <div onclick="cbtTapSlot('${q.id}', '${si}')" ondragover="cbtAllowDrop(event)" ondrop="cbtDropSlot(event, '${q.id}', '${si}')" class="drop-zone flex items-center gap-3 p-2.5 rounded-xl border-2 border-dashed ${selVal ? 'border-amber-400 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'}">
-                                <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${si + 1}</span>
-                                <div class="flex-1 min-h-[30px] flex items-center">
-                                    ${placedObj ? `<div class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-2"><span>${esc(placedObj.text)}</span><button type="button" onclick="event.stopPropagation(); cbtClearSlot('${q.id}', '${si}')" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>` : '<span class="text-xs text-slate-400 italic">Letakkan urutan ke-' + (si + 1) + ' di sini...</span>'}
-                                </div>
-                            </div>`;
-                        }).join('')}
-                    </div>`;
-            } else if (q._normType === 'dnd_rumpang') {
-                const map = (saved && typeof saved === 'object') ? saved : {};
-                const chips = q._chips || [];
-                const usedChipIds = Object.values(map);
-                const unassigned = chips.filter(ch => !usedChipIds.includes(ch.id));
-                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
-                let bi = 0;
-                const sentenceHtml = esc(q._text).replace(/\[(.*?)\]/g, () => {
-                    const slotIdx = String(bi++);
-                    const placedId = map[slotIdx];
-                    const placedObj = chips.find(x => x.id === placedId);
-                    if (placedObj) {
-                        return `<span onclick="cbtClearSlot('${q.id}', '${slotIdx}')" class="inline-flex items-center gap-1.5 align-middle mx-1 px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer" title="Klik untuk melepas">${esc(placedObj.text)} <i class="fa-solid fa-xmark text-[10px]"></i></span>`;
-                    }
-                    return `<span onclick="cbtTapSlot('${q.id}', '${slotIdx}')" ondragover="cbtAllowDrop(event)" ondrop="cbtDropSlot(event, '${q.id}', '${slotIdx}')" class="inline-flex items-center justify-center align-middle min-w-[92px] min-h-[28px] mx-1 px-2 py-0.5 rounded-lg border-2 border-dashed ${selVal ? 'border-amber-500 bg-amber-100/70 dark:bg-amber-950/50 cursor-pointer' : 'border-purple-400 bg-purple-50/70 dark:bg-purple-950/30'} text-[11px] font-bold text-purple-600 dark:text-purple-300">...</span>`;
-                });
-                bodyHtml = `
-                    <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik kata ke bagian kosong, atau <b>ketuk kata lalu ketuk bagian kosong</b>:</p>
-                        <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 min-h-[44px]">
-                            ${unassigned.length ? unassigned.map(ch => `
-                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(ch.id)}')" onclick="cbtTapChip('${q.id}', '${esc(ch.id)}')" class="drag-item px-3 py-1 rounded-lg ${selVal === ch.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-purple-600'} text-white text-xs font-bold cursor-pointer shadow-sm transition-all">
-                                    ${esc(ch.text)}
-                                </div>`).join('') : '<span class="text-xs text-slate-400 italic">Semua pilihan kata terpakai.</span>'}
-                        </div>
-                    </div>
-                    <div class="text-base leading-loose p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">${sentenceHtml}</div>`;
-            } else if (q._normType === 'dnd_jodoh') {
-                const map = (saved && typeof saved === 'object') ? saved : {};
-                const rCards = q._rightCards || [];
-                const usedCardIds = Object.values(map);
-                const unassigned = rCards.filter(rc => !usedCardIds.includes(rc.id));
-                const selVal = (cbtSelectedTap && cbtSelectedTap.qId === q.id) ? cbtSelectedTap.val : null;
-                bodyHtml = `
-                    <div class="mb-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <p class="text-xs font-bold text-slate-500 mb-2">Tarik kartu jawaban ke pasangannya, atau <b>ketuk kartu lalu ketuk kotak pasangan</b>:</p>
-                        <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 min-h-[44px]">
-                            ${unassigned.length ? unassigned.map(rc => `
-                                <div draggable="true" ondragstart="cbtDragStart(event, '${esc(rc.id)}')" onclick="cbtTapChip('${q.id}', '${esc(rc.id)}')" class="drag-item px-3 py-1.5 rounded-lg ${selVal === rc.id ? 'bg-amber-500 ring-2 ring-amber-300 scale-105' : 'bg-pink-600'} text-white text-xs font-bold cursor-pointer shadow-sm transition-all">
-                                    ${esc(rc.text)}
-                                </div>`).join('') : '<span class="text-xs text-emerald-600 font-semibold italic">Semua kartu pasangan sudah ditempatkan.</span>'}
-                        </div>
-                    </div>
-                    <div class="space-y-2.5">
-                        ${(q.pairs || []).map(p => {
-                            const placedId = map[p.id];
-                            const placedObj = rCards.find(x => x.id === placedId);
-                            return `
-                            <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                                <div class="flex-1 text-sm font-semibold flex items-center gap-2">
-                                    ${p.leftImageUrl ? `<img src="${p.leftImageUrl}" class="h-12 rounded border bg-white">` : ''}
-                                    <span>${esc(p.left)}</span>
-                                </div>
-                                <i class="fa-solid fa-arrow-right text-slate-400 hidden sm:inline"></i>
-                                <div onclick="cbtTapSlot('${q.id}', '${esc(p.id)}')" ondragover="cbtAllowDrop(event)" ondrop="cbtDropSlot(event, '${q.id}', '${esc(p.id)}')" class="drop-zone flex-1 min-h-[44px] p-2 rounded-xl border-2 border-dashed ${selVal ? 'border-amber-400 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer' : 'border-pink-300 dark:border-pink-800 bg-white dark:bg-slate-900'} flex items-center">
-                                    ${placedObj ? `<div class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-2"><span>${esc(placedObj.text)}</span><button type="button" onclick="event.stopPropagation(); cbtClearSlot('${q.id}', '${esc(p.id)}')" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>` : '<span class="text-xs text-slate-400 italic">Letakkan pasangan di sini...</span>'}
-                                </div>
-                            </div>`;
-                        }).join('')}
-                    </div>`;
-            } else if (q._normType === 'uraian') {
-                bodyHtml = `<textarea rows="6" oninput="setCBTAnswer('${q.id}', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 text-sm outline-none focus:border-indigo-500 resize-y" placeholder="Tuliskan jawaban uraian Anda secara lengkap dan jelas...">${esc(saved || '')}</textarea>`;
-            }
-
-            area.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div class="flex items-center gap-2">
-                        <span class="px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold">Soal ${idx + 1}</span>
-                        <span class="text-xs font-bold text-slate-400">${getTypeLabel(q._normType)}</span>
-                    </div>
-                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">Bobot: ${q.weight || 10} Poin</span>
-                </div>
-                ${(q._normType !== 'rumpang' && q._normType !== 'dnd_rumpang') ? `<div class="text-base font-semibold text-slate-800 dark:text-slate-100 leading-relaxed mb-5 whitespace-pre-line">${esc(q._text)}</div>` : ''}
-                ${q.imageUrl ? `<img src="${q.imageUrl}" class="max-h-64 rounded-xl border border-slate-200 dark:border-slate-700 mb-5">` : ''}
-                ${bodyHtml}`;
-
-            document.getElementById('cbt-progress-label').textContent = `${idx + 1} / ${cbtQuestions.length}`;
-            document.getElementById('cbt-btn-prev').classList.toggle('invisible', idx === 0);
-            const isLast = idx === cbtQuestions.length - 1;
-            document.getElementById('cbt-btn-next').classList.toggle('hidden', isLast);
-            document.getElementById('cbt-btn-finish').classList.toggle('hidden', !isLast);
-
-            renderCBTNav();
-            renderMath(area);
-        }
-
-        function cbtStep(delta) {
-            const next = cbtIndex + delta;
-            if (next >= 0 && next < cbtQuestions.length) renderCBTQuestion(next);
-        }
-
-        function setCBTAnswer(qId, val) { cbtAnswers[qId] = val; renderCBTNav(); }
-        function toggleCBTComplex(qId, optId, checked) {
-            let arr = Array.isArray(cbtAnswers[qId]) ? [...cbtAnswers[qId]] : [];
-            if (checked && !arr.includes(optId)) arr.push(optId);
-            else if (!checked) arr = arr.filter(x => x !== optId);
-            cbtAnswers[qId] = arr;
-            renderCBTNav();
-        }
-        function setCBTCloze(qId, idx, val) {
-            let arr = Array.isArray(cbtAnswers[qId]) ? [...cbtAnswers[qId]] : [];
-            arr[idx] = val;
-            cbtAnswers[qId] = arr;
-            renderCBTNav();
-        }
-        function setCBTMap(qId, key, val) {
-            const obj = (cbtAnswers[qId] && typeof cbtAnswers[qId] === 'object') ? { ...cbtAnswers[qId] } : {};
-            if (val === '') delete obj[key]; else obj[key] = val;
-            cbtAnswers[qId] = obj;
-            renderCBTNav();
-        }
-        function cbtDragStart(ev, itemId) { ev.dataTransfer.setData('text/plain', itemId); }
-        function cbtAllowDrop(ev) { ev.preventDefault(); ev.currentTarget.classList.add('dragover'); }
-        function cbtDropItem(ev, qId, cat) {
-            ev.preventDefault();
-            ev.currentTarget.classList.remove('dragover');
-            const itemId = ev.dataTransfer.getData('text/plain');
-            if (itemId) { cbtSelectedTap = null; setCBTMap(qId, itemId, cat); renderCBTQuestion(cbtIndex); }
-        }
-        function cbtTapChip(qId, val) {
-            if (cbtSelectedTap && cbtSelectedTap.qId === qId && cbtSelectedTap.val === val) cbtSelectedTap = null;
-            else cbtSelectedTap = { qId, val };
-            renderCBTQuestion(cbtIndex);
-        }
-        function cbtTapTargetCat(qId, cat) {
-            if (!cbtSelectedTap || cbtSelectedTap.qId !== qId) return;
-            const val = cbtSelectedTap.val;
-            cbtSelectedTap = null;
-            setCBTMap(qId, val, cat);
-            renderCBTQuestion(cbtIndex);
-        }
-        function cbtAssignSlot(qId, slotKey, val) {
-            const obj = (cbtAnswers[qId] && typeof cbtAnswers[qId] === 'object') ? { ...cbtAnswers[qId] } : {};
-            Object.keys(obj).forEach(k => { if (obj[k] === val) delete obj[k]; });
-            obj[slotKey] = val;
-            cbtAnswers[qId] = obj;
-            cbtSelectedTap = null;
-            renderCBTQuestion(cbtIndex);
-        }
-        function cbtTapSlot(qId, slotKey) {
-            if (!cbtSelectedTap || cbtSelectedTap.qId !== qId) return;
-            cbtAssignSlot(qId, slotKey, cbtSelectedTap.val);
-        }
-        function cbtDropSlot(ev, qId, slotKey) {
-            ev.preventDefault();
-            ev.currentTarget.classList.remove('dragover');
-            const val = ev.dataTransfer.getData('text/plain');
-            if (val) cbtAssignSlot(qId, slotKey, val);
-        }
-        function cbtClearSlot(qId, slotKey) {
-            setCBTMap(qId, slotKey, '');
-            cbtSelectedTap = null;
-            renderCBTQuestion(cbtIndex);
-        }
-
-        function confirmSubmitExam() {
-            const unanswered = cbtQuestions.filter(q => !isQuestionAnswered(q)).length;
-            const msg = unanswered > 0
-                ? `Masih ada ${unanswered} soal yang belum dijawab. Apakah Anda yakin ingin mengumpulkan ujian sekarang?`
-                : 'Semua soal sudah dijawab. Apakah Anda yakin ingin mengumpulkan ujian sekarang?';
-            openConfirmModal('Kumpulkan Ujian?', msg, finalizeCBTExam);
-        }
-
-        async function finalizeCBTExam() {
-            clearInterval(cbtTimerId);
-            const finalViolationCount = GuardState.violationCount;
-            const finalViolationLogs = [...GuardState.logs];
-            const finalAwaySeconds = GuardState.totalAwaySeconds;
-            stopOdhengGuard();
-
-            let totalEarned = 0, totalMax = 0, needsEssayGrading = false;
-            const details = [];
-
-            const ordered = [...cbtQuestions].sort((a, b) => a._origIndex - b._origIndex);
-            ordered.forEach(q => {
-                const w = Number(q.weight) || 10;
-                totalMax += w;
-                const ans = cbtAnswers[q.id];
-                let earned = 0;
-                let selectedOrigOptIdx = null;
-                let answerText = '';
-
-                if (q._normType === 'pg') {
-                    const chosen = (q._displayOptions || []).find(o => o.id === ans);
-                    if (chosen) {
-                        selectedOrigOptIdx = chosen.origOptIdx;
-                        answerText = chosen.text;
-                        if (chosen.isCorrect) earned = w;
-                    }
-                } else if (q._normType === 'pg_kompleks') {
-                    const chosenIds = Array.isArray(ans) ? ans : [];
-                    const correctIds = (q._displayOptions || []).filter(o => o.isCorrect).map(o => o.id);
-                    answerText = (q._displayOptions || []).filter(o => chosenIds.includes(o.id)).map(o => o.text).join('; ');
-                    if (correctIds.length && chosenIds.length === correctIds.length && chosenIds.every(id => correctIds.includes(id))) {
-                        earned = w;
-                    }
-                } else if (q._normType === 'isian') {
-                    answerText = String(ans || '').trim();
-                    const keys = String(q.correctAnswer || q.answer || '').split(',').map(k => k.trim().toLowerCase()).filter(Boolean);
-                    if (answerText && keys.includes(answerText.toLowerCase())) earned = w;
-                } else if (q._normType === 'rumpang') {
-                    const arr = Array.isArray(ans) ? ans : [];
-                    const keys = [...q._text.matchAll(/\[(.*?)\]/g)].map(m => m[1].trim().toLowerCase());
-                    answerText = arr.join(' | ');
-                    let ok = 0;
-                    keys.forEach((k, i) => { if (String(arr[i] || '').trim().toLowerCase() === k) ok++; });
-                    if (keys.length) earned = Number(((ok / keys.length) * w).toFixed(2));
-                } else if (q._normType === 'menjodohkan') {
-                    const map = (ans && typeof ans === 'object') ? ans : {};
-                    const pairs = q.pairs || [];
-                    let ok = 0;
-                    pairs.forEach(p => { if (map[p.id] === p.right) ok++; });
-                    answerText = pairs.map(p => `${p.left}→${map[p.id] || '-'}`).join('; ');
-                    if (pairs.length) earned = Number(((ok / pairs.length) * w).toFixed(2));
-                } else if (q._normType === 'pgk_kategori') {
-                    const map = (ans && typeof ans === 'object') ? ans : {};
-                    const stmts = q.statements || [];
-                    let ok = 0;
-                    stmts.forEach(st => { if (map[st.id] === st.correctLabel) ok++; });
-                    answerText = stmts.map((st, si) => `${si + 1}:${map[st.id] || '-'}`).join('; ');
-                    if (stmts.length) earned = Number(((ok / stmts.length) * w).toFixed(2));
-                } else if (q._normType === 'klasifikasi') {
-                    const map = (ans && typeof ans === 'object') ? ans : {};
-                    const items = q._shuffledItems || [];
-                    let ok = 0;
-                    items.forEach(it => { if (map[it.id] === it.category) ok++; });
-                    answerText = items.map(it => `${it.text}→${map[it.id] || '-'}`).join('; ');
-                    if (items.length) earned = Number(((ok / items.length) * w).toFixed(2));
-                } else if (q._normType === 'dnd_urut') {
-                    const map = (ans && typeof ans === 'object') ? ans : {};
-                    const items = q.items || [];
-                    let ok = 0;
-                    items.forEach((it, si) => { if (map[si] === it.id) ok++; });
-                    answerText = items.map((_, si) => {
-                        const obj = items.find(x => x.id === map[si]);
-                        return `${si + 1}.${obj ? obj.text : '-'}`;
-                    }).join(' | ');
-                    if (items.length) earned = Number(((ok / items.length) * w).toFixed(2));
-                } else if (q._normType === 'dnd_rumpang') {
-                    const map = (ans && typeof ans === 'object') ? ans : {};
-                    const keys = q._blankKeys || [];
-                    const chips = q._chips || [];
-                    let ok = 0;
-                    const chosenTexts = keys.map((k, bi) => {
-                        const ch = chips.find(x => x.id === map[bi]);
-                        const txt = ch ? ch.text : '';
-                        if (txt && txt.toLowerCase().trim() === k.toLowerCase().trim()) ok++;
-                        return txt || '-';
-                    });
-                    answerText = chosenTexts.join(' | ');
-                    if (keys.length) earned = Number(((ok / keys.length) * w).toFixed(2));
-                } else if (q._normType === 'dnd_jodoh') {
-                    const map = (ans && typeof ans === 'object') ? ans : {};
-                    const pairs = q.pairs || [];
-                    const rCards = q._rightCards || [];
-                    let ok = 0;
-                    answerText = pairs.map(p => {
-                        const rc = rCards.find(x => x.id === map[p.id]);
-                        const txt = rc ? rc.text : '';
-                        if (txt === p.right) ok++;
-                        return `${p.left}→${txt || '-'}`;
-                    }).join('; ');
-                    if (pairs.length) earned = Number(((ok / pairs.length) * w).toFixed(2));
-                } else if (q._normType === 'uraian') {
-                    needsEssayGrading = true;
-                    answerText = String(ans || '').trim();
-                    earned = 0;
-                }
-
-                totalEarned += earned;
-                details.push({
-                    qId: q.id, origIndex: q._origIndex, type: q._normType,
-                    maxScore: w, score: earned, selectedOrigOptIdx, answerText,
-                    bloom: q.bloom || '', solo: q.solo || ''
-                });
-            });
-
-            const finalScore = totalMax > 0 ? Math.round((totalEarned / totalMax) * 100) : 0;
-            const kktpEval = evaluateKKTP(finalScore, activeQuiz.identity);
-
-            const subPayload = {
-                quizId: activeQuizId,
-                quizTitle: activeQuiz.quizTitle || 'Ujian',
-                schoolId: currentUser.schoolId,
-                studentUid: currentUser.uid,
-                studentName: currentUser.name,
-                studentClass: currentUser.className || 'Umum',
-                attemptNumber: activeAttemptNumber || 1,
-                score: finalScore,
-                earnedPoints: Number(totalEarned.toFixed(2)),
-                maxPoints: totalMax,
-                kktpPassed: kktpEval.passed,
-                kktpStatus: kktpEval.status,
-                kktpLabel: kktpEval.label,
-                needsEssayGrading,
-                violationCount: finalViolationCount,
-                violationLogs: finalViolationLogs,
-                totalAwaySeconds: finalAwaySeconds,
-                details,
-                submittedAt: Date.now()
-            };
-
-            try {
-                // Gunakan ID dokumen unik per percobaan agar riwayat ujian sebelumnya TIDAK tertimpa
-                const uniqueDocId = `${activeQuizId}_${currentUser.uid}_${Date.now()}`;
-                if (isDemoMode) {
-                    DemoStore.submissions.push({ id: uniqueDocId, ...subPayload });
-                } else {
-                    await db.collection('submissions').doc(uniqueDocId).set(subPayload);
-                }
-            } catch (err) {
-                showToast('Peringatan simpan nilai: ' + err.message);
-            }
-
-            document.getElementById('res-quiz-title').textContent = activeQuiz.quizTitle || '';
-            document.getElementById('res-final-score').textContent = finalScore;
-            document.getElementById('res-kktp-box').innerHTML = `
-                <div class="p-4 rounded-xl border ${kktpEval.passed ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800'}">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="font-extrabold text-xs">${esc(kktpEval.label)}</span>
-                        <span class="text-[11px] font-bold opacity-80">Rentang: ${esc(kktpEval.range)}</span>
-                    </div>
-                    <p class="text-xs leading-relaxed opacity-90">${esc(kktpEval.desc)}</p>
-                </div>`;
-            document.getElementById('res-essay-notice').classList.toggle('hidden', !needsEssayGrading);
-            showView('view-cbt-result');
+        function formatScheduleShort(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return isoStr;
+            return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         }
 
         // =========================================================================
@@ -2861,6 +1636,10 @@
                     const isActive = (m.status || 'aktif') === 'aktif';
                     const tcLabel = Array.isArray(m.targetClasses) && m.targetClasses.length ? m.targetClasses.join(', ') : 'Semua Kelas';
                     const curMax = (m.maxAttempts !== undefined && m.maxAttempts !== null) ? Number(m.maxAttempts) : 1;
+                    const showScore = m.showScore !== false;
+                    const schedTxt = (m.startTime || m.endTime)
+                        ? `<p class="text-[10px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${m.startTime ? 'Buka: ' + formatScheduleShort(m.startTime) : ''}${m.startTime && m.endTime ? ' • ' : ''}${m.endTime ? 'Tutup: ' + formatScheduleShort(m.endTime) : ''}</p>`
+                        : '';
                     return `
                     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
                         <div>
@@ -2873,15 +1652,24 @@
                             <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">${esc(m.title)}</h4>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.subject || '-')} • ${m.questionCount || 0} Soal</p>
                             <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-solid fa-users mr-1"></i> Target: ${esc(tcLabel)}</p>
-                            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
-                                <span class="font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-repeat mr-1 text-indigo-500"></i>Batas Pengerjaan:</span>
-                                <select onchange="updateQuizMaxAttempts('${m.id}', this.value)" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-500">
-                                    <option value="1" ${curMax === 1 ? 'selected' : ''}>1x (Sekali)</option>
-                                    <option value="2" ${curMax === 2 ? 'selected' : ''}>2x Percobaan</option>
-                                    <option value="3" ${curMax === 3 ? 'selected' : ''}>3x Percobaan</option>
-                                    <option value="5" ${curMax === 5 ? 'selected' : ''}>5x Percobaan</option>
-                                    <option value="0" ${curMax === 0 ? 'selected' : ''}>Tanpa Batas</option>
-                                </select>
+                            ${schedTxt}
+                            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2 text-[11px]">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-repeat mr-1 text-indigo-500"></i>Batas Pengerjaan:</span>
+                                    <select onchange="updateQuizMaxAttempts('${m.id}', this.value)" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-500">
+                                        <option value="1" ${curMax === 1 ? 'selected' : ''}>1x (Sekali)</option>
+                                        <option value="2" ${curMax === 2 ? 'selected' : ''}>2x Percobaan</option>
+                                        <option value="3" ${curMax === 3 ? 'selected' : ''}>3x Percobaan</option>
+                                        <option value="5" ${curMax === 5 ? 'selected' : ''}>5x Percobaan</option>
+                                        <option value="0" ${curMax === 0 ? 'selected' : ''}>Tanpa Batas</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid ${showScore ? 'fa-eye text-emerald-500' : 'fa-eye-slash text-slate-400'} mr-1"></i>Nilai ke Siswa:</span>
+                                    <button type="button" onclick="toggleQuizShowScore('${m.id}', ${!showScore})" class="px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors ${showScore ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-200 hover:bg-slate-300 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}">
+                                        ${showScore ? 'Tampil' : 'Disembunyikan'}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <button type="button" onclick="openAnalysisView('${m.id}')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">
@@ -2891,6 +1679,22 @@
                 }).join('');
             } catch (err) {
                 grid.innerHTML = `<div class="col-span-full text-center py-6 text-red-500 text-xs">Gagal memuat: ${esc(err.message)}</div>`;
+            }
+        }
+
+        async function toggleQuizShowScore(quizId, nextShow) {
+            const val = !!nextShow;
+            try {
+                if (isDemoMode) {
+                    const m = DemoStore.quizzesMeta.find(x => x.id === quizId);
+                    if (m) m.showScore = val;
+                } else {
+                    await db.collection('quizzes_meta').doc(quizId).update({ showScore: val });
+                }
+                showToast(val ? 'Nilai ujian kini DITAMPILKAN ke siswa.' : 'Nilai ujian kini DISEMBUNYIKAN dari tampilan siswa.');
+                loadTeacherDashboard();
+            } catch (err) {
+                showToast('Gagal mengubah visibilitas nilai: ' + err.message);
             }
         }
 
