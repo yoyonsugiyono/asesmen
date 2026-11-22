@@ -469,6 +469,11 @@
         </div>
     </main>
 
+    <!-- ==================== FOOTER PENGEMBANG ==================== -->
+    <footer class="py-3.5 px-4 text-center text-[11px] text-slate-400 dark:text-slate-500 border-t border-slate-200/70 dark:border-slate-800/70 bg-white/60 dark:bg-slate-900/40">
+        <span class="font-semibold text-slate-500 dark:text-slate-400">Pengembang Aplikasi :</span> Yoyon Sugiyono, S.Pd., M.Pd., Gr. (Kepala UPTD SDN Margantoko 2)
+    </footer>
+
     <!-- ==================== MODAL: TAMBAH MAPEL MANUAL (MUATAN LOKAL) ==================== -->
     <div id="modal-custom-subject" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
@@ -766,7 +771,7 @@
         }
 
         // Ganti URL di bawah ini dengan URL Cloudflare Worker milik sekolah/kabupaten Anda:
-        const DEFAULT_AI_PROXY_URL = "https://odheng-ai-proxy.yoyonsugiyono.workers.dev";
+        const DEFAULT_AI_PROXY_URL = "https://odheng-ai-proxy.GANTI-SUBDOMAIN-ANDA.workers.dev";
 
         function getActiveProxyUrl() {
             const saved = (localStorage.getItem('quizgen_ai_proxy_url') || '').trim();
