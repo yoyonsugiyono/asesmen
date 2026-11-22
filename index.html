@@ -426,9 +426,14 @@
                     <h2 class="text-2xl font-extrabold text-slate-800 dark:text-white">Ujian Berhasil Dikumpulkan!</h2>
                     <p id="res-quiz-title" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
                 </div>
-                <div class="py-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <div id="res-score-card" class="py-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
                     <div class="text-xs font-bold uppercase text-slate-400">Nilai Akhir Berbobot</div>
                     <div id="res-final-score" class="text-6xl font-black text-indigo-600 dark:text-indigo-400 mt-1">0</div>
+                </div>
+                <div id="res-hidden-score-box" class="hidden p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                    <div class="text-indigo-600 dark:text-indigo-400 text-2xl"><i class="fa-solid fa-eye-slash"></i></div>
+                    <div class="font-extrabold text-sm text-slate-800 dark:text-white">Nilai Disembunyikan oleh Guru</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Jawaban Anda sudah tersimpan dengan aman di server. Nilai akan diumumkan atau ditampilkan oleh Guru sesuai kebijakan ujian.</p>
                 </div>
                 <div id="res-kktp-box" class="text-left"></div>
                 <div id="res-essay-notice" class="hidden p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 font-semibold">
@@ -561,6 +566,7 @@
         // CBT Runtime State
         let activeQuiz = null;
         let activeQuizId = null;
+        let activeQuizMeta = null;
         let activeAttemptNumber = 1;
         let cbtQuestions = [];
         let cbtIndex = 0;
@@ -1375,6 +1381,26 @@
         // =========================================================================
         // 7. DASHBOARD SISWA & CBT 2 KOLOM
         // =========================================================================
+        function formatScheduleShort(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return isoStr;
+            return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getQuizScheduleState(meta) {
+            const now = Date.now();
+            const startMs = meta && meta.startTime ? new Date(meta.startTime).getTime() : NaN;
+            const endMs = meta && meta.endTime ? new Date(meta.endTime).getTime() : NaN;
+            if (!isNaN(startMs) && now < startMs) {
+                return { status: 'before', label: `Mulai ${formatScheduleShort(meta.startTime)}` };
+            }
+            if (!isNaN(endMs) && now > endMs) {
+                return { status: 'after', label: `Tutup ${formatScheduleShort(meta.endTime)}` };
+            }
+            return { status: 'open', label: '' };
+        }
+
         async function loadStudentDashboard() {
             document.getElementById('stu-banner-school').textContent = currentSchool?.name || '';
             document.getElementById('stu-banner-greeting').textContent = `Halo, ${currentUser.name}!`;
@@ -1421,18 +1447,34 @@
                             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Tanpa Batas${attemptsUsed ? ` (${attemptsUsed}x)` : ''}</span>`
                             : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isLocked ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300' : 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300'}">Percobaan: ${attemptsUsed}/${effectiveMax}${extra > 0 ? ` (+${extra} Reset)` : ''}</span>`;
 
+                        const sched = getQuizScheduleState(m);
+                        const schedInfo = (m.startTime || m.endTime)
+                            ? `<p class="text-[10px] text-slate-400 mt-1"><i class="fa-regular fa-clock mr-1"></i>${m.startTime ? 'Buka: ' + formatScheduleShort(m.startTime) : ''}${m.startTime && m.endTime ? ' • ' : ''}${m.endTime ? 'Tutup: ' + formatScheduleShort(m.endTime) : ''}</p>`
+                            : '';
+
                         const mustUseExamBro = !!(currentSchool && currentSchool.requireExamBro === true && !IS_EXAMBRO && !isDemoMode);
-                        const btnHtml = isLocked
-                            ? `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold cursor-not-allowed border border-slate-200 dark:border-slate-700">
+                        let btnHtml = '';
+                        if (isLocked) {
+                            btnHtml = `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold cursor-not-allowed border border-slate-200 dark:border-slate-700">
                                 <i class="fa-solid fa-lock mr-1.5"></i> Sudah Dikerjakan (${attemptsUsed}/${effectiveMax})
-                               </button>`
-                            : (mustUseExamBro
-                                ? `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-not-allowed border border-amber-300 dark:border-amber-800">
-                                    <i class="fa-solid fa-shield-halved mr-1.5"></i> Wajib Buka via ODHÈNG ExamBro
-                                   </button>`
-                                : `<button type="button" onclick="startCBTExam('${m.id}')" class="w-full py-2.5 rounded-xl ${attemptsUsed > 0 ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'} text-xs font-bold transition-colors">
-                                    <i class="fa-solid ${attemptsUsed > 0 ? 'fa-rotate-right' : 'fa-play'} mr-1.5"></i> ${attemptsUsed > 0 ? `Kerjakan Ulang (Ke-${attemptsUsed + 1})` : 'Mulai Kerjakan Ujian'}
-                                   </button>`);
+                               </button>`;
+                        } else if (sched.status === 'before') {
+                            btnHtml = `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-not-allowed border border-amber-200 dark:border-amber-800">
+                                <i class="fa-regular fa-clock mr-1.5"></i> Belum Dibuka (${esc(sched.label)})
+                               </button>`;
+                        } else if (sched.status === 'after') {
+                            btnHtml = `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-300 text-xs font-bold cursor-not-allowed border border-red-200 dark:border-red-800">
+                                <i class="fa-solid fa-calendar-xmark mr-1.5"></i> Ujian Ditutup (${esc(sched.label)})
+                               </button>`;
+                        } else if (mustUseExamBro) {
+                            btnHtml = `<button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-not-allowed border border-amber-300 dark:border-amber-800">
+                                <i class="fa-solid fa-shield-halved mr-1.5"></i> Wajib Buka via ODHÈNG ExamBro
+                               </button>`;
+                        } else {
+                            btnHtml = `<button type="button" onclick="startCBTExam('${m.id}')" class="w-full py-2.5 rounded-xl ${attemptsUsed > 0 ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'} text-xs font-bold transition-colors">
+                                <i class="fa-solid ${attemptsUsed > 0 ? 'fa-rotate-right' : 'fa-play'} mr-1.5"></i> ${attemptsUsed > 0 ? `Kerjakan Ulang (Ke-${attemptsUsed + 1})` : 'Mulai Kerjakan Ujian'}
+                               </button>`;
+                        }
 
                         return `
                         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
@@ -1443,29 +1485,42 @@
                                 </div>
                                 <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">${esc(m.title)}</h4>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.examType || 'Asesmen')} • ${esc(m.grade || '')} • ${m.questionCount || 0} Soal</p>
+                                ${schedInfo}
                             </div>
                             ${btnHtml}
                         </div>`;
                     }).join('');
                 }
 
+                const metaById = {};
+                metas.forEach(m => { metaById[m.id] = m; });
+
                 mySubs.sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
                 if (mySubs.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat ujian.</td></tr>`;
                 } else {
-                    tbody.innerHTML = mySubs.map(s => `
+                    tbody.innerHTML = mySubs.map(s => {
+                        const qMeta = metaById[s.quizId];
+                        const canSeeScore = qMeta ? (qMeta.showScore !== false) : (s.showScore !== false);
+                        return `
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                             <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">
                                 ${esc(s.quizTitle || s.quizId)}
                                 <span class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">Ke-${s.attemptNumber || 1}</span>
                             </td>
                             <td class="px-4 py-3 text-slate-500">${new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')}</td>
-                            <td class="px-4 py-3 text-center font-black text-base text-indigo-600 dark:text-indigo-400">${s.score ?? 0}</td>
-                            <td class="px-4 py-3">
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.kktpPassed ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'}">${esc(s.kktpLabel || '-')}</span>
-                                ${s.needsEssayGrading ? `<span class="ml-1.5 text-[10px] font-bold text-amber-600">(Menunggu Koreksi Esai)</span>` : ''}
+                            <td class="px-4 py-3 text-center">
+                                ${canSeeScore
+                                    ? `<span class="font-black text-base text-indigo-600 dark:text-indigo-400">${s.score ?? 0}</span>`
+                                    : `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold"><i class="fa-solid fa-eye-slash mr-1"></i>Disembunyikan</span>`}
                             </td>
-                        </tr>`).join('');
+                            <td class="px-4 py-3">
+                                ${canSeeScore
+                                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.kktpPassed ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'}">${esc(s.kktpLabel || '-')}</span>${s.needsEssayGrading ? `<span class="ml-1.5 text-[10px] font-bold text-amber-600">(Menunggu Koreksi Esai)</span>` : ''}`
+                                    : `<span class="text-slate-400 italic text-[11px]">Menunggu Pengumuman Guru</span>`}
+                            </td>
+                        </tr>`;
+                    }).join('');
                 }
             } catch (err) {
                 grid.innerHTML = `<div class="col-span-full text-center py-6 text-red-500 text-xs">Gagal memuat ujian: ${esc(err.message)}</div>`;
@@ -1496,6 +1551,18 @@
                 const extra = (meta.extraAttempts && Number(meta.extraAttempts[currentUser.uid])) ? Number(meta.extraAttempts[currentUser.uid]) : 0;
                 const effectiveMax = baseMax === 0 ? 0 : (baseMax + extra);
 
+                const sched = getQuizScheduleState(meta);
+                if (sched.status === 'before') {
+                    showToast(`Ujian belum dibuka (${sched.label}).`);
+                    loadStudentDashboard();
+                    return;
+                }
+                if (sched.status === 'after') {
+                    showToast(`Waktu akses ujian sudah ditutup (${sched.label}).`);
+                    loadStudentDashboard();
+                    return;
+                }
+
                 if (effectiveMax > 0 && prevAttempts >= effectiveMax) {
                     showToast(`Batas pengerjaan sudah tercapai (${prevAttempts}/${effectiveMax}). Hubungi Guru untuk reset.`);
                     loadStudentDashboard();
@@ -1509,6 +1576,7 @@
                 }
 
                 activeQuizId = quizId;
+                activeQuizMeta = meta;
                 activeQuiz = quizObj;
                 activeAttemptNumber = prevAttempts + 1;
                 cbtAnswers = {};
@@ -2115,6 +2183,7 @@
                 violationLogs: finalViolationLogs,
                 totalAwaySeconds: finalAwaySeconds,
                 usedExamBro: IS_EXAMBRO,
+                showScore: (activeQuizMeta && activeQuizMeta.showScore !== undefined) ? (activeQuizMeta.showScore !== false) : (activeQuiz?.settings?.showScore !== false),
                 details,
                 submittedAt: Date.now()
             };
@@ -2131,17 +2200,25 @@
                 showToast('Peringatan simpan nilai: ' + err.message);
             }
 
+            const canShowScore = subPayload.showScore !== false;
             document.getElementById('res-quiz-title').textContent = activeQuiz.quizTitle || '';
-            document.getElementById('res-final-score').textContent = finalScore;
-            document.getElementById('res-kktp-box').innerHTML = `
-                <div class="p-4 rounded-xl border ${kktpEval.passed ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800'}">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="font-extrabold text-xs">${esc(kktpEval.label)}</span>
-                        <span class="text-[11px] font-bold opacity-80">Rentang: ${esc(kktpEval.range)}</span>
-                    </div>
-                    <p class="text-xs leading-relaxed opacity-90">${esc(kktpEval.desc)}</p>
-                </div>`;
-            document.getElementById('res-essay-notice').classList.toggle('hidden', !needsEssayGrading);
+            document.getElementById('res-score-card').classList.toggle('hidden', !canShowScore);
+            document.getElementById('res-kktp-box').classList.toggle('hidden', !canShowScore);
+            document.getElementById('res-hidden-score-box').classList.toggle('hidden', canShowScore);
+            if (canShowScore) {
+                document.getElementById('res-final-score').textContent = finalScore;
+                document.getElementById('res-kktp-box').innerHTML = `
+                    <div class="p-4 rounded-xl border ${kktpEval.passed ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800'}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-extrabold text-xs">${esc(kktpEval.label)}</span>
+                            <span class="text-[11px] font-bold opacity-80">Rentang: ${esc(kktpEval.range)}</span>
+                        </div>
+                        <p class="text-xs leading-relaxed opacity-90">${esc(kktpEval.desc)}</p>
+                    </div>`;
+            } else {
+                document.getElementById('res-kktp-box').innerHTML = '';
+            }
+            document.getElementById('res-essay-notice').classList.toggle('hidden', !canShowScore || !needsEssayGrading);
             showView('view-cbt-result');
         }
 
