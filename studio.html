@@ -618,7 +618,8 @@
     <div id="kisi-modal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[150] p-3 sm:p-6 fade-in flex-col">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-3 text-white max-w-6xl mx-auto w-full">
             <h2 class="text-base sm:text-lg font-bold"><i class="fa-solid fa-file-pdf mr-2 text-rose-400"></i> Pratinjau Cetak Kisi-Kisi &amp; Kunci (A4 Landscape)</h2>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="exportKisiKisiWord()" class="bg-sky-600 hover:bg-sky-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-file-word"></i> Unduh Word (.doc)</button>
                 <button type="button" onclick="printKisiKisi()" class="bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak / Simpan PDF</button>
                 <button type="button" onclick="closeKisiKisiModal()" class="bg-red-500 hover:bg-red-600 px-3.5 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i> Tutup</button>
             </div>
@@ -633,8 +634,9 @@
         <div class="max-w-6xl mx-auto w-full mb-3 space-y-2">
             <div class="flex flex-wrap justify-between items-center gap-2 text-white">
                 <h2 class="text-base sm:text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-print text-blue-400"></i> Pratinjau Cetak Naskah Soal (A4 Portrait)</h2>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="triggerKopUpload(true)" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-image"></i> Upload KOP</button>
+                    <button type="button" onclick="exportNaskahSoalWord()" class="bg-sky-600 hover:bg-sky-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-file-word"></i> Unduh Word (.doc)</button>
                     <button type="button" onclick="printNaskahSoal()" class="bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-file-pdf"></i> Cetak / Simpan PDF</button>
                     <button type="button" onclick="closePrintSoalModal()" class="bg-red-500 hover:bg-red-600 px-3.5 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i> Tutup</button>
                 </div>
@@ -2818,6 +2820,341 @@
         function refreshPrintSoalPreview() { document.getElementById('print-soal-iframe').srcdoc = buildNaskahSoalHTML(); }
         function closePrintSoalModal() { const m = document.getElementById('print-soal-modal'); m.classList.add('hidden'); m.classList.remove('flex'); document.getElementById('print-soal-iframe').srcdoc = ''; }
         function printNaskahSoal() { const f = document.getElementById('print-soal-iframe'); if (f?.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } }
+
+        // =========================================================================
+        // 11B. EKSPOR WORD (.DOC MHTML) RAPI SEPERTI PDF (EMBED GAMBAR & 2 KOLOM)
+        // =========================================================================
+        function formatMathForWord(rawText) {
+            let s = escapeHtml(rawText || '');
+            const conv = (expr) => {
+                let t = expr.trim();
+                t = t.replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '($1)/($2)');
+                t = t.replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)');
+                t = t.replace(/\\times/g, '×').replace(/\\cdot/g, '·').replace(/\\div/g, '÷')
+                     .replace(/\\pm/g, '±').replace(/\\le/g, '≤').replace(/\\ge/g, '≥')
+                     .replace(/\\ne/g, '≠').replace(/\\approx/g, '≈').replace(/\\infty/g, '∞')
+                     .replace(/\\pi/g, 'π').replace(/\\alpha/g, 'α').replace(/\\beta/g, 'β')
+                     .replace(/\\theta/g, 'θ').replace(/\\degree/g, '°').replace(/\^\\circ/g, '°')
+                     .replace(/\\rightarrow/g, '→').replace(/\\leftarrow/g, '←').replace(/\\,/g, ' ');
+                t = t.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>').replace(/\^([A-Za-z0-9+-])/g, '<sup>$1</sup>');
+                t = t.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>').replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>');
+                return `<i>${t}</i>`;
+            };
+            s = s.replace(/\$\$([\s\S]*?)\$\$/g, (_, m) => conv(m));
+            s = s.replace(/\$([^$\n]+?)\$/g, (_, m) => conv(m));
+            return s;
+        }
+
+        function downloadMhtmlWord(htmlDoc, filename) {
+            const boundary = '----=_NextPart_ODHENG_' + Date.now();
+            const imageParts = [];
+            let imgIdx = 0;
+
+            // Ekstrak semua data:image/...;base64,... ke part MIME agar tampil 100% di MS Word
+            const processedHtml = htmlDoc.replace(/src="(data:(image\/[a-zA-Z0-9.+-]+);base64,([^"]+))"/g, (_, full, mime, b64) => {
+                imgIdx++;
+                const ext = (mime.split('/')[1] || 'png').replace('jpeg', 'jpg');
+                const loc = `file:///C:/odheng/img_${imgIdx}.${ext}`;
+                const cleanB64 = b64.replace(/\s+/g, '');
+                const wrapped = cleanB64.match(/.{1,76}/g)?.join('\r\n') || cleanB64;
+                imageParts.push(
+                    `--${boundary}\r\n` +
+                    `Content-Location: ${loc}\r\n` +
+                    `Content-Transfer-Encoding: base64\r\n` +
+                    `Content-Type: ${mime}\r\n\r\n` +
+                    `${wrapped}\r\n`
+                );
+                return `src="${loc}"`;
+            });
+
+            const mhtml =
+                `MIME-Version: 1.0\r\n` +
+                `Content-Type: multipart/related; boundary="${boundary}"\r\n\r\n` +
+                `--${boundary}\r\n` +
+                `Content-Location: file:///C:/odheng/document.htm\r\n` +
+                `Content-Transfer-Encoding: 8bit\r\n` +
+                `Content-Type: text/html; charset="utf-8"\r\n\r\n` +
+                `${processedHtml}\r\n` +
+                imageParts.join('') +
+                `--${boundary}--\r\n`;
+
+            const blob = new Blob([mhtml], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function buildNaskahSoalWordHTML() {
+            const id = AppState.identity;
+            const cols = document.getElementById('ps-columns')?.value || '1';
+            const useKop = document.getElementById('ps-use-kop')?.checked !== false;
+            const groupByType = document.getElementById('ps-group-type')?.checked !== false;
+            const shuffleOpt = document.getElementById('ps-shuffle-opt')?.checked !== false;
+            const shuffleQ = document.getElementById('ps-shuffle-q')?.checked === true;
+            const showKey = document.getElementById('ps-show-key')?.checked === true;
+            const kopUrl = useKop ? getKopImageData() : '';
+            const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            const qImgMaxW = cols === '2' ? 230 : 420;
+            const optImgMaxW = cols === '2' ? 140 : 210;
+
+            let qs = JSON.parse(JSON.stringify(AppState.questions || []));
+            if (shuffleQ) qs = shuffleArrayLocal(qs);
+            if (shuffleOpt) qs.forEach(q => { if ((q.type === 'mcq' || q.type === 'cmcq') && Array.isArray(q.options)) q.options = shuffleArrayLocal(q.options); });
+
+            const renderQWord = (q, num) => {
+                let body = '', keyNote = '';
+                if (q.type === 'mcq' || q.type === 'cmcq') {
+                    const keys = [];
+                    const optRows = (q.options || []).map((o, oi) => {
+                        const L = LETTERS[oi] || (oi + 1);
+                        if (o.isCorrect) keys.push(L);
+                        const box = q.type === 'cmcq' ? '&#9744; ' : '';
+                        const img = o.imageUrl ? `<br><img src="${o.imageUrl}" width="${optImgMaxW}" style="max-width:${optImgMaxW}px;height:auto;margin-top:3pt;border:0.5pt solid #cbd5e1;">` : '';
+                        return `<tr>
+                            <td style="width:22pt;vertical-align:top;font-weight:bold;padding:1.5pt 2pt 1.5pt 0;white-space:nowrap;">${box}${L}.</td>
+                            <td style="vertical-align:top;padding:1.5pt 0;text-align:justify;">${formatMathForWord(o.text)}${img}</td>
+                        </tr>`;
+                    }).join('');
+                    body = `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin-top:2pt;">${optRows}</table>`;
+                    if (showKey) keyNote = 'Kunci: ' + keys.join(', ');
+                } else if (q.type === 'short') {
+                    body = `<p style="margin:6pt 0 2pt 0;font-style:italic;">Jawaban: ..................................................................</p>`;
+                    if (showKey) keyNote = 'Kunci: ' + formatMathForWord(q.correctAnswer || '-');
+                } else if (q.type === 'pgk_kategori') {
+                    const lbs = (Array.isArray(q.labels) && q.labels.length >= 2) ? q.labels : ['Benar', 'Salah'];
+                    body = `<table class="mtbl"><thead><tr><th style="width:7%;">No</th><th>Pernyataan</th>${lbs.map(lb => `<th style="width:18%;text-align:center;">${escapeHtml(lb)}</th>`).join('')}</tr></thead><tbody>` +
+                        (q.statements || []).map((st, si) => `<tr><td style="text-align:center;">${si + 1}</td><td>${formatMathForWord(st.text)}</td>${lbs.map(() => `<td style="text-align:center;">&#9744;</td>`).join('')}</tr>`).join('') + `</tbody></table>`;
+                    if (showKey) keyNote = 'Kunci: ' + (q.statements || []).map((st, si) => `${si + 1}) ${escapeHtml(st.correctLabel)}`).join('; ');
+                } else if (q.type === 'cloze' || q.type === 'dnd_rumpang') {
+                    const ks = [];
+                    const renderedTxt = formatMathForWord(q.questionText).replace(/\[(.*?)\]/g, (_, p1) => { ks.push(p1); return `<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>`; });
+                    const bankHtml = q.type === 'dnd_rumpang'
+                        ? `<p style="border:1pt dashed #444;padding:4pt 6pt;margin:0 0 4pt 0;font-size:10pt;"><b>Pilihan Kata:</b> ${shuffleArrayLocal([...ks, ...(Array.isArray(q.distractors) ? q.distractors : [])]).map(w => `[ ${escapeHtml(w)} ]`).join(' &nbsp; ')}</p>`
+                        : '';
+                    body = `${bankHtml}<p style="margin:2pt 0;text-align:justify;line-height:150%;">${renderedTxt}</p>`;
+                    if (showKey) keyNote = 'Kunci: ' + ks.map((k, i) => `(${i + 1}) ${k}`).join('; ');
+                } else if (q.type === 'matching' || q.type === 'dnd_jodoh') {
+                    const sr = shuffleArrayLocal((q.pairs || []).map(p => p.right));
+                    body = `<table class="mtbl"><thead><tr><th style="width:42%;">Kolom A</th><th style="width:16%;text-align:center;">Pasangan</th><th style="width:42%;">Kolom B</th></tr></thead><tbody>` +
+                        (q.pairs || []).map((p, pi) => `<tr><td>${pi + 1}. ${formatMathForWord(p.left)}${p.leftImageUrl ? `<br><img src="${p.leftImageUrl}" width="110" style="max-width:110px;height:auto;margin-top:3pt;">` : ''}</td><td style="text-align:center;">( .... )</td><td><b>${LETTERS[pi]}.</b> ${formatMathForWord(sr[pi] || '')}</td></tr>`).join('') + `</tbody></table>`;
+                    if (showKey) keyNote = 'Kunci: ' + (q.pairs || []).map((p, pi) => `${pi + 1}→${LETTERS[sr.indexOf(p.right)] || escapeHtml(p.right)}`).join(', ');
+                } else if (q.type === 'dnd') {
+                    const cats = q.categories || [], items = shuffleArrayLocal(q.items || []);
+                    body = `<p style="border:1pt dashed #444;padding:4pt 6pt;margin:2pt 0 5pt 0;font-size:10pt;"><b>Daftar Item:</b> ${items.map(it => `[ ${escapeHtml(it.text)} ]`).join(' &nbsp; ')}</p>` +
+                        `<table class="mtbl"><thead><tr>${cats.map(c => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead><tbody><tr>${cats.map(() => `<td style="height:45pt;">&nbsp;</td>`).join('')}</tr></tbody></table>`;
+                    if (showKey) keyNote = 'Kunci: ' + (q.items || []).map(it => `${escapeHtml(it.text)}→${escapeHtml(it.category)}`).join('; ');
+                } else if (q.type === 'dnd_urut') {
+                    const shuf = shuffleArrayLocal(q.items || []);
+                    body = `<table class="mtbl"><thead><tr><th style="width:16%;text-align:center;">No. Urut</th><th>Pernyataan / Tahapan</th></tr></thead><tbody>` +
+                        shuf.map(it => `<tr><td style="text-align:center;">( .... )</td><td>${formatMathForWord(it.text)}</td></tr>`).join('') + `</tbody></table>`;
+                    if (showKey) keyNote = 'Urutan Benar: ' + (q.items || []).map((it, i) => `${i + 1}) ${escapeHtml(it.text)}`).join(' → ');
+                } else if (q.type === 'essay') {
+                    body = `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:4pt;">
+                        <tr><td style="border-bottom:1pt dotted #444;height:20pt;">&nbsp;</td></tr>
+                        <tr><td style="border-bottom:1pt dotted #444;height:20pt;">&nbsp;</td></tr>
+                        <tr><td style="border-bottom:1pt dotted #444;height:20pt;">&nbsp;</td></tr>
+                        <tr><td style="border-bottom:1pt dotted #444;height:20pt;">&nbsp;</td></tr>
+                    </table>`;
+                    if (showKey) keyNote = 'Rubrik: ' + formatMathForWord(q.explanation || 'Lihat kisi-kisi');
+                }
+
+                const qTxtHtml = (q.type !== 'cloze' && q.type !== 'dnd_rumpang')
+                    ? `<p style="margin:0 0 3pt 0;text-align:justify;">${formatMathForWord(q.questionText).replace(/\n/g, '<br>')}</p>`
+                    : '';
+                const qImgHtml = q.imageUrl
+                    ? `<p style="margin:4pt 0;"><img src="${q.imageUrl}" width="${qImgMaxW}" style="max-width:${qImgMaxW}px;height:auto;border:0.5pt solid #cbd5e1;"></p>`
+                    : '';
+                const keyHtml = (showKey && keyNote)
+                    ? `<p style="margin:4pt 0 0 0;padding:3pt 6pt;background:#ecfdf5;border:1pt solid #10b981;color:#065f46;font-family:Arial,sans-serif;font-size:9pt;font-weight:bold;">${keyNote}</p>`
+                    : '';
+
+                return `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin-bottom:8pt;page-break-inside:avoid;">
+                    <tr>
+                        <td style="width:22pt;vertical-align:top;font-weight:bold;padding-right:3pt;">${num}.</td>
+                        <td style="vertical-align:top;">${qTxtHtml}${qImgHtml}${body}${keyHtml}</td>
+                    </tr>
+                </table>`;
+            };
+
+            let sectionsHtml = '';
+            if (groupByType) {
+                let sIdx = 0;
+                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'essay'].forEach(tk => {
+                    const gq = qs.filter(q => q.type === tk);
+                    if (!gq.length) return;
+                    const [stitle, sinst] = PRINT_SEC[tk];
+                    sectionsHtml += `
+                        <table cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;border-bottom:1pt solid #666;margin:8pt 0 6pt 0;page-break-after:avoid;">
+                            <tr>
+                                <td style="width:22pt;vertical-align:top;font-weight:bold;font-size:11pt;">${ROMAN[sIdx++]}.</td>
+                                <td style="vertical-align:top;padding-bottom:3pt;">
+                                    <div style="font-weight:bold;font-size:11pt;">${stitle}</div>
+                                    <div style="font-size:9.5pt;font-style:italic;">${sinst}</div>
+                                </td>
+                            </tr>
+                        </table>` + gq.map((q, i) => renderQWord(q, i + 1)).join('');
+                });
+            } else {
+                sectionsHtml = qs.map((q, i) => renderQWord(q, i + 1)).join('');
+            }
+
+            const hdrHtml = kopUrl
+                ? `<div style="text-align:center;border-bottom:2.25pt double #000;padding-bottom:6pt;margin-bottom:8pt;"><img src="${kopUrl}" width="640" style="width:100%;max-width:640px;height:auto;"></div>`
+                : `<div style="text-align:center;border-bottom:2.25pt double #000;padding-bottom:6pt;margin-bottom:8pt;">
+                       <div style="font-size:14pt;font-weight:bold;text-transform:uppercase;">${escapeHtml(id.schoolName || 'SATUAN PENDIDIKAN')}</div>
+                       <div style="font-size:11pt;font-weight:bold;">${escapeHtml(id.examType)} ${id.academicYear ? '— TP ' + escapeHtml(id.academicYear) : ''}</div>
+                   </div>`;
+
+            const bodyContent = cols === '2'
+                ? `<div class="WordSection1">
+                       ${hdrHtml}
+                       <div style="text-align:center;margin:6pt 0 8pt 0;">
+                           <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;">${escapeHtml(id.examType)}${showKey ? ' (PEGANGAN GURU)' : ''}</div>
+                           <div style="font-size:10.5pt;">${escapeHtml(AppState.quizTitle)} ${id.academicYear ? '— TP ' + escapeHtml(id.academicYear) : ''}</div>
+                       </div>
+                       <table class="idtbl">
+                           <tr><td class="idl">Mata Pelajaran</td><td style="width:34%;">: ${escapeHtml(id.subject)}</td><td class="idl iddiv">Nama Siswa</td><td>: ..............................</td></tr>
+                           <tr><td class="idl">Fase / Kelas</td><td>: ${escapeHtml(id.phase)} / ${escapeHtml(id.grade)}</td><td class="idl iddiv">Kelas / Absen</td><td>: ..............................</td></tr>
+                           <tr><td class="idl">Semester</td><td>: ${escapeHtml(id.semester)}</td><td class="idl iddiv">Hari / Tanggal</td><td>: ..............................</td></tr>
+                           <tr><td class="idl">Alokasi Waktu</td><td>: ${id.duration} Menit</td><td class="idl iddiv">Nilai / Paraf</td><td>:</td></tr>
+                       </table>
+                       <div class="guide"><b>PETUNJUK UMUM:</b><ol style="margin:3pt 0 0 16pt;padding:0;"><li>Berdoalah sebelum mengerjakan soal.</li><li>Tulislah nama, kelas, dan nomor absen pada kolom yang tersedia.</li><li>Bacalah setiap soal dengan teliti dan periksa kembali jawaban sebelum dikumpulkan.</li></ol></div>
+                   </div>
+                   <br clear="all" style="page-break-before:auto;mso-break-type:section-break">
+                   <div class="WordSection2">
+                       ${sectionsHtml}
+                   </div>
+                   <br clear="all" style="page-break-before:auto;mso-break-type:section-break">
+                   <div class="WordSection3">
+                       <p style="text-align:center;margin-top:12pt;font-size:10.5pt;font-weight:bold;border-top:1pt solid #000;padding-top:6pt;">*** SELAMAT MENGERJAKAN ***</p>
+                       <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:10pt;border-top:0.5pt solid #cbd5e1;font-family:Arial,sans-serif;font-size:8.5pt;color:#64748b;">
+                           <tr><td style="padding-top:4pt;">Dicetak melalui ekosistem <b>ODHÈNG</b> — Olah Data Hasil Evaluasi Nilai Guru</td><td style="padding-top:4pt;text-align:right;">Tanggal Cetak: ${today}</td></tr>
+                       </table>
+                   </div>`
+                : `<div class="WordSection1">
+                       ${hdrHtml}
+                       <div style="text-align:center;margin:6pt 0 8pt 0;">
+                           <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;">${escapeHtml(id.examType)}${showKey ? ' (PEGANGAN GURU)' : ''}</div>
+                           <div style="font-size:10.5pt;">${escapeHtml(AppState.quizTitle)} ${id.academicYear ? '— TP ' + escapeHtml(id.academicYear) : ''}</div>
+                       </div>
+                       <table class="idtbl">
+                           <tr><td class="idl">Mata Pelajaran</td><td style="width:34%;">: ${escapeHtml(id.subject)}</td><td class="idl iddiv">Nama Siswa</td><td>: ..............................</td></tr>
+                           <tr><td class="idl">Fase / Kelas</td><td>: ${escapeHtml(id.phase)} / ${escapeHtml(id.grade)}</td><td class="idl iddiv">Kelas / Absen</td><td>: ..............................</td></tr>
+                           <tr><td class="idl">Semester</td><td>: ${escapeHtml(id.semester)}</td><td class="idl iddiv">Hari / Tanggal</td><td>: ..............................</td></tr>
+                           <tr><td class="idl">Alokasi Waktu</td><td>: ${id.duration} Menit</td><td class="idl iddiv">Nilai / Paraf</td><td>:</td></tr>
+                       </table>
+                       <div class="guide"><b>PETUNJUK UMUM:</b><ol style="margin:3pt 0 0 16pt;padding:0;"><li>Berdoalah sebelum mengerjakan soal.</li><li>Tulislah nama, kelas, dan nomor absen pada kolom yang tersedia.</li><li>Bacalah setiap soal dengan teliti dan periksa kembali jawaban sebelum dikumpulkan.</li></ol></div>
+                       ${sectionsHtml}
+                       <p style="text-align:center;margin-top:14pt;font-size:10.5pt;font-weight:bold;border-top:1pt solid #000;padding-top:6pt;">*** SELAMAT MENGERJAKAN ***</p>
+                       <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:10pt;border-top:0.5pt solid #cbd5e1;font-family:Arial,sans-serif;font-size:8.5pt;color:#64748b;">
+                           <tr><td style="padding-top:4pt;">Dicetak melalui ekosistem <b>ODHÈNG</b> — Olah Data Hasil Evaluasi Nilai Guru</td><td style="padding-top:4pt;text-align:right;">Tanggal Cetak: ${today}</td></tr>
+                       </table>
+                   </div>`;
+
+            return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Naskah Soal - ${escapeHtml(AppState.quizTitle)}</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+<style>
+@page WordSection1 { size: 21.0cm 29.7cm; margin: 1.4cm 1.5cm 1.4cm 1.5cm; mso-header-margin: 0.8cm; mso-footer-margin: 0.8cm; }
+div.WordSection1 { page: WordSection1; }
+@page WordSection2 { size: 21.0cm 29.7cm; margin: 1.4cm 1.5cm 1.4cm 1.5cm; mso-columns: 2 even 0.7cm; mso-column-separator: solid; }
+div.WordSection2 { page: WordSection2; }
+@page WordSection3 { size: 21.0cm 29.7cm; margin: 1.4cm 1.5cm 1.4cm 1.5cm; }
+div.WordSection3 { page: WordSection3; }
+body { font-family: 'Times New Roman', Georgia, serif; font-size: 11.5pt; line-height: 135%; color: #000000; }
+table.idtbl { width: 100%; border-collapse: collapse; border: 1pt solid #000000; font-size: 10.5pt; margin-bottom: 8pt; }
+table.idtbl td { padding: 3pt 6pt; vertical-align: top; }
+.idl { font-weight: bold; width: 16%; }
+.iddiv { border-left: 1pt solid #000000; }
+.guide { border: 1pt solid #333333; background: #fafafa; padding: 5pt 8pt; margin-bottom: 10pt; font-size: 9.8pt; }
+table.mtbl { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 4pt; }
+table.mtbl th, table.mtbl td { border: 0.75pt solid #000000; padding: 3.5pt 5pt; vertical-align: top; }
+table.mtbl th { background: #f1f5f9; font-weight: bold; }
+</style></head><body>${bodyContent}</body></html>`;
+        }
+
+        function exportNaskahSoalWord() {
+            if (AppState.questions.length === 0) { showToast("Tambahkan minimal 1 soal sebelum ekspor Word!"); return; }
+            const htmlDoc = buildNaskahSoalWordHTML();
+            const safeTitle = (AppState.quizTitle || 'Naskah_Soal').replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_') || 'Naskah_Soal';
+            const suffix = document.getElementById('ps-show-key')?.checked ? '_PeganganGuru' : '';
+            downloadMhtmlWord(htmlDoc, `ODHENG_Soal_${safeTitle}${suffix}.doc`);
+            showToast("File Microsoft Word (.doc) Naskah Soal berhasil diunduh!");
+        }
+
+        function buildKisiKisiWordHTML() {
+            const id = AppState.identity;
+            const totalW = AppState.questions.reduce((a, q) => a + (Number(q.weight) || 10), 0);
+            const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const kopUrl = getKopImageData();
+            const isInt = id.kktpMode === 'interval';
+            const intervals = id.kktpIntervals || getDefaultKktpIntervals();
+
+            const rows = AppState.questions.map((q, i) => `<tr>
+                <td style="text-align:center;font-weight:bold;">${i + 1}</td>
+                <td>${q.indicator ? formatMathForWord(q.indicator) : `<i>${formatMathForWord((q.questionText || '').slice(0, 90))}</i>`}</td>
+                <td style="text-align:center;">${getQuestionTypeName(q.type)}</td>
+                <td>${q.bloom ? `<div><b>Bloom:</b> ${escapeHtml(q.bloom)}</div>` : ''}${q.solo ? `<div><b>SOLO:</b> ${escapeHtml(q.solo)}</div>` : ''}</td>
+                <td style="text-align:center;">${escapeHtml(q.difficulty || 'Sedang')}<br><b>${q.weight || 10} Poin</b></td>
+                <td>${getQuestionKeySummary(q)}</td>
+                <td>${formatMathForWord(q.explanation || '-').replace(/\n/g, '<br>')}${q.explanationImageUrl ? `<br><img src="${q.explanationImageUrl}" width="140" style="max-width:140px;height:auto;margin-top:4pt;border:0.5pt solid #ccc;">` : ''}</td>
+            </tr>`).join('');
+
+            const kktpTbl = isInt ? `<div style="margin-top:12pt;page-break-inside:avoid;">
+                <p style="font-size:10.5pt;font-weight:bold;margin:0 0 4pt 0;text-transform:uppercase;">Kriteria Ketercapaian Tujuan Pembelajaran (KKTP — Interval Nilai)</p>
+                <table class="kisi"><thead><tr><th style="width:14%;">Interval</th><th style="width:24%;">Status</th><th style="width:62%;">Ketercapaian &amp; Tindak Lanjut</th></tr></thead>
+                <tbody>${intervals.map(it => `<tr><td style="text-align:center;font-weight:bold;">${it.min} – ${it.max}</td><td><b>${getKktpStatusMeta(it.status).label}</b></td><td>${escapeHtml(it.desc)}</td></tr>`).join('')}</tbody></table>
+            </div>` : '';
+
+            return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Kisi-Kisi - ${escapeHtml(AppState.quizTitle)}</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+<style>
+@page WordSection1 { size: 29.7cm 21.0cm; mso-page-orientation: landscape; margin: 1.3cm 1.3cm 1.3cm 1.3cm; }
+div.WordSection1 { page: WordSection1; }
+body { font-family: Arial, 'Segoe UI', sans-serif; font-size: 9.5pt; color: #0f172a; }
+table.meta { width: 100%; border-collapse: collapse; margin-bottom: 8pt; font-size: 9.5pt; }
+table.meta td { padding: 2pt 5pt; vertical-align: top; }
+table.kisi { width: 100%; border-collapse: collapse; font-size: 9pt; }
+table.kisi th, table.kisi td { border: 0.75pt solid #334155; padding: 4pt 5pt; vertical-align: top; }
+table.kisi th { background: #e2e8f0; text-align: center; font-weight: bold; text-transform: uppercase; font-size: 8.5pt; }
+</style></head><body><div class="WordSection1">
+<div style="text-align:center;border-bottom:2.25pt double #0f172a;padding-bottom:6pt;margin-bottom:8pt;">
+    ${kopUrl ? `<img src="${kopUrl}" width="760" style="width:100%;max-width:760px;height:auto;margin-bottom:4pt;"><br>` : ''}
+    <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;">Kisi-Kisi &amp; Pedoman Penskoran Soal</div>
+    <div style="font-size:10.5pt;font-weight:bold;">${escapeHtml(id.schoolName || 'Satuan Pendidikan')} ${id.academicYear ? '— TP ' + escapeHtml(id.academicYear) : ''}</div>
+</div>
+<table class="meta">
+    <tr><td style="width:13%;"><b>Jenis Ujian</b></td><td style="width:37%;">: ${escapeHtml(id.examType)}</td><td style="width:15%;"><b>Mata Pelajaran</b></td><td style="width:35%;">: ${escapeHtml(id.subject)}</td></tr>
+    <tr><td><b>Fase / Kelas</b></td><td>: ${escapeHtml(id.phase)} / ${escapeHtml(id.grade)}</td><td><b>Semester / Waktu</b></td><td>: ${escapeHtml(id.semester)} / ${id.duration} Menit</td></tr>
+    <tr><td><b>Topik / CP</b></td><td colspan="3">: ${escapeHtml(id.topic || AppState.quizTitle)} (Total: ${AppState.questions.length} Soal, Bobot: ${totalW} Poin)</td></tr>
+</table>
+<table class="kisi"><thead><tr><th style="width:4%;">No</th><th style="width:22%;">Indikator Soal</th><th style="width:10%;">Bentuk</th><th style="width:13%;">Taksonomi</th><th style="width:9%;">Kesulitan</th><th style="width:18%;">Kunci Jawaban</th><th style="width:24%;">Pembahasan / Rubrik</th></tr></thead><tbody>${rows}</tbody></table>
+${kktpTbl}
+<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:18pt;page-break-inside:avoid;">
+    <tr><td style="width:72%;"></td><td style="width:28%;text-align:center;font-size:9.5pt;">
+        <div>${today}</div><div>Guru Penyusun,</div><div style="height:46pt;">&nbsp;</div>
+        <div style="font-weight:bold;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>
+    </td></tr>
+</table>
+<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:12pt;border-top:0.5pt solid #cbd5e1;font-size:8pt;color:#64748b;">
+    <tr><td style="padding-top:4pt;">Dicetak melalui ekosistem <b>ODHÈNG</b> — Olah Data Hasil Evaluasi Nilai Guru</td><td style="padding-top:4pt;text-align:right;">Tanggal Cetak: ${today}</td></tr>
+</table>
+</div></body></html>`;
+        }
+
+        function exportKisiKisiWord() {
+            if (AppState.questions.length === 0) { showToast("Tambahkan minimal 1 soal sebelum ekspor Kisi-Kisi Word!"); return; }
+            const htmlDoc = buildKisiKisiWordHTML();
+            const safeTitle = (AppState.quizTitle || 'Kisi_Kisi').replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_') || 'Kisi_Kisi';
+            downloadMhtmlWord(htmlDoc, `ODHENG_KisiKisi_${safeTitle}.doc`);
+            showToast("File Microsoft Word (.doc) Kisi-Kisi berhasil diunduh!");
+        }
 
         // =========================================================================
         // 12. AUTENTIKASI MULTI-SEKOLAH (FIREBASE AUTH + MODE DEMO FALLBACK)
