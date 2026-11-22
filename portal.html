@@ -402,8 +402,8 @@
                     <button type="button" onclick="simulate10Students()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
                         <i class="fa-solid fa-users-gear"></i> Simulasi 10 Siswa
                     </button>
-                    <button type="button" onclick="exportAnalysisCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-excel"></i> Ekspor CSV
+                    <button type="button" onclick="exportAnalysisExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5" title="Unduh Workbook Excel Multi-Sheet (Rekap Nilai, Statistik, Analisis Butir, Matriks Skor)">
+                        <i class="fa-solid fa-file-excel"></i> Ekspor Excel (.xlsx)
                     </button>
                     <button type="button" onclick="printAnalysisReport()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
                         <i class="fa-solid fa-print"></i> Cetak Laporan PDF
@@ -421,6 +421,9 @@
                 </button>
                 <button type="button" id="anatab-items" onclick="switchAnalysisTab('items')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <i class="fa-solid fa-microscope mr-1.5"></i> 3. Analisis Butir Soal
+                </button>
+                <button type="button" id="anatab-monitoring" onclick="switchAnalysisTab('monitoring')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-satellite-dish text-emerald-500"></i> 4. Monitoring Pengawas (Live)
                 </button>
             </div>
 
@@ -511,6 +514,56 @@
                     </thead>
                     <tbody id="ana-items-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                 </table>
+            </div>
+
+            <!-- Tab 4: Monitoring Pengawas (Live Progress) -->
+            <div id="anapanel-monitoring" class="hidden space-y-4">
+                <!-- Controls & Quota-Safe Live Toggle -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                        <span class="font-bold text-slate-500 dark:text-slate-400">Filter Kelas:</span>
+                        <select id="mon-class-filter" onchange="renderMonitoringTab()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold outline-none">
+                            <option value="">Semua Kelas Target</option>
+                        </select>
+                        <select id="mon-status-filter" onchange="renderMonitoringTab()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold outline-none">
+                            <option value="">Semua Status</option>
+                            <option value="terkunci">Terkunci Guard</option>
+                            <option value="mengerjakan">Sedang Mengerjakan</option>
+                            <option value="selesai">Selesai</option>
+                            <option value="belum">Belum Masuk</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold cursor-pointer" title="Aktifkan hanya saat mengawasi ujian berlangsung agar hemat kuota Firestore">
+                            <input type="checkbox" id="mon-live-toggle" onchange="toggleLiveMonitoring(this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+                            <span id="mon-live-label" class="text-slate-600 dark:text-slate-300">Live Auto-Sync: OFF</span>
+                        </label>
+                        <button type="button" onclick="refreshMonitoringOnce()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate"></i> Muat Ulang Status
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5 Monitoring Stat Cards -->
+                <div id="mon-stats-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+                <!-- Monitoring Table -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3">No</th>
+                                <th class="px-4 py-3">Nama Siswa</th>
+                                <th class="px-4 py-3">Kelas</th>
+                                <th class="px-4 py-3 text-center">Status Ujian</th>
+                                <th class="px-4 py-3 text-center">Progres / Nilai</th>
+                                <th class="px-4 py-3">Status ODHÈNG Guard</th>
+                                <th class="px-4 py-3 text-right">Terakhir Aktif</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mon-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Footer Resmi Cetak Laporan PDF ODHÈNG -->
@@ -995,6 +1048,11 @@
         let analysisSubs = [];
         let gradingSubId = null;
 
+        // Live Monitoring State
+        let monitoringSessions = [];
+        let monitoringStudents = [];
+        let monitoringUnsub = null;
+
         // Admin & Super Admin Caches
         let schoolUsersCache = [];
         let saSchoolsCache = [];
@@ -1119,7 +1177,15 @@
                     ]
                 }
             },
-            submissions: []
+            submissions: [],
+            examSessions: [
+                {
+                    id: 'demo_quiz_1_demo_siswa', quizId: 'demo_quiz_1', schoolId: '20101234',
+                    studentUid: 'demo_siswa', studentName: 'Ahmad Pratama', studentClass: 'Kelas 5A',
+                    status: 'terkunci', violationCount: 1, lastViolation: 'Siswa berpindah tab browser.',
+                    answeredCount: 4, totalQuestions: 7, updatedAt: Date.now() - 45000
+                }
+            ]
         };
 
         // =========================================================================
@@ -1270,6 +1336,7 @@
         ];
 
         function showView(viewId) {
+            if (viewId !== 'view-analysis') stopLiveMonitoring();
             ALL_VIEWS.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', id !== viewId);
@@ -1670,6 +1737,14 @@
                                         ${showScore ? 'Tampil' : 'Disembunyikan'}
                                     </button>
                                 </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-key text-amber-500 mr-1"></i>Token:</span>
+                                    <div class="flex items-center gap-1">
+                                        <span class="px-2 py-0.5 rounded-lg font-black tracking-wider text-[11px] ${m.examToken ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-slate-100 text-slate-400 dark:bg-slate-800'}">${m.examToken ? esc(m.examToken) : 'Tanpa Token'}</span>
+                                        <button type="button" onclick="rotateQuizToken('${m.id}')" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold" title="Buat / Acak Token Baru"><i class="fa-solid fa-shuffle"></i></button>
+                                        ${m.examToken ? `<button type="button" onclick="clearQuizToken('${m.id}')" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-red-500 hover:text-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold" title="Hapus Token"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <button type="button" onclick="openAnalysisView('${m.id}')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">
@@ -1679,6 +1754,39 @@
                 }).join('');
             } catch (err) {
                 grid.innerHTML = `<div class="col-span-full text-center py-6 text-red-500 text-xs">Gagal memuat: ${esc(err.message)}</div>`;
+            }
+        }
+
+        async function rotateQuizToken(quizId) {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let tok = '';
+            for (let i = 0; i < 6; i++) tok += chars[Math.floor(Math.random() * chars.length)];
+            try {
+                if (isDemoMode) {
+                    const m = DemoStore.quizzesMeta.find(x => x.id === quizId);
+                    if (m) m.examToken = tok;
+                } else {
+                    await db.collection('quizzes_meta').doc(quizId).update({ examToken: tok });
+                }
+                showToast(`Token Ujian baru: ${tok}`);
+                loadTeacherDashboard();
+            } catch (err) {
+                showToast('Gagal memperbarui token: ' + err.message);
+            }
+        }
+
+        async function clearQuizToken(quizId) {
+            try {
+                if (isDemoMode) {
+                    const m = DemoStore.quizzesMeta.find(x => x.id === quizId);
+                    if (m) m.examToken = '';
+                } else {
+                    await db.collection('quizzes_meta').doc(quizId).update({ examToken: '' });
+                }
+                showToast('Token Ujian dihapus (siswa dapat masuk tanpa token).');
+                loadTeacherDashboard();
+            } catch (err) {
+                showToast('Gagal menghapus token: ' + err.message);
             }
         }
 
@@ -1775,13 +1883,201 @@
         }
 
         function switchAnalysisTab(tab) {
-            ['grades', 'results', 'items'].forEach(t => {
-                document.getElementById('anapanel-' + t).classList.toggle('hidden', t !== tab);
+            if (tab !== 'monitoring') stopLiveMonitoring();
+            ['grades', 'results', 'items', 'monitoring'].forEach(t => {
+                document.getElementById('anapanel-' + t)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('anatab-' + t);
+                if (!btn) return;
                 btn.className = t === tab
-                    ? 'px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm'
-                    : 'px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm flex items-center gap-1.5'
+                    : 'px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5';
             });
+            if (tab === 'monitoring') refreshMonitoringOnce();
+        }
+
+        function stopLiveMonitoring() {
+            if (typeof monitoringUnsub === 'function') {
+                try { monitoringUnsub(); } catch (e) {}
+                monitoringUnsub = null;
+            }
+            const cb = document.getElementById('mon-live-toggle');
+            const lbl = document.getElementById('mon-live-label');
+            if (cb) cb.checked = false;
+            if (lbl) {
+                lbl.textContent = 'Live Auto-Sync: OFF';
+                lbl.className = 'text-slate-600 dark:text-slate-300';
+            }
+        }
+
+        function toggleLiveMonitoring(enabled) {
+            const lbl = document.getElementById('mon-live-label');
+            if (!enabled) {
+                stopLiveMonitoring();
+                showToast('Live Auto-Sync dimatikan (Mode Hemat Kuota).');
+                return;
+            }
+            if (!analysisQuizId) return;
+            if (lbl) {
+                lbl.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping mr-1"></span>Live Auto-Sync: ON';
+                lbl.className = 'text-emerald-600 dark:text-emerald-400 font-extrabold';
+            }
+            if (isDemoMode) {
+                refreshMonitoringOnce();
+                showToast('Live Auto-Sync aktif (Mode Demo).');
+                return;
+            }
+            if (typeof monitoringUnsub === 'function') {
+                try { monitoringUnsub(); } catch (e) {}
+            }
+            let qRef = db.collection('exam_sessions').where('quizId', '==', analysisQuizId);
+            if (currentUser.role !== 'super_admin') {
+                qRef = qRef.where('schoolId', '==', currentUser.schoolId);
+            }
+            monitoringUnsub = qRef.onSnapshot(snap => {
+                monitoringSessions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderMonitoringTab();
+            }, err => {
+                showToast('Gagal Live Auto-Sync: ' + err.message);
+                stopLiveMonitoring();
+            });
+            showToast('Live Auto-Sync aktif! Status siswa diperbarui otomatis.');
+        }
+
+        async function refreshMonitoringOnce() {
+            if (!analysisQuizId) return;
+            const tbody = document.getElementById('mon-tbody');
+            if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat status pengawasan...</td></tr>`;
+            try {
+                const schoolId = analysisQuizMeta?.schoolId || currentUser.schoolId;
+                if (isDemoMode) {
+                    monitoringStudents = DemoStore.users.filter(u => u.schoolId === schoolId && u.role === 'siswa');
+                    monitoringSessions = DemoStore.examSessions.filter(s => s.quizId === analysisQuizId);
+                } else {
+                    const [stuSnap, sesSnap] = await Promise.all([
+                        db.collection('users').where('schoolId', '==', schoolId).where('role', '==', 'siswa').get(),
+                        db.collection('exam_sessions').where('quizId', '==', analysisQuizId).where('schoolId', '==', schoolId).get()
+                    ]);
+                    monitoringStudents = stuSnap.docs.map(d => d.data());
+                    monitoringSessions = sesSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                }
+
+                // Populate class filter
+                const tc = Array.isArray(analysisQuizMeta?.targetClasses) ? analysisQuizMeta.targetClasses : [];
+                const classSet = new Set(tc.length ? tc : monitoringStudents.map(s => s.className || 'Umum'));
+                const cSel = document.getElementById('mon-class-filter');
+                if (cSel) {
+                    const prev = cSel.value;
+                    cSel.innerHTML = `<option value="">Semua Kelas Target</option>` + [...classSet].sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+                    if (prev && [...classSet].includes(prev)) cSel.value = prev;
+                }
+                renderMonitoringTab();
+            } catch (err) {
+                if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-red-500">Gagal memuat monitoring: ${esc(err.message)}</td></tr>`;
+            }
+        }
+
+        function renderMonitoringTab() {
+            const tc = Array.isArray(analysisQuizMeta?.targetClasses) ? analysisQuizMeta.targetClasses : [];
+            const classFilter = document.getElementById('mon-class-filter')?.value || '';
+            const statusFilter = document.getElementById('mon-status-filter')?.value || '';
+
+            const sesByUid = {};
+            monitoringSessions.forEach(s => { sesByUid[s.studentUid] = s; });
+            const subByUid = {};
+            analysisSubs.forEach(s => {
+                if (!subByUid[s.studentUid] || (s.submittedAt || 0) > (subByUid[s.studentUid].submittedAt || 0)) {
+                    subByUid[s.studentUid] = s;
+                }
+            });
+
+            // Gabungkan daftar siswa target sekolah + siswa dari sesi/submission (jika ada)
+            const targetStudents = monitoringStudents.filter(u => {
+                if (u.status === 'disabled' || u.status === 'suspended') return false;
+                if (tc.length > 0 && !tc.includes(u.className || '')) return false;
+                return true;
+            });
+
+            const rows = targetStudents.map(u => {
+                const ses = sesByUid[u.uid];
+                const sub = subByUid[u.uid];
+                let status = 'belum';
+                let violationCount = 0;
+                let lastViolation = '';
+                let progressText = '-';
+                let updatedAt = 0;
+
+                if (ses) {
+                    status = ses.status || 'mengerjakan';
+                    violationCount = Number(ses.violationCount) || 0;
+                    lastViolation = ses.lastViolation || '';
+                    updatedAt = ses.updatedAt || ses.startedAt || 0;
+                    progressText = status === 'selesai'
+                        ? `Nilai: ${ses.score ?? (sub?.score ?? 0)}`
+                        : `${ses.answeredCount ?? 0} / ${ses.totalQuestions || (analysisQuiz?.questions?.length || 0)} Soal`;
+                } else if (sub) {
+                    status = 'selesai';
+                    violationCount = Number(sub.violationCount) || 0;
+                    updatedAt = sub.submittedAt || 0;
+                    progressText = `Nilai: ${sub.score ?? 0}`;
+                }
+                return {
+                    uid: u.uid, name: u.name || '-', className: u.className || 'Umum',
+                    status, violationCount, lastViolation, progressText, updatedAt
+                };
+            });
+
+            const cntTotal = rows.length;
+            const cntBelum = rows.filter(r => r.status === 'belum').length;
+            const cntKerja = rows.filter(r => r.status === 'mengerjakan').length;
+            const cntKunci = rows.filter(r => r.status === 'terkunci').length;
+            const cntSelesai = rows.filter(r => r.status === 'selesai').length;
+
+            document.getElementById('mon-stats-cards').innerHTML = [
+                ['Target Siswa', cntTotal, 'text-slate-700 dark:text-white', 'border-slate-200 dark:border-slate-800'],
+                ['Belum Masuk', cntBelum, 'text-slate-500', 'border-slate-200 dark:border-slate-800'],
+                ['Mengerjakan', cntKerja, 'text-blue-600', 'border-blue-200 dark:border-blue-900'],
+                ['Terkunci Guard', cntKunci, cntKunci > 0 ? 'text-red-600 animate-pulse' : 'text-slate-400', cntKunci > 0 ? 'border-red-400 bg-red-50/50 dark:bg-red-950/30' : 'border-slate-200 dark:border-slate-800'],
+                ['Selesai', cntSelesai, 'text-emerald-600', 'border-emerald-200 dark:border-emerald-900']
+            ].map(([lbl, val, cls, bdr]) => `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border ${bdr} p-4 shadow-sm text-center">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">${lbl}</div>
+                    <div class="text-2xl font-black mt-1 ${cls}">${val}</div>
+                </div>`).join('');
+
+            const filtered = rows
+                .filter(r => (!classFilter || r.className === classFilter) && (!statusFilter || r.status === statusFilter))
+                .sort((a, b) => {
+                    const order = { terkunci: 0, mengerjakan: 1, belum: 2, selesai: 3 };
+                    return (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.name.localeCompare(b.name);
+                });
+
+            const tbody = document.getElementById('mon-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada siswa yang sesuai filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r, i) => {
+                let stBadge = '<span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">Belum Masuk</span>';
+                if (r.status === 'mengerjakan') stBadge = '<span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i>Mengerjakan</span>';
+                else if (r.status === 'terkunci') stBadge = '<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse"><i class="fa-solid fa-lock mr-1"></i>TERKUNCI GUARD</span>';
+                else if (r.status === 'selesai') stBadge = '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold"><i class="fa-solid fa-check mr-1"></i>Selesai</span>';
+
+                const guardTxt = r.violationCount > 0
+                    ? `<div class="text-red-600 dark:text-red-400 font-extrabold">${r.violationCount}x Pelanggaran</div>${r.lastViolation ? `<div class="text-[10px] text-slate-500 truncate max-w-[220px]" title="${esc(r.lastViolation)}">${esc(r.lastViolation)}</div>` : ''}`
+                    : '<span class="text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">Aman</span>';
+
+                return `
+                <tr class="${r.status === 'terkunci' ? 'bg-red-50/70 dark:bg-red-950/25' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}">
+                    <td class="px-4 py-3 font-bold text-slate-400">${i + 1}</td>
+                    <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">${esc(r.name)}</td>
+                    <td class="px-4 py-3 text-slate-500">${esc(r.className)}</td>
+                    <td class="px-4 py-3 text-center">${stBadge}</td>
+                    <td class="px-4 py-3 text-center font-bold text-indigo-600 dark:text-indigo-400">${esc(r.progressText)}</td>
+                    <td class="px-4 py-3">${guardTxt}</td>
+                    <td class="px-4 py-3 text-right text-slate-400 text-[11px]">${r.updatedAt ? new Date(r.updatedAt).toLocaleTimeString('id-ID') : '-'}</td>
+                </tr>`;
+            }).join('');
         }
 
         async function simulate10Students() {
@@ -2225,6 +2521,173 @@
                     <td class="px-4 py-3">${distHtml}</td>
                 </tr>`;
             }).join('');
+        }
+
+        function exportAnalysisExcel() {
+            if (!analysisSubs.length || !analysisQuiz) {
+                showToast('Belum ada data nilai untuk diekspor.');
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                showToast('Library SheetJS belum termuat, beralih ke Ekspor CSV...');
+                exportAnalysisCSV();
+                return;
+            }
+
+            const qs = analysisQuiz.questions || [];
+            const id = analysisQuiz.identity || {};
+            const sortedSubs = [...analysisSubs].sort((a, b) => (b.score || 0) - (a.score || 0));
+            const n = sortedSubs.length;
+
+            // --- SHEET 1: REKAP NILAI & KKTP ---
+            const s1Data = sortedSubs.map((s, i) => {
+                const kEval = evaluateKKTP(s.score || 0, id);
+                return {
+                    'No': i + 1,
+                    'Nama Siswa': s.studentName || '-',
+                    'Kelas': s.studentClass || '-',
+                    'Percobaan Ke': s.attemptNumber || 1,
+                    'Poin Diperoleh': Number(s.earnedPoints) || 0,
+                    'Poin Maks': Number(s.maxPoints) || 0,
+                    'Nilai Akhir': s.score ?? 0,
+                    'Status KKTP': kEval.label || s.kktpLabel || '-',
+                    'Tuntas': kEval.passed ? 'YA' : 'TIDAK',
+                    'Status Esai': s.needsEssayGrading ? 'Perlu Koreksi' : 'Selesai',
+                    'Pelanggaran Guard': Number(s.violationCount) || 0,
+                    'Detik Keluar': Number(s.totalAwaySeconds) || 0,
+                    'Waktu Selesai': new Date(s.submittedAt || Date.now()).toLocaleString('id-ID')
+                };
+            });
+            const ws1 = XLSX.utils.json_to_sheet(s1Data);
+            ws1['!cols'] = [
+                { wch: 5 }, { wch: 24 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 11 },
+                { wch: 12 }, { wch: 26 }, { wch: 9 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 20 }
+            ];
+
+            // --- SHEET 2: RINGKASAN STATISTIK, BLOOM & SOLO ---
+            const scores = sortedSubs.map(s => Number(s.score) || 0);
+            const mean = n ? scores.reduce((a, b) => a + b, 0) / n : 0;
+            const maxS = n ? Math.max(...scores) : 0;
+            const minS = n ? Math.min(...scores) : 0;
+            const stdDev = n ? Math.sqrt(scores.reduce((a, v) => a + Math.pow(v - mean, 2), 0) / n) : 0;
+            const passedCnt = sortedSubs.filter(s => evaluateKKTP(s.score || 0, id).passed).length;
+            const remedialCnt = n - passedCnt;
+            const masteryPct = n ? Math.round((passedCnt / n) * 100) : 0;
+
+            const s2Rows = [
+                ['RINGKASAN EVALUASI UJIAN — ODHÈNG PORTAL', ''],
+                ['Judul Ujian', analysisQuiz.quizTitle || '-'],
+                ['Sekolah', id.schoolName || currentSchool?.name || '-'],
+                ['Mata Pelajaran', id.subject || '-'],
+                ['Kelas / Jenjang', id.grade || '-'],
+                ['Jumlah Butir Soal', qs.length],
+                ['Jumlah Peserta', n],
+                ['', ''],
+                ['STATISTIK NILAI', 'NILAI'],
+                ['Rata-Rata (Mean)', Number(mean.toFixed(2))],
+                ['Nilai Tertinggi', maxS],
+                ['Nilai Terendah', minS],
+                ['Simpangan Baku (StdDev)', Number(stdDev.toFixed(2))],
+                ['Jumlah Siswa Tuntas', passedCnt],
+                ['Jumlah Siswa Remedial', remedialCnt],
+                ['Ketuntasan Klasikal (%)', masteryPct + '%'],
+                ['', ''],
+                ['CAPAIAN TAKSONOMI BLOOM', 'PERSENTASE (%)']
+            ];
+
+            const calcTaxoMap = (field) => {
+                const map = {};
+                sortedSubs.forEach(s => (s.details || []).forEach(d => {
+                    const key = d[field] || 'Lainnya';
+                    if (!map[key]) map[key] = { got: 0, max: 0 };
+                    map[key].got += Number(d.score) || 0;
+                    map[key].max += Number(d.maxScore) || 0;
+                }));
+                return Object.entries(map).map(([k, v]) => [k, v.max ? Math.round((v.got / v.max) * 100) + '%' : '0%']);
+            };
+            calcTaxoMap('bloom').forEach(r => s2Rows.push(r));
+            s2Rows.push(['', '']);
+            s2Rows.push(['CAPAIAN TAKSONOMI SOLO', 'PERSENTASE (%)']);
+            calcTaxoMap('solo').forEach(r => s2Rows.push(r));
+
+            const ws2 = XLSX.utils.aoa_to_sheet(s2Rows);
+            ws2['!cols'] = [{ wch: 32 }, { wch: 38 }];
+
+            // --- SHEET 3: ANALISIS BUTIR SOAL ---
+            const groupSize = Math.max(1, Math.round(n * 0.27));
+            const upperGroup = sortedSubs.slice(0, groupSize);
+            const lowerGroup = sortedSubs.slice(n - groupSize);
+
+            const s3Data = qs.map((q, qi) => {
+                const nType = normalizeQType(q.type);
+                const maxW = Number(q.weight) || 10;
+                const getDet = (sub) => (sub.details || []).find(d => d.origIndex === qi);
+                const sumAll = sortedSubs.reduce((a, s) => a + (Number(getDet(s)?.score) || 0), 0);
+                const P = (n * maxW) > 0 ? sumAll / (n * maxW) : 0;
+                const pLabel = P > 0.70 ? 'Mudah' : (P >= 0.30 ? 'Sedang' : 'Sulit');
+                const pUpper = upperGroup.reduce((a, s) => a + (Number(getDet(s)?.score) || 0), 0) / (upperGroup.length * maxW);
+                const pLower = lowerGroup.reduce((a, s) => a + (Number(getDet(s)?.score) || 0), 0) / (lowerGroup.length * maxW);
+                const D = n >= 2 ? (pUpper - pLower) : 0;
+                let decLabel = 'Diterima';
+                if (D < 0.20) decLabel = 'Dibuang / Ganti';
+                else if (D < 0.30) decLabel = 'Perlu Revisi';
+
+                let distText = 'Khusus PG';
+                if (nType === 'pg' && Array.isArray(q.options)) {
+                    const counts = q.options.map(() => 0);
+                    sortedSubs.forEach(s => {
+                        const idx = getDet(s)?.selectedOrigOptIdx;
+                        if (typeof idx === 'number' && idx >= 0 && idx < counts.length) counts[idx]++;
+                    });
+                    distText = q.options.map((o, oi) => {
+                        const pct = Math.round((counts[oi] / n) * 100);
+                        return `${LETTERS[oi]}:${pct}%${o.isCorrect ? '(Kunci)' : ''}`;
+                    }).join(' | ');
+                }
+
+                return {
+                    'No Soal': qi + 1,
+                    'Tipe Soal': getTypeLabel(nType),
+                    'Bloom': q.bloom || '-',
+                    'SOLO': q.solo || '-',
+                    'Bobot': maxW,
+                    'Indeks Kesukaran (P)': Number(P.toFixed(2)),
+                    'Kategori Kesukaran': pLabel,
+                    'Daya Pembeda (D)': Number(D.toFixed(2)),
+                    'Keputusan': decLabel,
+                    'Distribusi Opsi (PG)': distText
+                };
+            });
+            const ws3 = XLSX.utils.json_to_sheet(s3Data);
+            ws3['!cols'] = [
+                { wch: 9 }, { wch: 22 }, { wch: 14 }, { wch: 16 }, { wch: 8 },
+                { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 36 }
+            ];
+
+            // --- SHEET 4: MATRIKS SKOR SISWA PER BUTIR SOAL ---
+            const s4Header = ['No', 'Nama Siswa', 'Kelas', 'Nilai Akhir', ...qs.map((_, qi) => `S${qi + 1}`)];
+            const s4Rows = [s4Header];
+            sortedSubs.forEach((s, idx) => {
+                const row = [idx + 1, s.studentName || '-', s.studentClass || '-', s.score ?? 0];
+                qs.forEach((_, qi) => {
+                    const det = (s.details || []).find(d => d.origIndex === qi);
+                    row.push(det ? (Number(det.score) || 0) : 0);
+                });
+                s4Rows.push(row);
+            });
+            const ws4 = XLSX.utils.aoa_to_sheet(s4Rows);
+            ws4['!cols'] = [{ wch: 5 }, { wch: 24 }, { wch: 12 }, { wch: 11 }, ...qs.map(() => ({ wch: 6 }))];
+
+            // --- RAKIT WORKBOOK & UNDUH ---
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws1, 'Rekap_Nilai');
+            XLSX.utils.book_append_sheet(wb, ws2, 'Ringkasan_Statistik');
+            XLSX.utils.book_append_sheet(wb, ws3, 'Analisis_Butir_Soal');
+            XLSX.utils.book_append_sheet(wb, ws4, 'Matriks_Skor_Siswa');
+
+            const safeTitle = (analysisQuiz?.quizTitle || 'Ujian').replace(/[^a-z0-9]/gi, '_').slice(0, 45);
+            XLSX.writeFile(wb, `ODHENG_Analisis_${safeTitle}.xlsx`);
+            showToast('Workbook Excel Multi-Sheet (.xlsx) berhasil diunduh!');
         }
 
         function exportAnalysisCSV() {
