@@ -26,6 +26,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
+    <!-- Konfigurasi Multi-Server ODHÈNG -->
+    <script src="servers.js"></script>
+
     <style>
         :root {
             --odheng-maroon: #8b1e24;
@@ -76,6 +79,7 @@
                 <div class="flex items-center gap-2">
                     <h1 class="text-lg font-extrabold tracking-wide text-white leading-tight truncate">ODHÈNG</h1>
                     <span class="odheng-badge text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0">STUDIO</span>
+                    <span id="nav-server-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/40 uppercase shrink-0">SRV-1</span>
                 </div>
                 <p class="text-[10px] sm:text-[11px] text-slate-300 font-medium hidden sm:block truncate">Olah Data Hasil Evaluasi Nilai Guru</p>
             </div>
@@ -697,6 +701,16 @@
             <div id="auth-alert-box" class="hidden mx-6 mt-4 p-3 rounded-xl text-xs font-semibold border"></div>
 
             <div id="auth-main-content" class="hidden p-6 space-y-4">
+                <!-- Pemilih Server Sekolah (Multi-Server) -->
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 text-xs" title="Server Aktif">
+                        <i class="fa-solid fa-server"></i>
+                    </span>
+                    <div class="flex-1 min-w-0">
+                        <label for="server-select-auth" class="block text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">Server Sekolah Aktif</label>
+                        <select id="server-select-auth" onchange="switchOdhengServer(this.value)" class="w-full bg-transparent text-xs font-extrabold text-slate-800 outline-none cursor-pointer truncate"></select>
+                    </div>
+                </div>
                 <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
                     <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login" class="py-2 rounded-lg font-bold bg-white text-blue-700 shadow-sm transition-all">Masuk</button>
                     <button type="button" onclick="switchAuthTab('reg-school')" id="auth-tab-reg-school" class="py-2 rounded-lg font-semibold text-slate-600 hover:text-slate-800 transition-all">Daftar Sekolah</button>
@@ -851,14 +865,23 @@
         // =========================================================================
         // 1. KONFIGURASI FIREBASE & STATE AUTENTIKASI
         // =========================================================================
-        const firebaseConfig = {
-  apiKey: "AIzaSyATEkXujfP-Jmxw6Z45QveTNIqLoWwPA_w",
-  authDomain: "odheng-8ad21.firebaseapp.com",
-  projectId: "odheng-8ad21",
-  storageBucket: "odheng-8ad21.firebasestorage.app",
-  messagingSenderId: "710095848814",
-  appId: "1:710095848814:web:0d6171c5b08fb21e40ed7f"
-};
+const fallbackFirebaseConfig = {
+            apiKey: "AIzaSyATEkXujfP-Jmxw6Z45QveTNIqLoWwPA_w",
+            authDomain: "odheng-8ad21.firebaseapp.com",
+            projectId: "odheng-8ad21",
+            storageBucket: "odheng-8ad21.firebasestorage.app",
+            messagingSenderId: "710095848814",
+            appId: "1:710095848814:web:0d6171c5b08fb21e40ed7f"
+        };
+        const activeServer = (window.OdhengServer && window.OdhengServer.getActive()) || {
+            id: 'srv1', shortLabel: 'SRV-1', name: 'Server 1 — Utama', region: 'Utama',
+            firebaseConfig: fallbackFirebaseConfig
+        };
+        const firebaseConfig = activeServer.firebaseConfig || fallbackFirebaseConfig;
+
+        function switchOdhengServer(serverId) {
+            if (window.OdhengServer) window.OdhengServer.switchTo(serverId);
+        }
 
         let db = null;
         let auth = null;
@@ -3584,6 +3607,7 @@ ${kktpTbl}
         // 13. BOOTSTRAP
         // =========================================================================
         window.onload = function () {
+            if (window.OdhengServer) window.OdhengServer.populateSelector('server-select-auth', 'nav-server-pill');
             renderIdentityForm();
             renderKopPreviewUI();
             renderShuffleButtons();
