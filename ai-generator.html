@@ -117,8 +117,8 @@
                     <i class="fa-solid fa-moon" id="dark-mode-icon"></i>
                 </button>
 
-                <!-- Back to Editor -->
-                <a href="studio.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 shadow-sm transition-colors">
+                <!-- Back to Editor (Auto-Sync Soal jika ada) -->
+                <a href="studio.html" onclick="return goBackToStudio(event)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 shadow-sm transition-colors">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>ODHÈNG Studio</span>
                 </a>
@@ -451,7 +451,7 @@
                             <!-- Quiz Header Summary -->
                             <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
                                 <div class="min-w-0 flex-1">
-                                    <input type="text" id="res-quiz-title" class="w-full bg-transparent font-extrabold text-base text-slate-800 dark:text-white outline-none focus:underline" value="">
+                                    <input type="text" id="res-quiz-title" oninput="syncQuizTitleEdit(this.value)" class="w-full bg-transparent font-extrabold text-base text-slate-800 dark:text-white outline-none focus:underline" value="">
                                     <p id="res-quiz-meta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
@@ -531,7 +531,7 @@
                 </p>
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">URL Proxy Cloudflare Worker (Disarankan)</label>
-                    <input type="url" id="input-proxy-url" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="https://odheng-ai-proxy.xxx.workers.dev">
+                    <input type="url" id="input-proxy-url" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="https://odheng-ai-proxy.sugiyonoyoyon.workers.dev">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Gemini API Key Pribadi (Cadangan / Opsional)</label>
@@ -784,7 +784,7 @@ const fallbackFirebaseConfig = {
         }
 
         // Ganti URL di bawah ini dengan URL Cloudflare Worker milik sekolah/kabupaten Anda:
-        const DEFAULT_AI_PROXY_URL = "https://odheng-ai-proxy.GANTI-SUBDOMAIN-ANDA.workers.dev";
+        const DEFAULT_AI_PROXY_URL = "https://odheng-ai-proxy.sugiyonoyoyon.workers.dev";
 
         function getActiveProxyUrl() {
             const saved = (localStorage.getItem('quizgen_ai_proxy_url') || '').trim();
@@ -1830,17 +1830,21 @@ Total: ${total} soal.`;
                 </article>`;
             }).join('');
 
-            // Render KaTeX formulas ($...$ and $$...$$)
+            // Render KaTeX formulas ($...$, $$...$$, \(...\), \[...\])
             if (window.renderMathInElement) {
                 renderMathInElement(container, {
                     delimiters: [
                         { left: '$$', right: '$$', display: true },
+                        { left: '\\[', right: '\\]', display: true },
                         { left: '$', right: '$', display: false },
                         { left: '\\(', right: '\\)', display: false }
                     ],
                     throwOnError: false
                 });
             }
+
+            // Auto-cadangkan ke localStorage agar sinkronisasi lintas tab & tombol kembali tidak kehilangan soal
+            syncGeneratedToLocalStorage(true);
         }
 
         // =========================================================================
@@ -1926,15 +1930,20 @@ Total: ${total} soal.`;
             });
         }
 
-        // Action 1: Kirim ke ODHÈNG Studio (studio.html?fromAI=1) — 0 Kuota Firebase!
-        function sendToQuizGenEditor() {
-            const qs = AppState.generatedQuiz.questions || [];
-            if (qs.length === 0) { showToast("Belum ada soal untuk dikirim."); return; }
+        function syncQuizTitleEdit(val) {
+            AppState.generatedQuiz.title = val;
+            syncGeneratedToLocalStorage(true);
+        }
 
-            const titleVal = document.getElementById('res-quiz-title').value.trim() || AppState.generatedQuiz.title;
+        function syncGeneratedToLocalStorage(silent = true) {
+            const qs = AppState.generatedQuiz.questions || [];
+            if (qs.length === 0) return false;
+
+            const titleInput = document.getElementById('res-quiz-title');
+            const titleVal = (titleInput && titleInput.value.trim()) || AppState.generatedQuiz.title || 'Asesmen Hasil AI';
             const transferPackage = {
                 quizTitle: titleVal,
-                quizDesc: AppState.generatedQuiz.description,
+                quizDesc: AppState.generatedQuiz.description || '',
                 identity: buildIdentityPayload(),
                 questions: qs,
                 editorQuestions: mapToQuizGenEditorFormat(qs),
@@ -1942,11 +1951,34 @@ Total: ${total} soal.`;
             };
 
             try {
-                localStorage.setItem('quizgen_ai_transfer', JSON.stringify(transferPackage));
-                showToast("Paket soal tersimpan! Membuka ODHÈNG Studio...");
-                setTimeout(() => { window.location.href = 'studio.html?fromAI=1'; }, 500);
+                const payloadStr = JSON.stringify(transferPackage);
+                localStorage.setItem('quizgen_ai_transfer', payloadStr);
+                localStorage.setItem('quizgen_ai_last_generated', payloadStr);
+                return true;
             } catch (err) {
-                showErrorBanner("Gagal menyimpan ke penyimpanan lokal browser: " + err.message);
+                if (!silent) showErrorBanner("Gagal menyimpan ke penyimpanan lokal browser: " + err.message);
+                return false;
+            }
+        }
+
+        function goBackToStudio(event) {
+            const qs = AppState.generatedQuiz.questions || [];
+            if (qs.length > 0) {
+                if (event) event.preventDefault();
+                syncGeneratedToLocalStorage(true);
+                window.location.href = 'studio.html?fromAI=1';
+                return false;
+            }
+            return true;
+        }
+
+        // Action 1: Kirim ke ODHÈNG Studio (studio.html?fromAI=1) — 0 Kuota Firebase!
+        function sendToQuizGenEditor() {
+            const qs = AppState.generatedQuiz.questions || [];
+            if (qs.length === 0) { showToast("Belum ada soal untuk dikirim."); return; }
+            if (syncGeneratedToLocalStorage(false)) {
+                showToast("Paket soal tersimpan! Membuka ODHÈNG Studio...");
+                setTimeout(() => { window.location.href = 'studio.html?fromAI=1'; }, 400);
             }
         }
 
