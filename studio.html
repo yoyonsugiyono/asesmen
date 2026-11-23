@@ -765,10 +765,21 @@
                             <input type="password" id="qg-sch-pass" minlength="6" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="Min. 6 karakter">
                         </div>
                     </div>
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
                         <div class="text-[11px] text-amber-900 leading-relaxed">
                             <div class="font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-hand-holding-heart text-amber-600"></i> Donasi Seikhlasnya &amp; Aktivasi Sekolah</div>
-                            <p class="mt-0.5 opacity-90">Sekolah cukup berdonasi <b>seikhlasnya</b> untuk dukungan server &amp; pengembangan. Setelah konfirmasi ke Pengembang (Super Admin), masukkan <b>Kode Aktivasi</b> di bawah ini.</p>
+                            <p class="mt-0.5 opacity-90">Sekolah cukup berdonasi <b>seikhlasnya</b> untuk dukungan server &amp; pengembangan melalui:</p>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs">
+                                <span class="inline-block px-2 py-0.5 rounded-md bg-sky-100 text-sky-700 font-extrabold text-[10px] uppercase mr-1">DANA</span>
+                                <span class="font-black tracking-wider text-slate-800 text-sm">082331769605</span>
+                                <div class="text-[10px] text-slate-500 mt-0.5">a.n. Yoyon Sugiyono (Pengembang ODHÈNG)</div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="copyDonationNumber()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-colors"><i class="fa-regular fa-copy mr-1"></i>Salin</button>
+                                <a href="https://wa.me/6282331769605?text=Halo%20Admin%20ODH%C3%88NG%2C%20saya%20ingin%20konfirmasi%20donasi%20seikhlasnya%20untuk%20Kode%20Aktivasi%20sekolah." target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors"><i class="fa-brands fa-whatsapp mr-1"></i>Konfirmasi</a>
+                            </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-extrabold text-amber-800 uppercase mb-1">Kode Aktivasi / Konfirmasi Donasi</label>
@@ -854,6 +865,7 @@
         let currentUserProfile = null;
         let currentSchoolDoc = null;
         let isGoogleOnboarding = false;
+        let isRegisteringSchool = false;
         let isDemoMode = false;
         const CHUNK_CHAR_LIMIT = 700000;
 
@@ -3177,6 +3189,15 @@ ${kktpTbl}
         // =========================================================================
         // 12. AUTENTIKASI MULTI-SEKOLAH (FIREBASE AUTH + MODE DEMO FALLBACK)
         // =========================================================================
+        function copyDonationNumber() {
+            const num = '082331769605';
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(num).then(() => showToast('Nomor DANA 082331769605 berhasil disalin!')).catch(() => showToast('DANA: ' + num));
+            } else {
+                showToast('Nomor DANA: ' + num);
+            }
+        }
+
         function genJoinCode(prefix) { return `${prefix}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`; }
 
         function showAuthAlert(msg, isError = true) {
@@ -3227,6 +3248,7 @@ ${kktpTbl}
 
         async function handleRegisterSchool(e) {
             e.preventDefault(); hideAuthAlert();
+            if (!db || !auth) { showAuthAlert('Firebase belum siap.'); return; }
             const adminName = document.getElementById('qg-sch-admin').value.trim();
             const npsn = document.getElementById('qg-sch-npsn').value.trim();
             const schoolName = document.getElementById('qg-sch-name').value.trim();
@@ -3235,9 +3257,15 @@ ${kktpTbl}
             const actCode = (document.getElementById('qg-sch-activation-code')?.value || '').trim().toUpperCase();
             if (!actCode) { showAuthAlert('Masukkan Kode Aktivasi / Konfirmasi Donasi dari Super Admin.'); return; }
 
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Memverifikasi & Mendaftarkan...'; }
+
+            let createdNewAuthUser = null;
+            isRegisteringSchool = true;
             try {
-                // 1. Validasi Kode Aktivasi (Konfirmasi Donasi Seikhlasnya)
-                const codeSnap = await db.collection('activation_codes').doc(actCode).get();
+                // 1. Validasi Kode Aktivasi (Konfirmasi Donasi Seikhlasnya) SEBELUM membuat akun
+                const codeRef = db.collection('activation_codes').doc(actCode);
+                const codeSnap = await codeRef.get();
                 if (!codeSnap.exists) {
                     showAuthAlert('Kode Aktivasi tidak ditemukan. Silakan konfirmasi donasi seikhlasnya ke Pengembang untuk mendapatkan kode.');
                     return;
@@ -3248,38 +3276,53 @@ ${kktpTbl}
                 }
 
                 // 2. Cek duplikasi NPSN
-                const exist = await db.collection('schools').doc(npsn).get();
+                const schoolRef = db.collection('schools').doc(npsn);
+                const exist = await schoolRef.get();
                 if (exist.exists) { showAuthAlert(`NPSN ${npsn} sudah terdaftar. Gunakan tab "Gabung Guru".`); return; }
 
-                // 3. Buat akun Auth & profil sekolah
+                // 3. Buat akun Auth (jika belum login Google)
                 let user = auth.currentUser;
                 if (!user) {
                     const cred = await auth.createUserWithEmailAndPassword(document.getElementById('qg-sch-email').value.trim(), document.getElementById('qg-sch-pass').value);
                     user = cred.user;
+                    createdNewAuthUser = user;
                 }
+
+                // 4. Tulis Sekolah + Profil Admin + Tandai Kode Terpakai secara ATOMIK (WriteBatch)
                 const teacherJoinCode = genJoinCode('GR');
                 const studentJoinCode = genJoinCode('SW');
-                await db.collection('schools').doc(npsn).set({
+                const batch = db.batch();
+                batch.set(schoolRef, {
                     schoolId: npsn, name: schoolName, level, status: 'active',
                     teacherJoinCode, studentJoinCode, proctorPin: 'ODH123',
                     activationCode: actCode,
                     classes: classes.length ? classes : ['Kelas 5A'],
                     adminUid: user.uid, createdAt: Date.now()
                 });
-                await db.collection('users').doc(user.uid).set({
+                batch.set(db.collection('users').doc(user.uid), {
                     uid: user.uid, name: adminName, email: user.email || '',
                     role: 'admin_sekolah', schoolId: npsn, schoolName, status: 'active', createdAt: Date.now()
                 });
-                // 4. Tandai kode aktivasi telah terpakai
-                await db.collection('activation_codes').doc(actCode).update({
+                batch.update(codeRef, {
                     used: true, usedByNpsn: npsn, usedBySchool: schoolName, usedAt: Date.now()
                 });
+                await batch.commit();
 
                 isGoogleOnboarding = false;
+                isRegisteringSchool = false;
                 await loadAuthenticatedProfile(user);
                 showToast(`Terima kasih atas donasi Anda! Sekolah ${schoolName} berhasil diaktifkan.`);
             } catch (err) {
-                showAuthAlert("Gagal daftar sekolah: " + err.message);
+                if (createdNewAuthUser) {
+                    try { await createdNewAuthUser.delete(); } catch (_) { try { await auth.signOut(); } catch (__) {} }
+                }
+                const hint = (err.code === 'permission-denied' || String(err.message || '').includes('permissions'))
+                    ? 'Izin database ditolak. Pastikan Firestore Rules untuk koleksi activation_codes sudah di-Publish.'
+                    : err.message;
+                showAuthAlert("Gagal daftar sekolah: " + hint);
+            } finally {
+                isRegisteringSchool = false;
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Daftarkan Sekolah & Buat Kode Gabung'; }
             }
         }
 
@@ -3421,6 +3464,7 @@ ${kktpTbl}
 
             auth.onAuthStateChanged(async (user) => {
                 resolved = true; clearTimeout(t);
+                if (isRegisteringSchool) return;
                 if (user) {
                     await loadAuthenticatedProfile(user);
                 } else if (!isDemoMode) {
