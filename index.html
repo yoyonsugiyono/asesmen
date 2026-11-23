@@ -36,6 +36,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
+    <!-- Konfigurasi Multi-Server ODHÈNG -->
+    <script src="servers.js"></script>
+
     <style>
         :root {
             --odheng-maroon: #8b1e24;
@@ -145,6 +148,16 @@
 
             <!-- Main Student Auth Body -->
             <div id="auth-body" class="hidden p-6 space-y-4">
+                <!-- Pemilih Server Sekolah (Multi-Server) -->
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 text-xs" title="Server Aktif">
+                        <i class="fa-solid fa-server"></i>
+                    </span>
+                    <div class="flex-1 min-w-0">
+                        <label for="server-select-auth" class="block text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">Server Sekolah</label>
+                        <select id="server-select-auth" onchange="switchOdhengServer(this.value)" class="w-full bg-transparent text-xs font-extrabold text-slate-800 dark:text-white outline-none cursor-pointer truncate"></select>
+                    </div>
+                </div>
                 <!-- 2 Tabs: Masuk vs Gabung Siswa -->
                 <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
                     <button type="button" id="stab-login" onclick="switchStudentTab('login')" class="py-2 rounded-lg font-bold bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm">Masuk Siswa</button>
@@ -290,6 +303,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-lg font-extrabold tracking-wide text-white truncate">ODHÈNG</h1>
                         <span class="odheng-badge text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0">CBT SISWA</span>
+                        <span id="nav-server-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/40 uppercase shrink-0">SRV-1</span>
                         <span id="nav-demo-pill" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 uppercase">Demo</span>
                     </div>
                     <p id="nav-school-name" class="text-[11px] text-slate-300 truncate font-medium">Ruang Ujian Online</p>
@@ -558,7 +572,7 @@
         // =========================================================================
         // 1. KONFIGURASI FIREBASE (PROYEK AKTIF odheng-8ad21) & STATE GLOBAL
         // =========================================================================
-        const firebaseConfig = {
+const fallbackFirebaseConfig = {
             apiKey: "AIzaSyATEkXujfP-Jmxw6Z45QveTNIqLoWwPA_w",
             authDomain: "odheng-8ad21.firebaseapp.com",
             projectId: "odheng-8ad21",
@@ -566,6 +580,15 @@
             messagingSenderId: "710095848814",
             appId: "1:710095848814:web:0d6171c5b08fb21e40ed7f"
         };
+        const activeServer = (window.OdhengServer && window.OdhengServer.getActive()) || {
+            id: 'srv1', shortLabel: 'SRV-1', name: 'Server 1 — Utama', region: 'Utama',
+            firebaseConfig: fallbackFirebaseConfig
+        };
+        const firebaseConfig = activeServer.firebaseConfig || fallbackFirebaseConfig;
+
+        function switchOdhengServer(serverId) {
+            if (window.OdhengServer) window.OdhengServer.switchTo(serverId);
+        }
 
         let db = null;
         let auth = null;
@@ -2353,6 +2376,7 @@
         // =========================================================================
         window.onload = function () {
             initDarkMode();
+            if (window.OdhengServer) window.OdhengServer.populateSelector('server-select-auth', 'nav-server-pill');
 
             // Jika dibuka melalui ODHÈNG ExamBro (APK), sembunyikan Google Popup & link Portal Guru
             if (IS_EXAMBRO) {
