@@ -534,8 +534,12 @@
                     <input type="url" id="input-proxy-url" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="https://odheng-ai-proxy.sugiyonoyoyon.workers.dev">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Gemini API Key Pribadi (Cadangan / Opsional)</label>
-                    <input type="password" id="input-gemini-key" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" placeholder="AIzaSy... (kosongkan jika pakai Proxy)">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">Gemini API Key Pribadi / Multi-Key (Opsional)</label>
+                        <button type="button" onclick="toggleApiKeyMask()" id="btn-toggle-key-mask" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"><i class="fa-regular fa-eye mr-0.5"></i> Tampilkan</button>
+                    </div>
+                    <textarea id="input-gemini-key" rows="3" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-mono outline-none focus:border-emerald-500 resize-y" style="-webkit-text-security: disc;" placeholder="AIzaSyKey1, AIzaSyKey2&#10;atau satu API Key per baris (otomatis pindah jika limit/tidak aktif)"></textarea>
+                    <p class="text-[10px] text-slate-400 mt-1">Pisahkan dengan koma atau baris baru. Jika kunci pertama kena limit (429) atau tidak aktif, sistem otomatis mencoba kunci berikutnya.</p>
                 </div>
             </div>
             <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
@@ -806,16 +810,43 @@ const fallbackFirebaseConfig = {
             document.getElementById('modal-apikey').classList.add('hidden');
         }
 
+        function parseApiKeyList(rawStr) {
+            return String(rawStr || '')
+                .split(/[\n,]+/)
+                .map(k => k.trim())
+                .filter(Boolean);
+        }
+
+        function toggleApiKeyMask() {
+            const ta = document.getElementById('input-gemini-key');
+            const btn = document.getElementById('btn-toggle-key-mask');
+            if (!ta || !btn) return;
+            const isMasked = ta.style.webkitTextSecurity === 'disc';
+            ta.style.webkitTextSecurity = isMasked ? 'none' : 'disc';
+            btn.innerHTML = isMasked
+                ? '<i class="fa-regular fa-eye-slash mr-0.5"></i> Sembunyikan'
+                : '<i class="fa-regular fa-eye mr-0.5"></i> Tampilkan';
+        }
+
         function saveApiKey() {
             const proxyVal = document.getElementById('input-proxy-url').value.trim().replace(/\/+$/, '');
-            const keyVal = document.getElementById('input-gemini-key').value.trim();
+            const rawKeyInput = document.getElementById('input-gemini-key').value;
+            const keyList = parseApiKeyList(rawKeyInput);
+            const keyVal = keyList.join(', ');
+
             if (proxyVal) localStorage.setItem('quizgen_ai_proxy_url', proxyVal);
             else localStorage.removeItem('quizgen_ai_proxy_url');
 
             if (keyVal) localStorage.setItem('quizgen_gemini_apikey', keyVal);
             else localStorage.removeItem('quizgen_gemini_apikey');
 
-            showToast(proxyVal ? "URL Proxy Cloudflare Worker tersimpan!" : (keyVal ? "API Key Gemini tersimpan di browser." : "Kembali ke pengaturan bawaan."));
+            if (keyList.length > 0) {
+                showToast(`${keyList.length} API Key Gemini tersimpan (otomatis rotasi/failover)!`);
+            } else if (proxyVal) {
+                showToast("URL Proxy Cloudflare Worker tersimpan!");
+            } else {
+                showToast("Kembali ke pengaturan bawaan.");
+            }
             closeApiKeyModal();
         }
 
@@ -1211,20 +1242,56 @@ const fallbackFirebaseConfig = {
             return out;
         }
 
-        async function fetchGeminiWithBackoff(payload, maxRetries = 4) {
-            const customKey = (localStorage.getItem('quizgen_gemini_apikey') || '').trim();
+        async function fetchGeminiWithBackoff(payload, maxRetries = 2) {
+            const keyList = parseApiKeyList(localStorage.getItem('quizgen_gemini_apikey') || '');
             const proxyUrl = getActiveProxyUrl();
-            const url = (!customKey && proxyUrl)
-                ? proxyUrl
-                : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${customKey}`;
+            const bodyStr = JSON.stringify(payload);
+            const model = 'gemini-3-flash-preview';
 
+            // Jika ada daftar Multi-Key pribadi di browser -> coba setiap key dengan failover otomatis
+            if (keyList.length > 0) {
+                let lastErr = new Error("Semua API Key gagal merespons.");
+                for (let kIdx = 0; kIdx < keyList.length; kIdx++) {
+                    const apiKey = keyList[kIdx];
+                    const directUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    let delay = 700;
+
+                    for (let attempt = 0; attempt < maxRetries; attempt++) {
+                        try {
+                            const res = await fetch(directUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: bodyStr
+                            });
+                            if (res.ok) return await res.json();
+
+                            const errTxt = await res.text();
+                            lastErr = new Error(`Key #${kIdx + 1} HTTP ${res.status}: ${errTxt}`);
+
+                            // Jika limit (429), kunci tidak valid/nonaktif (400/401/403), pindah ke API Key berikutnya
+                            if ([400, 401, 403, 429].includes(res.status)) break;
+                            if (res.status < 500) break;
+                        } catch (err) {
+                            lastErr = err;
+                        }
+                        if (attempt < maxRetries - 1) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                        }
+                    }
+                }
+                throw lastErr;
+            }
+
+            // Jalur utama: Proxy Cloudflare Worker (sudah mendukung multi-key di sisi server)
+            const targetUrl = proxyUrl || `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=`;
             let delay = 1000;
-            for (let attempt = 0; attempt < maxRetries; attempt++) {
+            for (let attempt = 0; attempt < 4; attempt++) {
                 try {
-                    const res = await fetch(url, {
+                    const res = await fetch(targetUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
+                        body: bodyStr
                     });
                     if (res.ok) return await res.json();
                     if (res.status !== 429 && res.status < 500) {
@@ -1232,7 +1299,7 @@ const fallbackFirebaseConfig = {
                         throw new Error(`HTTP ${res.status}: ${errTxt}`);
                     }
                 } catch (err) {
-                    if (attempt === maxRetries - 1) throw err;
+                    if (attempt === 3) throw err;
                 }
                 await new Promise(r => setTimeout(r, delay));
                 delay *= 2;
