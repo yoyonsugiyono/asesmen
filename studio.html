@@ -1039,8 +1039,71 @@
         }
 
         // =========================================================================
-        // 4. KONEKSI MODULAR DENGAN ai-generator.html
+        // 4. KONEKSI MODULAR DENGAN ai-generator.html (+ SIMPAN SESI KUIS AKTIF)
         // =========================================================================
+        const STUDIO_SESSION_KEY = 'quizgen_studio_session';
+
+        function saveStudioSessionBeforeAI() {
+            const realQuestions = (AppState.questions || []).filter(q => !q._isDefaultSample);
+            if (realQuestions.length === 0 && !currentQuizId) {
+                localStorage.removeItem(STUDIO_SESSION_KEY);
+                return;
+            }
+            const sessionPayload = {
+                currentQuizId: currentQuizId || null,
+                appState: {
+                    ...AppState,
+                    questions: realQuestions
+                },
+                savedAt: Date.now()
+            };
+            try {
+                const compressed = LZString.compressToUTF16(JSON.stringify(sessionPayload));
+                localStorage.setItem(STUDIO_SESSION_KEY, compressed);
+            } catch (e) {
+                console.warn("Gagal menyimpan sesi editor ke localStorage:", e.message);
+            }
+        }
+
+        function restoreStudioSessionIfAny() {
+            const raw = localStorage.getItem(STUDIO_SESSION_KEY);
+            if (!raw) return false;
+            try {
+                const jsonStr = LZString.decompressFromUTF16(raw) || raw;
+                const session = JSON.parse(jsonStr);
+                // Abaikan sesi jika sudah lebih dari 12 jam
+                if (!session || !session.appState || (Date.now() - (session.savedAt || 0)) > 12 * 60 * 60 * 1000) {
+                    localStorage.removeItem(STUDIO_SESSION_KEY);
+                    return false;
+                }
+                const loaded = session.appState;
+                AppState = {
+                    quizTitle: loaded.quizTitle || 'Asesmen Latihan Pemahaman',
+                    quizDesc: loaded.quizDesc || '',
+                    identity: { ...getDefaultIdentity(), ...(loaded.identity || {}) },
+                    settings: {
+                        status: 'aktif', showScore: true, examToken: '', maxAttempts: 1,
+                        startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true,
+                        targetClasses: [], ...(loaded.settings || {})
+                    },
+                    questions: (loaded.questions || []).map(normalizeIncomingAIQuestion)
+                };
+                currentQuizId = session.currentQuizId || null;
+                document.getElementById('quiz-title').value = AppState.quizTitle;
+                document.getElementById('quiz-desc').value = AppState.quizDesc;
+                localStorage.removeItem(STUDIO_SESSION_KEY);
+                updateCloudSaveButtons();
+                renderIdentityForm();
+                renderShuffleButtons();
+                renderEditor();
+                return AppState.questions.length > 0;
+            } catch (e) {
+                console.warn("Gagal memulihkan sesi editor:", e.message);
+                localStorage.removeItem(STUDIO_SESSION_KEY);
+                return false;
+            }
+        }
+
         function openExternalAIGenerator() {
             const id = AppState.identity || getDefaultIdentity();
             const syncPayload = {
@@ -1063,8 +1126,9 @@
             };
             try {
                 localStorage.setItem('quizgen_identity_sync', JSON.stringify(syncPayload));
+                saveStudioSessionBeforeAI();
             } catch (e) {
-                console.warn("Gagal menyimpan sync identitas:", e.message);
+                console.warn("Gagal menyimpan sync identitas/sesi:", e.message);
             }
             window.location.href = 'ai-generator.html';
         }
@@ -1167,7 +1231,9 @@
                 if (isDefaultOnly) {
                     applyPendingAITransfer('replace');
                 } else {
-                    document.getElementById('ai-transfer-summary').textContent = `"${pendingAITransfer.quizTitle}" (${pendingAITransfer.questions.length} butir soal) siap diimpor ke editor.`;
+                    const existingCount = AppState.questions.filter(q => !q._isDefaultSample).length;
+                    const cloudTag = currentQuizId ? ' • Mode Edit Kuis Cloud aktif' : '';
+                    document.getElementById('ai-transfer-summary').textContent = `"${pendingAITransfer.quizTitle}" (${pendingAITransfer.questions.length} soal baru) siap digabungkan dengan ${existingCount} soal yang ada di editor${cloudTag}.`;
                     document.getElementById('ai-transfer-banner').classList.remove('hidden');
                 }
             } catch (e) {
@@ -1180,36 +1246,51 @@
 
         function applyPendingAITransfer(mode) {
             if (!pendingAITransfer) return;
-            if (pendingAITransfer.identity) {
-                const incoming = pendingAITransfer.identity;
-                AppState.identity = {
-                    ...getDefaultIdentity(),
-                    ...AppState.identity,
-                    ...incoming,
-                    phase: normalizePhaseKey(incoming.phase || incoming.fase || AppState.identity.phase),
-                    grade: incoming.grade || incoming.kelas || AppState.identity.grade,
-                    kktp: incoming.kktp ?? incoming.kktpManual ?? AppState.identity.kktp
-                };
-            }
+            const incomingCount = pendingAITransfer.questions.length;
 
             if (mode === 'replace') {
+                if (pendingAITransfer.identity) {
+                    const incoming = pendingAITransfer.identity;
+                    AppState.identity = {
+                        ...getDefaultIdentity(),
+                        ...AppState.identity,
+                        ...incoming,
+                        phase: normalizePhaseKey(incoming.phase || incoming.fase || AppState.identity.phase),
+                        grade: incoming.grade || incoming.kelas || AppState.identity.grade,
+                        kktp: incoming.kktp ?? incoming.kktpManual ?? AppState.identity.kktp
+                    };
+                }
                 AppState.quizTitle = pendingAITransfer.quizTitle;
                 AppState.quizDesc = pendingAITransfer.quizDesc;
                 AppState.questions = pendingAITransfer.questions;
+                currentQuizId = null;
                 document.getElementById('quiz-title').value = AppState.quizTitle;
                 document.getElementById('quiz-desc').value = AppState.quizDesc;
+                updateCloudSaveButtons();
             } else {
-                AppState.questions = [...AppState.questions.filter(q => !q._isDefaultSample), ...pendingAITransfer.questions];
+                // Mode 'append': pertahankan judul, identitas, pengaturan, dan currentQuizId kuis lama
+                const existing = AppState.questions.filter(q => !q._isDefaultSample);
+                const existingIds = new Set(existing.map(q => q.id));
+                const freshIncoming = pendingAITransfer.questions.map(q => {
+                    const copy = { ...q };
+                    if (existingIds.has(copy.id)) copy.id = generateId();
+                    existingIds.add(copy.id);
+                    return copy;
+                });
+                AppState.questions = [...existing, ...freshIncoming];
             }
 
-            const count = pendingAITransfer.questions.length;
             pendingAITransfer = null;
             localStorage.removeItem('quizgen_ai_transfer');
             document.getElementById('ai-transfer-banner').classList.add('hidden');
 
             renderIdentityForm();
             renderEditor();
-            showToast(`✨ ${count} soal dari Generator AI berhasil dimuat ke Editor!`);
+            if (mode === 'append') {
+                showToast(`✨ ${incomingCount} soal baru digabungkan! Total sekarang ${AppState.questions.length} soal.${currentQuizId ? " Klik 'Perbarui Kuis Ini' untuk menyimpan ke Cloud." : ""}`);
+            } else {
+                showToast(`✨ ${incomingCount} soal dari Generator AI berhasil dimuat ke Editor!`);
+            }
         }
 
         function dismissPendingAITransfer() {
@@ -2305,7 +2386,8 @@
                                 <p class="text-[11px] text-slate-500">${escapeHtml(item.date || '-')} • ${item.questionCount || 0} Soal • ${item.sizeKB || '-'} KB</p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="loadQuizFromDB('${item.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold">Muat</button>
+                                <button type="button" onclick="loadQuizFromDB('${item.id}', 'replace')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold" title="Buka kuis ini di editor">Muat</button>
+                                <button type="button" onclick="loadQuizFromDB('${item.id}', 'merge')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold" title="Gabungkan soal yang sedang ada di editor ke dalam kuis Cloud ini"><i class="fa-solid fa-plus mr-0.5"></i>Gabung</button>
                                 <button type="button" onclick="deleteQuizFromDB('${item.id}', this)" class="px-2.5 py-1.5 bg-red-50 hover:bg-red-500 text-red-500 hover:text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>`).join('');
@@ -2317,8 +2399,8 @@
 
         function closeDbModal() { document.getElementById('db-modal').classList.add('hidden'); }
 
-        async function loadQuizFromDB(quizId) {
-            showToast("Mengunduh kuis dari Firebase...");
+        async function loadQuizFromDB(quizId, mode = 'replace') {
+            showToast(mode === 'merge' ? "Mengunduh kuis Cloud untuk digabungkan..." : "Mengunduh kuis dari Firebase...");
             try {
                 const snap = await db.collection('quizzes_data').doc(quizId).get();
                 if (!snap.exists) { showToast("Data kuis tidak ditemukan."); return; }
@@ -2332,12 +2414,29 @@
                 }
                 const raw = LZString.decompressFromUTF16(compressed);
                 const loaded = JSON.parse(raw);
+                const cloudQuestions = (loaded.questions || []).map(normalizeIncomingAIQuestion);
+
+                let finalQuestions = cloudQuestions;
+                let addedCount = 0;
+                if (mode === 'merge') {
+                    const editorExtras = (AppState.questions || []).filter(q => !q._isDefaultSample);
+                    const usedIds = new Set(cloudQuestions.map(q => q.id));
+                    const safeExtras = editorExtras.map(q => {
+                        const copy = { ...q };
+                        if (usedIds.has(copy.id)) copy.id = generateId();
+                        usedIds.add(copy.id);
+                        return copy;
+                    });
+                    addedCount = safeExtras.length;
+                    finalQuestions = [...cloudQuestions, ...safeExtras];
+                }
+
                 AppState = {
                     quizTitle: loaded.quizTitle || 'Kuis',
                     quizDesc: loaded.quizDesc || '',
                     identity: { ...getDefaultIdentity(), ...(loaded.identity || {}) },
                     settings: { status: 'aktif', showScore: true, examToken: '', maxAttempts: 1, startTime: '', endTime: '', shuffleQuestions: true, shuffleOptions: true, targetClasses: [], ...(loaded.settings || {}) },
-                    questions: (loaded.questions || []).map(normalizeIncomingAIQuestion)
+                    questions: finalQuestions
                 };
                 document.getElementById('quiz-title').value = AppState.quizTitle;
                 document.getElementById('quiz-desc').value = AppState.quizDesc;
@@ -2347,7 +2446,11 @@
                 renderShuffleButtons();
                 renderEditor();
                 closeDbModal();
-                showToast("Kuis dimuat (Mode Edit aktif — klik Perbarui untuk menimpa tanpa duplikat).");
+                if (mode === 'merge') {
+                    showToast(`✨ ${addedCount} soal di editor digabungkan ke "${AppState.quizTitle}" (Total: ${finalQuestions.length} soal). Klik 'Perbarui Kuis Ini' untuk menyimpan!`);
+                } else {
+                    showToast("Kuis dimuat (Mode Edit aktif — klik Perbarui untuk menimpa tanpa duplikat).");
+                }
             } catch (err) {
                 showToast("Gagal memuat kuis: " + err.message);
             }
@@ -3484,7 +3587,8 @@ ${kktpTbl}
             renderIdentityForm();
             renderKopPreviewUI();
             renderShuffleButtons();
-            addQuestion('mcq', true);
+            const restored = restoreStudioSessionIfAny();
+            if (!restored) addQuestion('mcq', true);
             checkIncomingAITransfer();
             initAuthQuizGen();
         };
