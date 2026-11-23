@@ -38,6 +38,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
+    <!-- Konfigurasi Multi-Server ODHÈNG -->
+    <script src="servers.js"></script>
+
     <style>
         :root {
             --odheng-maroon: #8b1e24;
@@ -87,6 +90,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-lg font-extrabold tracking-wide text-white truncate">ODHÈNG</h1>
                         <span class="odheng-badge text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0">AI</span>
+                        <span id="nav-server-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/40 uppercase shrink-0">SRV-1</span>
                     </div>
                     <p class="text-[11px] text-slate-300 truncate">
                         Olah Data Hasil Evaluasi Nilai Guru • Bloom &amp; SOLO (Permendikdasmen 13/2025)
@@ -552,17 +556,26 @@
 
     <!-- ==================== APPLICATION SCRIPT ==================== -->
     <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.OdhengServer) window.OdhengServer.populateSelector(null, 'nav-server-pill');
+        });
+
         // =========================================================================
         // 1. FIREBASE CONFIGURATION & AUTH SESSION CHECK
         // =========================================================================
-        const firebaseConfig = {
-  apiKey: "AIzaSyATEkXujfP-Jmxw6Z45QveTNIqLoWwPA_w",
-  authDomain: "odheng-8ad21.firebaseapp.com",
-  projectId: "odheng-8ad21",
-  storageBucket: "odheng-8ad21.firebasestorage.app",
-  messagingSenderId: "710095848814",
-  appId: "1:710095848814:web:0d6171c5b08fb21e40ed7f"
-};
+const fallbackFirebaseConfig = {
+            apiKey: "AIzaSyATEkXujfP-Jmxw6Z45QveTNIqLoWwPA_w",
+            authDomain: "odheng-8ad21.firebaseapp.com",
+            projectId: "odheng-8ad21",
+            storageBucket: "odheng-8ad21.firebasestorage.app",
+            messagingSenderId: "710095848814",
+            appId: "1:710095848814:web:0d6171c5b08fb21e40ed7f"
+        };
+        const activeServer = (window.OdhengServer && window.OdhengServer.getActive()) || {
+            id: 'srv1', shortLabel: 'SRV-1', name: 'Server 1 — Utama', region: 'Utama',
+            firebaseConfig: fallbackFirebaseConfig
+        };
+        const firebaseConfig = activeServer.firebaseConfig || fallbackFirebaseConfig;
 
         let db = null;
         let auth = null;
