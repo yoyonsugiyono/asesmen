@@ -1057,11 +1057,18 @@
             <!-- Tabel Editor Jadwal -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
                 <datalist id="sched-proctor-datalist"></datalist>
-                <table class="w-full text-left text-xs min-w-[960px]">
+                <datalist id="sched-session-datalist">
+                    <option value="Sesi 1"></option>
+                    <option value="Sesi 2"></option>
+                    <option value="Sesi 3"></option>
+                    <option value="Sesi 4"></option>
+                </datalist>
+                <table class="w-full text-left text-xs min-w-[1060px]">
                     <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
                         <tr>
                             <th class="px-3 py-3 w-10 text-center">No</th>
                             <th class="px-3 py-3 w-36">Hari &amp; Tanggal</th>
+                            <th class="px-3 py-3 w-28">Sesi</th>
                             <th class="px-3 py-3 w-40">Jam Mulai – Selesai</th>
                             <th class="px-3 py-3">Paket Soal Database &amp; Mata Pelajaran</th>
                             <th class="px-3 py-3 w-36">Kelas / Rombel</th>
@@ -1510,6 +1517,12 @@
                     <span class="font-bold text-slate-500 uppercase text-[10px]">Filter Kelas:</span>
                     <select id="psched-class-filter" onchange="refreshPrintSchedulePreview()" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white outline-none">
                         <option value="">Semua Kelas</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-500 uppercase text-[10px]">Filter Sesi:</span>
+                    <select id="psched-session-filter" onchange="refreshPrintSchedulePreview()" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white outline-none">
+                        <option value="">Semua Sesi</option>
                     </select>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -3790,7 +3803,7 @@ const fallbackFirebaseConfig = {
         async function openExamScheduleView() {
             showView('view-exam-schedule');
             const tbody = document.getElementById('sched-tbody');
-            tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat daftar kuis &amp; jadwal sekolah...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat daftar kuis &amp; jadwal sekolah...</td></tr>`;
 
             try {
                 // Muat kuis sekolah & daftar guru untuk pilihan paket soal + pengawas
@@ -3841,6 +3854,7 @@ const fallbackFirebaseConfig = {
                     examScheduleRows = [{
                         id: 'sr_' + Date.now(),
                         date: getTodayIsoDate(0),
+                        session: 'Sesi 1',
                         startClock: '07:30',
                         endClock: '09:00',
                         quizId: scheduleQuizzesCache[0]?.id || '',
@@ -3862,7 +3876,7 @@ const fallbackFirebaseConfig = {
                 }
                 renderExamScheduleTable();
             } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-red-500">Gagal memuat jadwal: ${esc(err.message)}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-red-500">Gagal memuat jadwal: ${esc(err.message)}</td></tr>`;
             }
         }
 
@@ -3882,7 +3896,7 @@ const fallbackFirebaseConfig = {
             }
 
             if (visibleEntries.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">Belum ada jadwal${activeCls ? ' untuk <b>' + esc(activeCls) + '</b>' : ''}. Klik <b>+ Tambah Baris Jadwal</b> atau <b>Template 1 Minggu (6 Hari)</b> di atas.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">Belum ada jadwal${activeCls ? ' untuk <b>' + esc(activeCls) + '</b>' : ''}. Klik <b>+ Tambah Baris Jadwal</b> atau <b>Template 1 Minggu (6 Hari)</b> di atas.</td></tr>`;
                 return;
             }
 
@@ -3917,6 +3931,9 @@ const fallbackFirebaseConfig = {
                     <td class="px-3 py-2.5">
                         <div class="text-[10px] font-extrabold text-sky-600 dark:text-sky-400 uppercase mb-1">${esc(dayLabel)}</div>
                         <input type="date" value="${esc(row.date || '')}" onchange="updateScheduleRow(${idx}, 'date', this.value)" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs font-semibold outline-none focus:border-sky-500">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <input type="text" list="sched-session-datalist" value="${esc(row.session || 'Sesi 1')}" onchange="updateScheduleRow(${idx}, 'session', this.value)" placeholder="Sesi 1" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs font-bold outline-none focus:border-sky-500">
                     </td>
                     <td class="px-3 py-2.5">
                         <div class="flex items-center gap-1">
@@ -3975,11 +3992,19 @@ const fallbackFirebaseConfig = {
             const sameClassRows = activeCls ? examScheduleRows.filter(r => r.targetClass === activeCls) : examScheduleRows;
             const last = sameClassRows[sameClassRows.length - 1];
             const nextDate = last?.date || getTodayIsoDate(0);
-            const nextStart = last?.endClock === '09:00' ? '09:30' : '07:30';
-            const nextEnd = nextStart === '09:30' ? '11:00' : '09:00';
+            const lastSess = String(last?.session || '').trim();
+            let nextSession = 'Sesi 1';
+            let nextStart = '07:30';
+            let nextEnd = '09:00';
+            if (lastSess === 'Sesi 1' || last?.endClock === '09:00') {
+                nextSession = 'Sesi 2'; nextStart = '09:30'; nextEnd = '11:00';
+            } else if (lastSess === 'Sesi 2' || last?.endClock === '11:00') {
+                nextSession = 'Sesi 3'; nextStart = '11:30'; nextEnd = '13:00';
+            }
             examScheduleRows.push({
                 id: 'sr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 date: nextDate,
+                session: nextSession,
                 startClock: nextStart,
                 endClock: nextEnd,
                 quizId: '',
@@ -4007,10 +4032,11 @@ const fallbackFirebaseConfig = {
         function sortScheduleRows() {
             examScheduleRows.sort((a, b) =>
                 String(a.date || '').localeCompare(String(b.date || '')) ||
-                String(a.startClock || '').localeCompare(String(b.startClock || ''))
+                String(a.startClock || '').localeCompare(String(b.startClock || '')) ||
+                String(a.session || '').localeCompare(String(b.session || ''))
             );
             renderExamScheduleTable();
-            showToast('Jadwal diurutkan berdasarkan tanggal & jam.');
+            showToast('Jadwal diurutkan berdasarkan tanggal, jam & sesi.');
         }
 
         function clearAllScheduleRows(btnEl) {
@@ -4058,6 +4084,7 @@ const fallbackFirebaseConfig = {
                 generated.push({
                     id: `sr_w_${Date.now()}_${addedDays}`,
                     date: iso,
+                    session: 'Sesi 1',
                     startClock: '07:30',
                     endClock: '09:00',
                     quizId: q ? q.id : '',
@@ -4176,6 +4203,7 @@ const fallbackFirebaseConfig = {
             const schoolName = currentSchool?.name || 'SATUAN PENDIDIKAN';
             const npsn = currentSchool?.schoolId || '-';
             const clsFilter = document.getElementById('psched-class-filter')?.value || '';
+            const sessFilter = document.getElementById('psched-session-filter')?.value || '';
             const orient = document.getElementById('psched-orient')?.value || 'landscape';
             const useKop = document.getElementById('psched-use-kop')?.checked !== false;
             const showProctor = document.getElementById('psched-show-proctor')?.checked !== false;
@@ -4184,13 +4212,15 @@ const fallbackFirebaseConfig = {
             const signDt = formatIndoDateParts(sched.signDate);
             const dateLine = `${sched.city ? esc(sched.city) + ', ' : ''}${signDt.full}`;
 
-            const filteredRows = clsFilter
-                ? sched.rows.filter(r => !r.targetClass || r.targetClass === clsFilter)
-                : sched.rows;
+            const filteredRows = sched.rows.filter(r =>
+                (!clsFilter || !r.targetClass || r.targetClass === clsFilter) &&
+                (!sessFilter || (r.session || 'Sesi 1') === sessFilter)
+            );
 
             const sortedRows = [...filteredRows].sort((a, b) =>
                 String(a.date || '').localeCompare(String(b.date || '')) ||
-                String(a.startClock || '').localeCompare(String(b.startClock || ''))
+                String(a.startClock || '').localeCompare(String(b.startClock || '')) ||
+                String(a.session || '').localeCompare(String(b.session || ''))
             );
 
             const kopHtml = kopUrl
@@ -4209,13 +4239,14 @@ const fallbackFirebaseConfig = {
                     return `<tr>
                         <td style="text-align:center;font-weight:700;">${i + 1}</td>
                         <td><b>${esc(dt.dayName)}</b>,<br>${esc(dt.full)}</td>
+                        <td style="text-align:center;font-weight:700;white-space:nowrap;">${esc(r.session || 'Sesi 1')}</td>
                         <td style="text-align:center;white-space:nowrap;">${esc(jamTxt)}</td>
                         <td><b>${esc(mapelTxt)}</b>${linked && linked.title !== mapelTxt ? `<div style="font-size:9pt;color:#475569;">${esc(linked.title)}</div>` : ''}</td>
                         <td style="text-align:center;">${esc(r.targetClass || 'Semua Kelas')}</td>
                         ${showProctor ? `<td style="text-align:center;">${esc(r.room || '-')}</td><td>${esc(r.proctorName || '-')}</td>` : ''}
                     </tr>`;
                 }).join('')
-                : `<tr><td colspan="${showProctor ? 7 : 5}" style="text-align:center;padding:14px;font-style:italic;">Belum ada baris jadwal ujian.</td></tr>`;
+                : `<tr><td colspan="${showProctor ? 8 : 6}" style="text-align:center;padding:14px;font-style:italic;">Belum ada baris jadwal ujian.</td></tr>`;
 
             const rulesHtml = showRules ? `
                 <div style="margin-top:12px;border:1px solid #333;padding:7px 10px;background:#fafafa;font-size:9.8pt;page-break-inside:avoid;">
@@ -4251,14 +4282,15 @@ const fallbackFirebaseConfig = {
             ${kopHtml}
             <div style="text-align:center;margin:6px 0 10px 0;">
                 <div style="font-size:13pt;font-weight:700;text-transform:uppercase;text-decoration:underline;">JADWAL PELAKSANAAN ${esc(sched.title)}${showProctor ? ' &amp; DAFTAR PENGAWAS' : ''}</div>
-                <div style="font-size:10.5pt;font-weight:700;margin-top:2px;">${esc(schoolName)}${clsFilter ? ' • ' + esc(clsFilter) : ''} • Semester ${esc(sched.semester)} • Tahun Pelajaran ${esc(sched.academicYear)}</div>
+                <div style="font-size:10.5pt;font-weight:700;margin-top:2px;">${esc(schoolName)}${clsFilter ? ' • ' + esc(clsFilter) : ''}${sessFilter ? ' • ' + esc(sessFilter) : ''} • Semester ${esc(sched.semester)} • Tahun Pelajaran ${esc(sched.academicYear)}</div>
             </div>
             <table class="stbl">
                 <thead>
                     <tr>
                         <th style="width:5%;">No</th>
-                        <th style="width:17%;">Hari / Tanggal</th>
-                        <th style="width:14%;">Waktu</th>
+                        <th style="width:16%;">Hari / Tanggal</th>
+                        <th style="width:9%;">Sesi</th>
+                        <th style="width:13%;">Waktu</th>
                         <th>Mata Pelajaran / Paket Ujian</th>
                         <th style="width:13%;">Kelas</th>
                         ${showProctor ? '<th style="width:10%;">Ruang</th><th style="width:18%;">Pengawas Ruang</th>' : ''}
@@ -4299,6 +4331,13 @@ const fallbackFirebaseConfig = {
                 clsSel.innerHTML = `<option value="">Semua Kelas</option>` + [...classSet].sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
                 if (editorCls && classSet.has(editorCls)) clsSel.value = editorCls;
                 else if (prev && classSet.has(prev)) clsSel.value = prev;
+            }
+            const sessSel = document.getElementById('psched-session-filter');
+            if (sessSel) {
+                const prevS = sessSel.value;
+                const sessSet = new Set(examScheduleRows.map(r => (r.session || 'Sesi 1').trim()).filter(Boolean));
+                sessSel.innerHTML = `<option value="">Semua Sesi</option>` + [...sessSet].sort().map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+                if (prevS && sessSet.has(prevS)) sessSel.value = prevS;
             }
             const m = document.getElementById('modal-print-schedule');
             m.classList.remove('hidden');
@@ -4364,8 +4403,9 @@ const fallbackFirebaseConfig = {
             const a = document.createElement('a');
             const safeTitle = (document.getElementById('sched-title')?.value || 'Jadwal_Ujian').replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_').slice(0, 40);
             const clsVal = (document.getElementById('psched-class-filter')?.value || '').replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_');
+            const sessVal = (document.getElementById('psched-session-filter')?.value || '').replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_');
             a.href = url;
-            a.download = `ODHENG_Jadwal_${safeTitle}${clsVal ? '_' + clsVal : ''}.doc`;
+            a.download = `ODHENG_Jadwal_${safeTitle}${clsVal ? '_' + clsVal : ''}${sessVal ? '_' + sessVal : ''}.doc`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
