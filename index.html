@@ -281,6 +281,9 @@
                     <button type="button" onclick="enterDemoStudent()" class="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold transition-colors">
                         <i class="fa-solid fa-flask mr-1.5"></i> Uji Coba Mode Demo Siswa
                     </button>
+                    <a id="link-download-exambro" href="https://drive.google.com/drive/folders/1aE8Wq9DgLnwLq3RMqm_VM3p2vDZFXbcB" target="_blank" rel="noopener" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-android text-emerald-600 dark:text-emerald-400"></i> Unduh ODHÈNG ExamBro (APK) &amp; Panduan
+                    </a>
                     <a id="link-teacher-portal" href="portal.html" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
                         Anda Guru atau Admin Sekolah? Masuk lewat <span class="underline font-bold">ODHÈNG Portal</span> &rarr;
                     </a>
@@ -2383,6 +2386,7 @@ const fallbackFirebaseConfig = {
                 document.getElementById('exambro-auth-badge')?.classList.remove('hidden');
                 document.getElementById('google-login-wrapper')?.classList.add('hidden');
                 document.getElementById('link-teacher-portal')?.classList.add('hidden');
+                document.getElementById('link-download-exambro')?.classList.add('hidden');
             }
 
             if (!auth) {
