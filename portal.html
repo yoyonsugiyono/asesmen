@@ -252,10 +252,21 @@
                             <input type="password" id="rsc-pass" minlength="6" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="Min. 6 karakter">
                         </div>
                     </div>
-                    <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2">
+                    <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2.5">
                         <div class="text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
                             <div class="font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-hand-holding-heart text-amber-600"></i> Donasi Seikhlasnya &amp; Aktivasi Sekolah</div>
-                            <p class="mt-0.5 opacity-90">Untuk menggunakan ODHÈNG, sekolah cukup berdonasi <b>seikhlasnya</b> sebagai dukungan operasional &amp; pengembangan. Setelah konfirmasi ke Pengembang (Super Admin), masukkan <b>Kode Aktivasi</b> di bawah ini.</p>
+                            <p class="mt-0.5 opacity-90">Untuk menggunakan ODHÈNG, sekolah cukup berdonasi <b>seikhlasnya</b> sebagai dukungan operasional &amp; pengembangan melalui:</p>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/80 flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs">
+                                <span class="inline-block px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-extrabold text-[10px] uppercase mr-1">DANA</span>
+                                <span class="font-black tracking-wider text-slate-800 dark:text-white text-sm">082331769605</span>
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">a.n. Yoyon Sugiyono (Pengembang ODHÈNG)</div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="copyDonationNumber()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors"><i class="fa-regular fa-copy mr-1"></i>Salin</button>
+                                <a href="https://wa.me/6282331769605?text=Halo%20Admin%20ODH%C3%88NG%2C%20saya%20ingin%20konfirmasi%20donasi%20seikhlasnya%20untuk%20Kode%20Aktivasi%20sekolah." target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors"><i class="fa-brands fa-whatsapp mr-1"></i>Konfirmasi</a>
+                            </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-extrabold text-amber-800 dark:text-amber-300 uppercase mb-1">Kode Aktivasi / Konfirmasi Donasi</label>
@@ -827,12 +838,17 @@
 
             <!-- Tab Kode Aktivasi (Konfirmasi Donasi Seikhlasnya) -->
             <div id="sapanel-codes" class="hidden space-y-4">
+                <div id="sa-codes-alert" class="hidden p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 font-semibold leading-relaxed"></div>
                 <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-end gap-3">
+                    <div class="w-full sm:w-48">
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Kode Kustom (Opsional)</label>
+                        <input type="text" id="sa-new-code-custom" maxlength="16" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'')" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold tracking-wider uppercase outline-none focus:border-purple-500" placeholder="Otomatis ODH-XXXXXX">
+                    </div>
                     <div class="flex-1 min-w-[200px]">
                         <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Catatan Sekolah / Donatur (Opsional)</label>
                         <input type="text" id="sa-new-code-note" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs outline-none focus:border-purple-500" placeholder="Misal: SDN Margantoko 1 — Donasi Seikhlasnya">
                     </div>
-                    <button type="button" onclick="createActivationCode()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5">
+                    <button type="button" id="btn-create-act-code" onclick="createActivationCode()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5">
                         <i class="fa-solid fa-plus"></i> Buat Kode Aktivasi Baru
                     </button>
                 </div>
@@ -1084,6 +1100,7 @@
         let currentSchool = null;
         let isDemoMode = false;
         let isGoogleOnboarding = false;
+        let isRegisteringSchool = false;
 
         
 
@@ -1463,6 +1480,15 @@
             if (msg) showAuthAlert(msg);
         }
 
+        function copyDonationNumber() {
+            const num = '082331769605';
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(num).then(() => showToast('Nomor DANA 082331769605 berhasil disalin!')).catch(() => showToast('DANA: ' + num));
+            } else {
+                showToast('Nomor DANA: ' + num);
+            }
+        }
+
         function genJoinCode(prefix) {
             return `${prefix}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
         }
@@ -1540,9 +1566,15 @@
             const actCode = (document.getElementById('rsc-activation-code')?.value || '').trim().toUpperCase();
             if (!actCode) { showAuthAlert('Masukkan Kode Aktivasi / Konfirmasi Donasi dari Super Admin.'); return; }
 
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Memverifikasi & Mendaftarkan...'; }
+
+            let createdNewAuthUser = null;
+            isRegisteringSchool = true;
             try {
-                // 1. Validasi Kode Aktivasi (Konfirmasi Donasi Seikhlasnya)
-                const codeSnap = await db.collection('activation_codes').doc(actCode).get();
+                // 1. Validasi Kode Aktivasi (Konfirmasi Donasi Seikhlasnya) SEBELUM membuat akun
+                const codeRef = db.collection('activation_codes').doc(actCode);
+                const codeSnap = await codeRef.get();
                 if (!codeSnap.exists) {
                     showAuthAlert('Kode Aktivasi tidak ditemukan. Silakan konfirmasi donasi seikhlasnya ke Pengembang untuk mendapatkan kode.');
                     return;
@@ -1553,10 +1585,11 @@
                 }
 
                 // 2. Cek duplikasi NPSN
-                const exist = await db.collection('schools').doc(npsn).get();
+                const schoolRef = db.collection('schools').doc(npsn);
+                const exist = await schoolRef.get();
                 if (exist.exists) { showAuthAlert(`NPSN ${npsn} sudah terdaftar. Silakan gunakan tab Gabung Guru.`); return; }
 
-                // 3. Buat akun Auth & profil sekolah
+                // 3. Buat akun Auth (jika belum login Google)
                 let user = auth.currentUser;
                 if (!user) {
                     const cred = await auth.createUserWithEmailAndPassword(
@@ -1564,30 +1597,45 @@
                         document.getElementById('rsc-pass').value
                     );
                     user = cred.user;
+                    createdNewAuthUser = user;
                 }
+
+                // 4. Tulis Sekolah + Profil Admin + Tandai Kode Terpakai secara ATOMIK (WriteBatch)
                 const teacherJoinCode = genJoinCode('GR');
                 const studentJoinCode = genJoinCode('SW');
-                await db.collection('schools').doc(npsn).set({
+                const batch = db.batch();
+                batch.set(schoolRef, {
                     schoolId: npsn, name, level, status: 'active',
                     teacherJoinCode, studentJoinCode, proctorPin: 'ODH123',
                     activationCode: actCode,
                     classes: classes.length ? classes : ['Kelas Umum'],
                     adminUid: user.uid, createdAt: Date.now()
                 });
-                await db.collection('users').doc(user.uid).set({
+                batch.set(db.collection('users').doc(user.uid), {
                     uid: user.uid, name: adminName, email: user.email || '',
                     role: 'admin_sekolah', schoolId: npsn, schoolName: name, status: 'active', createdAt: Date.now()
                 });
-                // 4. Tandai kode aktivasi telah terpakai
-                await db.collection('activation_codes').doc(actCode).update({
+                batch.update(codeRef, {
                     used: true, usedByNpsn: npsn, usedBySchool: name, usedAt: Date.now()
                 });
+                await batch.commit();
 
                 isGoogleOnboarding = false;
+                isRegisteringSchool = false;
                 await loadUserProfile(user);
                 showToast(`Terima kasih atas donasi Anda! Sekolah ${name} berhasil diaktifkan.`);
             } catch (err) {
-                showAuthAlert('Gagal daftar sekolah: ' + err.message);
+                // Rollback akun Auth baru jika batch gagal (agar email tidak menggantung)
+                if (createdNewAuthUser) {
+                    try { await createdNewAuthUser.delete(); } catch (_) { try { await auth.signOut(); } catch (__) {} }
+                }
+                const hint = (err.code === 'permission-denied' || String(err.message || '').includes('permissions'))
+                    ? 'Izin database ditolak. Pastikan Firestore Rules untuk koleksi activation_codes sudah di-Publish.'
+                    : err.message;
+                showAuthAlert('Gagal daftar sekolah: ' + hint);
+            } finally {
+                isRegisteringSchool = false;
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Daftarkan Sekolah & Buat Kode Gabung'; }
             }
         }
 
@@ -3417,16 +3465,27 @@
                     saQuizzesCache = DemoStore.quizzesMeta;
                     saCodesCache = DemoStore.activationCodes;
                 } else {
-                    const [scSnap, uSnap, qSnap, cSnap] = await Promise.all([
+                    const [scSnap, uSnap, qSnap] = await Promise.all([
                         db.collection('schools').get(),
                         db.collection('users').get(),
-                        db.collection('quizzes_meta').get(),
-                        db.collection('activation_codes').get()
+                        db.collection('quizzes_meta').get()
                     ]);
                     saSchoolsCache = scSnap.docs.map(d => d.data());
                     saUsersCache = uSnap.docs.map(d => d.data());
                     saQuizzesCache = qSnap.docs.map(d => d.data());
-                    saCodesCache = cSnap.docs.map(d => d.data());
+
+                    const codesAlert = document.getElementById('sa-codes-alert');
+                    try {
+                        const cSnap = await db.collection('activation_codes').get();
+                        saCodesCache = cSnap.docs.map(d => d.data());
+                        if (codesAlert) codesAlert.classList.add('hidden');
+                    } catch (codeErr) {
+                        saCodesCache = [];
+                        if (codesAlert) {
+                            codesAlert.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1.5"></i><b>Gagal memuat koleksi activation_codes:</b> ${esc(codeErr.message)}. Pastikan blok <code>match /activation_codes/{codeId}</code> sudah ditambahkan &amp; di-<b>Publish</b> di Firebase Firestore Rules.`;
+                            codesAlert.classList.remove('hidden');
+                        }
+                    }
                 }
 
                 const totalTeachers = saUsersCache.filter(u => u.role === 'guru' || u.role === 'admin_sekolah').length;
@@ -3559,11 +3618,25 @@
         }
 
         async function createActivationCode() {
+            const alertBox = document.getElementById('sa-codes-alert');
+            if (alertBox) alertBox.classList.add('hidden');
+
+            const customVal = (document.getElementById('sa-new-code-custom')?.value || '').trim().toUpperCase();
             const note = (document.getElementById('sa-new-code-note')?.value || '').trim();
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let rnd = '';
-            for (let i = 0; i < 6; i++) rnd += chars[Math.floor(Math.random() * chars.length)];
-            const code = 'ODH-' + rnd;
+            let code = customVal;
+            if (!code) {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let rnd = '';
+                for (let i = 0; i < 6; i++) rnd += chars[Math.floor(Math.random() * chars.length)];
+                code = 'ODH-' + rnd;
+            } else if (code.length < 4) {
+                showToast('Kode kustom minimal 4 karakter.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-create-act-code');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...'; }
+
             const docData = {
                 code, note, used: false, usedByNpsn: '', usedBySchool: '',
                 createdAt: Date.now(), createdBy: currentUser?.uid || ''
@@ -3572,14 +3645,26 @@
                 if (isDemoMode) {
                     DemoStore.activationCodes.unshift(docData);
                 } else {
+                    if (!db) throw new Error('Koneksi Firestore tidak tersedia.');
                     await db.collection('activation_codes').doc(code).set(docData);
                 }
+                if (document.getElementById('sa-new-code-custom')) document.getElementById('sa-new-code-custom').value = '';
                 if (document.getElementById('sa-new-code-note')) document.getElementById('sa-new-code-note').value = '';
                 showToast(`Kode Aktivasi ${code} berhasil dibuat!`);
                 await loadSuperAdminData();
                 switchSuperAdminTab('codes');
             } catch (err) {
+                const isPerm = err.code === 'permission-denied' || String(err.message || '').includes('permissions');
+                const detail = isPerm
+                    ? 'Izin ditolak Firestore! Pastikan: (1) Blok rules <code>match /activation_codes/{codeId}</code> sudah di-<b>Publish</b> di Firebase Console, dan (2) Akun Anda memiliki <code>role: "super_admin"</code> di koleksi <code>users</code>.'
+                    : esc(err.message);
+                if (alertBox) {
+                    alertBox.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i><b>Gagal membuat kode aktivasi:</b> ${detail}`;
+                    alertBox.classList.remove('hidden');
+                }
                 showToast('Gagal membuat kode aktivasi: ' + err.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-plus"></i> Buat Kode Aktivasi Baru'; }
             }
         }
 
@@ -3642,6 +3727,7 @@
                 auth.onAuthStateChanged(async (user) => {
                     authResolved = true;
                     clearTimeout(fallbackTimer);
+                    if (isRegisteringSchool) return;
                     if (user) {
                         await loadUserProfile(user);
                     } else if (!isDemoMode) {
