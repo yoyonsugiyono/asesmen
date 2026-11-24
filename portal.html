@@ -4705,14 +4705,15 @@ const fallbackFirebaseConfig = {
                 ];
             }
 
-            // Sinkronisasi Muatan Lokal / Mapel Manual dari ODHÈNG Studio (localStorage)
+            // Sinkronisasi Muatan Lokal / Mapel Manual dari Cloud Sekolah & ODHÈNG Studio (localStorage)
+            const customFromSchool = Array.isArray(currentSchool?.customSubjects) ? currentSchool.customSubjects : [];
             let customFromStudio = [];
             try {
                 const raw = JSON.parse(localStorage.getItem('quizgen_custom_subjects') || '[]');
                 if (Array.isArray(raw)) customFromStudio = raw.map(x => String(x || '').trim()).filter(Boolean);
             } catch (e) {}
 
-            return parsePositions([...base, ...customFromStudio]);
+            return parsePositions([...base, ...customFromSchool, ...customFromStudio]);
         }
 
         function renderAssignedSubjectCheckboxes(selectedList = []) {
@@ -4744,6 +4745,29 @@ const fallbackFirebaseConfig = {
             const checked = Array.from(document.querySelectorAll('#mc-assigned-subjects-grid .mc-asubj-cb:checked')).map(cb => cb.value);
             const customRaw = document.getElementById('mc-assigned-subjects-custom')?.value || '';
             return parsePositions([...checked, ...parsePositions(customRaw)]);
+        }
+
+        async function syncCustomSubjectsToSchool(newSubjectsList) {
+            const extras = parsePositions(newSubjectsList);
+            if (extras.length === 0) return;
+
+            let localList = [];
+            try {
+                const raw = JSON.parse(localStorage.getItem('quizgen_custom_subjects') || '[]');
+                if (Array.isArray(raw)) localList = raw;
+            } catch (e) {}
+
+            const schoolList = Array.isArray(currentSchool?.customSubjects) ? currentSchool.customSubjects : [];
+            const merged = parsePositions([...schoolList, ...localList, ...extras]);
+
+            try { localStorage.setItem('quizgen_custom_subjects', JSON.stringify(merged)); } catch (e) {}
+            if (currentSchool) currentSchool.customSubjects = merged;
+
+            if (!isDemoMode && db && currentSchool?.schoolId) {
+                try {
+                    await db.collection('schools').doc(currentSchool.schoolId).update({ customSubjects: merged });
+                } catch (e) { console.warn('Gagal sync mapel khusus ke cloud sekolah:', e.message); }
+            }
         }
 
         function canTeacherViewQuiz(quizMeta, user) {
@@ -5089,7 +5113,11 @@ const fallbackFirebaseConfig = {
                     } else {
                         await db.collection('users').doc(MemberCrudState.editUid).update(patch);
                     }
-                    if (!isStu) await syncHeadmasterToSchoolIfNeeded(name, nip, positions);
+                    if (!isStu) {
+                        await syncHeadmasterToSchoolIfNeeded(name, nip, positions);
+                        const customSubjRaw = document.getElementById('mc-assigned-subjects-custom')?.value || '';
+                        if (customSubjRaw.trim()) await syncCustomSubjectsToSchool(customSubjRaw);
+                    }
                     showToast(`Data ${isStu ? 'siswa' : 'guru'} berhasil diperbarui!`);
                 } else {
                     if (isDemoMode) {
@@ -5143,7 +5171,11 @@ const fallbackFirebaseConfig = {
                         await secDb.collection('users').doc(cred.user.uid).set(profileData);
                         await secAuth.signOut();
                     }
-                    if (!isStu) await syncHeadmasterToSchoolIfNeeded(name, nip, positions);
+                    if (!isStu) {
+                        await syncHeadmasterToSchoolIfNeeded(name, nip, positions);
+                        const customSubjRaw = document.getElementById('mc-assigned-subjects-custom')?.value || '';
+                        if (customSubjRaw.trim()) await syncCustomSubjectsToSchool(customSubjRaw);
+                    }
                     showToast(`${isStu ? 'Siswa' : 'Guru'} "${name}" berhasil ditambahkan!`);
                 }
 
