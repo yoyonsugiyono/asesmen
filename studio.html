@@ -1466,25 +1466,37 @@ const fallbackFirebaseConfig = {
             addCustomSubject();
         }
 
+        async function syncCustomSubjectsToSchoolCloud() {
+            localStorage.setItem(CUSTOM_SUBJECTS_KEY, JSON.stringify(customSubjects));
+            if (currentSchoolDoc) currentSchoolDoc.customSubjects = [...customSubjects];
+            if (!isDemoMode && db && currentUserProfile?.schoolId) {
+                try {
+                    await db.collection('schools').doc(currentUserProfile.schoolId).update({
+                        customSubjects: [...customSubjects]
+                    });
+                } catch (e) { console.warn('Gagal sync mapel manual ke cloud sekolah:', e.message); }
+            }
+        }
+
         function addCustomSubject() {
             const input = document.getElementById('custom-subject-input');
             const name = input.value.trim();
             if (!name) return;
-            if (!customSubjects.includes(name)) {
+            if (!customSubjects.some(x => x.toLowerCase() === name.toLowerCase())) {
                 customSubjects.push(name);
-                localStorage.setItem(CUSTOM_SUBJECTS_KEY, JSON.stringify(customSubjects));
+                syncCustomSubjectsToSchoolCloud();
             }
             updateIdentity('subject', name);
             populateSubjectDropdown(AppState.identity.phase, name);
             renderCustomSubjectList();
-            showToast(`Mapel "${name}" ditambahkan!`);
+            showToast(`Mapel "${name}" ditambahkan & disinkronkan ke sekolah!`);
             closeCustomSubjectModal();
         }
 
         function deleteCustomSubject(idx) {
             const removed = customSubjects[idx];
             customSubjects.splice(idx, 1);
-            localStorage.setItem(CUSTOM_SUBJECTS_KEY, JSON.stringify(customSubjects));
+            syncCustomSubjectsToSchoolCloud();
             renderCustomSubjectList();
             const cur = AppState.identity.subject === removed ? 'Bahasa Indonesia' : AppState.identity.subject;
             populateSubjectDropdown(AppState.identity.phase, cur);
@@ -3612,6 +3624,17 @@ ${kktpTbl}
                 currentUserProfile = profile;
                 const schSnap = await db.collection('schools').doc(profile.schoolId).get();
                 currentSchoolDoc = schSnap.exists ? schSnap.data() : null;
+                if (currentSchoolDoc && Array.isArray(currentSchoolDoc.customSubjects) && currentSchoolDoc.customSubjects.length > 0) {
+                    const seen = new Set(customSubjects.map(x => String(x).toLowerCase()));
+                    currentSchoolDoc.customSubjects.forEach(cs => {
+                        const clean = String(cs || '').trim();
+                        if (clean && !seen.has(clean.toLowerCase())) {
+                            seen.add(clean.toLowerCase());
+                            customSubjects.push(clean);
+                        }
+                    });
+                    localStorage.setItem(CUSTOM_SUBJECTS_KEY, JSON.stringify(customSubjects));
+                }
 
                 document.getElementById('nav-teacher-name').textContent = profile.name || user.email;
                 document.getElementById('nav-school-label').textContent = profile.schoolName || profile.schoolId;
