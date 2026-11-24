@@ -1223,9 +1223,13 @@
                             <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Kelas Ampu (Khusus Guru Kelas / Rombel Tertentu)</label>
                             <div id="mc-assigned-classes-grid" class="flex flex-wrap gap-1.5"></div>
                         </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Mapel Ampu (Khusus Guru Mapel — pisahkan koma)</label>
-                            <input type="text" id="mc-assigned-subjects" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500" placeholder="Misal: PJOK, PAI, Bahasa Inggris (kosongkan jika Guru Kelas)">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Mapel Ampu <span class="text-emerald-600 dark:text-emerald-400 normal-case font-semibold">(Permendikdasmen 13/2025 &amp; Mulok Studio)</span></label>
+                                <span id="mc-subj-level-badge" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400"></span>
+                            </div>
+                            <div id="mc-assigned-subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                            <input type="text" id="mc-assigned-subjects-custom" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500" placeholder="Mapel Muatan Lokal lain (opsional, pisahkan koma jika belum ada di daftar)">
                         </div>
                     </div>
                 </div>
@@ -4648,6 +4652,100 @@ const fallbackFirebaseConfig = {
             return Array.from(document.querySelectorAll('#mc-assigned-classes-grid .mc-acls-cb:checked')).map(cb => cb.value);
         }
 
+        const PORTAL_AGAMA_SUBJECTS = [
+            'Pendidikan Agama Islam dan Budi Pekerti',
+            'Pendidikan Agama Kristen dan Budi Pekerti',
+            'Pendidikan Agama Katolik dan Budi Pekerti',
+            'Pendidikan Agama Buddha dan Budi Pekerti',
+            'Pendidikan Agama Hindu dan Budi Pekerti',
+            'Pendidikan Agama Khonghucu dan Budi Pekerti'
+        ];
+        const PORTAL_SENI_SD = ['Seni Musik', 'Seni Rupa', 'Seni Teater', 'Seni Tari'];
+        const PORTAL_SENI_PRAKARYA = [
+            'Seni Musik', 'Seni Rupa', 'Seni Teater', 'Seni Tari',
+            'Prakarya: Budi Daya', 'Prakarya: Kerajinan', 'Prakarya: Rekayasa', 'Prakarya: Pengolahan'
+        ];
+
+        function getSchoolSubjectPresets() {
+            const lvl = String(currentSchool?.level || 'SD/MI').toUpperCase();
+            let base = [];
+            if (lvl.includes('SMP') || lvl.includes('MTS')) {
+                base = [
+                    ...PORTAL_AGAMA_SUBJECTS,
+                    'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika',
+                    'Ilmu Pengetahuan Alam (IPA)', 'Ilmu Pengetahuan Sosial (IPS)',
+                    'Bahasa Inggris', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
+                    'Informatika', 'Koding dan Kecerdasan Artifisial',
+                    ...PORTAL_SENI_PRAKARYA
+                ];
+            } else if (lvl.includes('SMA') || lvl.includes('SMK') || lvl.includes('MA')) {
+                base = [
+                    ...PORTAL_AGAMA_SUBJECTS,
+                    'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika',
+                    'Matematika Tingkat Lanjut', 'Bahasa Indonesia Tingkat Lanjut',
+                    'Bahasa Inggris', 'Bahasa Inggris Tingkat Lanjut',
+                    'Ilmu Pengetahuan Alam (IPA)', 'Fisika', 'Kimia', 'Biologi',
+                    'Ilmu Pengetahuan Sosial (IPS)', 'Sosiologi', 'Ekonomi', 'Sejarah', 'Geografi', 'Antropologi',
+                    'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
+                    'Informatika', 'Koding dan Kecerdasan Artifisial',
+                    ...PORTAL_SENI_PRAKARYA,
+                    'Prakarya dan Kewirausahaan', 'Projek IPAS (SMK)',
+                    'Dasar-Dasar Program Keahlian (SMK)', 'Konsentrasi Keahlian (SMK)',
+                    'Bahasa Arab', 'Bahasa Jepang', 'Bahasa Jerman', 'Bahasa Korea', 'Bahasa Mandarin'
+                ];
+            } else {
+                // Default SD/MI (Permendikdasmen No. 13 Tahun 2025)
+                base = [
+                    ...PORTAL_AGAMA_SUBJECTS,
+                    'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika',
+                    'Ilmu Pengetahuan Alam dan Sosial (IPAS)',
+                    'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
+                    'Bahasa Inggris', 'Koding dan Kecerdasan Artifisial',
+                    ...PORTAL_SENI_SD
+                ];
+            }
+
+            // Sinkronisasi Muatan Lokal / Mapel Manual dari ODHÈNG Studio (localStorage)
+            let customFromStudio = [];
+            try {
+                const raw = JSON.parse(localStorage.getItem('quizgen_custom_subjects') || '[]');
+                if (Array.isArray(raw)) customFromStudio = raw.map(x => String(x || '').trim()).filter(Boolean);
+            } catch (e) {}
+
+            return parsePositions([...base, ...customFromStudio]);
+        }
+
+        function renderAssignedSubjectCheckboxes(selectedList = []) {
+            const grid = document.getElementById('mc-assigned-subjects-grid');
+            const customInput = document.getElementById('mc-assigned-subjects-custom');
+            const badgeEl = document.getElementById('mc-subj-level-badge');
+            if (!grid) return;
+
+            if (badgeEl) badgeEl.textContent = currentSchool?.level || 'SD/MI';
+            const presets = getSchoolSubjectPresets();
+            const parsed = parsePositions(selectedList);
+            const selectedLower = new Set(parsed.map(x => x.toLowerCase()));
+            const presetLower = new Set(presets.map(x => x.toLowerCase()));
+            const customExtras = parsed.filter(x => !presetLower.has(x.toLowerCase()));
+
+            grid.innerHTML = presets.map(subj => {
+                const checked = selectedLower.has(subj.toLowerCase());
+                return `
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border cursor-pointer text-[11px] font-semibold transition-colors border-emerald-200 dark:border-emerald-800/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-400">
+                    <input type="checkbox" value="${esc(subj)}" ${checked ? 'checked' : ''} class="mc-asubj-cb w-3.5 h-3.5 accent-emerald-600 rounded shrink-0">
+                    <span class="truncate" title="${esc(subj)}">${esc(subj)}</span>
+                </label>`;
+            }).join('');
+
+            if (customInput) customInput.value = customExtras.join(', ');
+        }
+
+        function collectAssignedSubjects() {
+            const checked = Array.from(document.querySelectorAll('#mc-assigned-subjects-grid .mc-asubj-cb:checked')).map(cb => cb.value);
+            const customRaw = document.getElementById('mc-assigned-subjects-custom')?.value || '';
+            return parsePositions([...checked, ...parsePositions(customRaw)]);
+        }
+
         function canTeacherViewQuiz(quizMeta, user) {
             if (!user || !quizMeta) return true;
             if (user.role === 'super_admin' || user.role === 'admin_sekolah') return true;
@@ -4887,8 +4985,7 @@ const fallbackFirebaseConfig = {
                     if (existing.role) document.getElementById('mc-role').value = existing.role;
                     renderPositionCheckboxes(existing.positions || []);
                     renderAssignedClassCheckboxes(existing.assignedClasses || []);
-                    const asEl = document.getElementById('mc-assigned-subjects');
-                    if (asEl) asEl.value = parsePositions(existing.assignedSubjects).join(', ');
+                    renderAssignedSubjectCheckboxes(existing.assignedSubjects || []);
                 }
                 emailInput.value = existing.email || '';
                 emailInput.disabled = true;
@@ -4906,8 +5003,7 @@ const fallbackFirebaseConfig = {
                     document.getElementById('mc-role').value = 'guru';
                     renderPositionCheckboxes(['Guru Kelas']);
                     renderAssignedClassCheckboxes([]);
-                    const asEl = document.getElementById('mc-assigned-subjects');
-                    if (asEl) asEl.value = '';
+                    renderAssignedSubjectCheckboxes([]);
                 }
             }
 
@@ -4944,7 +5040,7 @@ const fallbackFirebaseConfig = {
             const nip = document.getElementById('mc-nip').value.trim();
             const positions = isStu ? [] : collectSelectedPositions();
             const assignedClasses = isStu ? [] : collectAssignedClasses();
-            const assignedSubjects = isStu ? [] : parsePositions(document.getElementById('mc-assigned-subjects')?.value || '');
+            const assignedSubjects = isStu ? [] : collectAssignedSubjects();
             const className = document.getElementById('mc-class').value;
             const role = isStu ? 'siswa' : document.getElementById('mc-role').value;
             const status = document.getElementById('mc-status').value;
