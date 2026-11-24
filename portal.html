@@ -1213,6 +1213,21 @@
                             <input type="text" id="mc-positions-custom" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500" placeholder="Jabatan lain (opsional, pisahkan koma, misal: Kepala Perpustakaan, Pembina Pramuka)">
                         </div>
                     </div>
+
+                    <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-[11px] font-bold uppercase text-indigo-700 dark:text-indigo-300"><i class="fa-solid fa-filter mr-1"></i>Akses Bank Soal (Opsional)</label>
+                            <span class="text-[10px] text-slate-500 dark:text-slate-400">Kosong = lihat semua soal</span>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Kelas Ampu (Khusus Guru Kelas / Rombel Tertentu)</label>
+                            <div id="mc-assigned-classes-grid" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Mapel Ampu (Khusus Guru Mapel — pisahkan koma)</label>
+                            <input type="text" id="mc-assigned-subjects" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500" placeholder="Misal: PJOK, PAI, Bahasa Inggris (kosongkan jika Guru Kelas)">
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Email Login -->
@@ -2309,6 +2324,7 @@ const fallbackFirebaseConfig = {
                     const snap = await db.collection('quizzes_meta').where('schoolId', '==', currentUser.schoolId).get();
                     metas = snap.docs.map(d => d.data());
                 }
+                metas = metas.filter(m => canTeacherViewQuiz(m, currentUser));
                 metas.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
                 if (metas.length === 0) {
@@ -4610,6 +4626,75 @@ const fallbackFirebaseConfig = {
             return parsePositions([...checked, ...parsePositions(customRaw)]);
         }
 
+        function renderAssignedClassCheckboxes(selectedList = []) {
+            const grid = document.getElementById('mc-assigned-classes-grid');
+            if (!grid) return;
+            const schoolClasses = (currentSchool && Array.isArray(currentSchool.classes) && currentSchool.classes.length > 0)
+                ? currentSchool.classes : ['Kelas 5A', 'Kelas 5B', 'Kelas 6A'];
+            const parsed = parsePositions(selectedList);
+            const allCls = [...new Set([...schoolClasses, ...parsed])];
+            const selectedLower = new Set(parsed.map(x => x.toLowerCase()));
+            grid.innerHTML = allCls.map(cls => {
+                const checked = selectedLower.has(cls.toLowerCase());
+                return `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer text-[11px] font-semibold transition-colors border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400">
+                    <input type="checkbox" value="${esc(cls)}" ${checked ? 'checked' : ''} class="mc-acls-cb w-3.5 h-3.5 accent-indigo-600 rounded">
+                    <span>${esc(cls)}</span>
+                </label>`;
+            }).join('');
+        }
+
+        function collectAssignedClasses() {
+            return Array.from(document.querySelectorAll('#mc-assigned-classes-grid .mc-acls-cb:checked')).map(cb => cb.value);
+        }
+
+        function canTeacherViewQuiz(quizMeta, user) {
+            if (!user || !quizMeta) return true;
+            if (user.role === 'super_admin' || user.role === 'admin_sekolah') return true;
+            if (isHeadmasterPositions(user.positions)) return true;
+            if (quizMeta.createdBy && user.uid && quizMeta.createdBy === user.uid) return true;
+
+            const aClasses = parsePositions(user.assignedClasses);
+            const aSubjects = parsePositions(user.assignedSubjects);
+            if (aClasses.length === 0 && aSubjects.length === 0) return true;
+
+            let classMatch = true;
+            if (aClasses.length > 0) {
+                const tc = Array.isArray(quizMeta.targetClasses) ? quizMeta.targetClasses.filter(Boolean) : [];
+                const qGrade = String(quizMeta.grade || '').trim().toLowerCase();
+                if (tc.length > 0) {
+                    classMatch = tc.some(t => {
+                        const tl = String(t).trim().toLowerCase();
+                        return aClasses.some(ac => {
+                            const acl = ac.toLowerCase();
+                            return acl === tl || acl.startsWith(tl) || tl.startsWith(acl);
+                        });
+                    });
+                } else if (qGrade) {
+                    classMatch = aClasses.some(ac => {
+                        const acl = ac.toLowerCase();
+                        return acl === qGrade || acl.startsWith(qGrade) || qGrade.startsWith(acl);
+                    });
+                } else {
+                    classMatch = true;
+                }
+            }
+
+            let subjectMatch = true;
+            if (aSubjects.length > 0) {
+                const qSubj = String(quizMeta.subject || '').trim().toLowerCase();
+                const qTitle = String(quizMeta.title || '').trim().toLowerCase();
+                if (qSubj || qTitle) {
+                    subjectMatch = aSubjects.some(as => {
+                        const asl = as.toLowerCase();
+                        return (qSubj && (qSubj.includes(asl) || asl.includes(qSubj))) || (qTitle && qTitle.includes(asl));
+                    });
+                }
+            }
+
+            return classMatch && subjectMatch;
+        }
+
         function renderSchoolAdminTeachers() {
             const q = (document.getElementById('sadm-teacher-search')?.value || '').trim().toLowerCase();
             const list = schoolUsersCache.filter(u => {
@@ -4639,7 +4724,17 @@ const fallbackFirebaseConfig = {
                         <div class="font-bold text-slate-800 dark:text-white">${esc(u.name)} ${isSelf ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Anda</span>' : ''}</div>
                         ${u.nip ? `<div class="text-[10px] font-mono text-blue-600 dark:text-blue-400">NIP/NIPPPK: ${esc(u.nip)}</div>` : ''}
                     </td>
-                    <td class="px-4 py-3">${posBadges}</td>
+                    <td class="px-4 py-3 space-y-1">
+                        ${posBadges}
+                        ${(() => {
+                            const ac = parsePositions(u.assignedClasses);
+                            const as = parsePositions(u.assignedSubjects);
+                            let extra = '';
+                            if (ac.length) extra += `<div class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-door-open mr-1"></i>Kelas: ${esc(ac.join(', '))}</div>`;
+                            if (as.length) extra += `<div class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-book mr-1"></i>Mapel: ${esc(as.join(', '))}</div>`;
+                            return extra;
+                        })()}
+                    </td>
                     <td class="px-4 py-3 text-slate-500">${esc(u.email)}</td>
                     <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 text-blue-700">${esc(u.role)}</span></td>
                     <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDisabled ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${isDisabled ? 'Nonaktif' : 'Aktif'}</span></td>
@@ -4791,6 +4886,9 @@ const fallbackFirebaseConfig = {
                 if (!isStu) {
                     if (existing.role) document.getElementById('mc-role').value = existing.role;
                     renderPositionCheckboxes(existing.positions || []);
+                    renderAssignedClassCheckboxes(existing.assignedClasses || []);
+                    const asEl = document.getElementById('mc-assigned-subjects');
+                    if (asEl) asEl.value = parsePositions(existing.assignedSubjects).join(', ');
                 }
                 emailInput.value = existing.email || '';
                 emailInput.disabled = true;
@@ -4807,6 +4905,9 @@ const fallbackFirebaseConfig = {
                 if (!isStu) {
                     document.getElementById('mc-role').value = 'guru';
                     renderPositionCheckboxes(['Guru Kelas']);
+                    renderAssignedClassCheckboxes([]);
+                    const asEl = document.getElementById('mc-assigned-subjects');
+                    if (asEl) asEl.value = '';
                 }
             }
 
@@ -4842,6 +4943,8 @@ const fallbackFirebaseConfig = {
             const nisn = document.getElementById('mc-nisn').value.trim();
             const nip = document.getElementById('mc-nip').value.trim();
             const positions = isStu ? [] : collectSelectedPositions();
+            const assignedClasses = isStu ? [] : collectAssignedClasses();
+            const assignedSubjects = isStu ? [] : parsePositions(document.getElementById('mc-assigned-subjects')?.value || '');
             const className = document.getElementById('mc-class').value;
             const role = isStu ? 'siswa' : document.getElementById('mc-role').value;
             const status = document.getElementById('mc-status').value;
@@ -4881,6 +4984,8 @@ const fallbackFirebaseConfig = {
                         patch.role = role;
                         patch.nip = nip;
                         patch.positions = positions;
+                        patch.assignedClasses = assignedClasses;
+                        patch.assignedSubjects = assignedSubjects;
                     }
                     if (isDemoMode) {
                         const u = DemoStore.users.find(x => x.uid === MemberCrudState.editUid);
@@ -4911,6 +5016,8 @@ const fallbackFirebaseConfig = {
                         } else {
                             if (nip) newUser.nip = nip;
                             newUser.positions = positions;
+                            newUser.assignedClasses = assignedClasses;
+                            newUser.assignedSubjects = assignedSubjects;
                         }
                         DemoStore.users.push(newUser);
                     } else {
@@ -4934,6 +5041,8 @@ const fallbackFirebaseConfig = {
                         } else {
                             if (nip) profileData.nip = nip;
                             profileData.positions = positions;
+                            profileData.assignedClasses = assignedClasses;
+                            profileData.assignedSubjects = assignedSubjects;
                         }
                         await secDb.collection('users').doc(cred.user.uid).set(profileData);
                         await secAuth.signOut();
@@ -5045,8 +5154,8 @@ const fallbackFirebaseConfig = {
                     'Kelas': sampleClass2
                 }
             ] : [
-                { 'Nama Lengkap': 'Budi Santoso, S.Pd.', 'NIP/NIPPPK': '198505052024211020', 'Jabatan': 'Kepala Sekolah', 'Email': `budi.ks@guru.${npsn}.sch.id`, 'Password': 'guru123', 'Role': 'admin_sekolah' },
-                { 'Nama Lengkap': 'Siti Aminah, S.Pd.', 'NIP/NIPPPK': '198804122022212005', 'Jabatan': 'Guru Kelas, Operator Sekolah', 'Email': `siti.aminah@guru.${npsn}.sch.id`, 'Password': 'guru123', 'Role': 'guru' }
+                { 'Nama Lengkap': 'Budi Santoso, S.Pd.', 'NIP/NIPPPK': '198505052024211020', 'Jabatan': 'Kepala Sekolah', 'Kelas Ampu': '', 'Mapel Ampu': '', 'Email': `budi.ks@guru.${npsn}.sch.id`, 'Password': 'guru123', 'Role': 'admin_sekolah' },
+                { 'Nama Lengkap': 'Siti Aminah, S.Pd.', 'NIP/NIPPPK': '198804122022212005', 'Jabatan': 'Guru Kelas, Operator Sekolah', 'Kelas Ampu': sampleClass1, 'Mapel Ampu': '', 'Email': `siti.aminah@guru.${npsn}.sch.id`, 'Password': 'guru123', 'Role': 'guru' }
             ];
 
             const ws = XLSX.utils.json_to_sheet(data);
@@ -5117,6 +5226,8 @@ const fallbackFirebaseConfig = {
                 const nisn = isStu ? getVal(r, ['nisn', 'nis', 'username', 'nomor induk']) : '';
                 const nip = !isStu ? getVal(r, ['nip/nipppk', 'nip', 'nipppk', 'nrg', 'nuptk']) : '';
                 const positions = !isStu ? parsePositions(getVal(r, ['jabatan', 'jabatan (rangkap)', 'tugas tambahan', 'posisi', 'position', 'positions'])) : [];
+                const assignedClasses = !isStu ? parsePositions(getVal(r, ['kelas ampu', 'kelas', 'rombel ampu', 'assignedclasses'])) : [];
+                const assignedSubjects = !isStu ? parsePositions(getVal(r, ['mapel ampu', 'mata pelajaran', 'mapel', 'assignedsubjects'])) : [];
                 let email = getVal(r, ['email', 'email (opsional)', 'surel', 'akun']).toLowerCase();
                 if (isStu && useNisnAuto && !email && nisn) {
                     email = buildNisnEmail(nisn, npsn);
@@ -5147,7 +5258,7 @@ const fallbackFirebaseConfig = {
                 if (email) seenEmails.add(email);
                 return {
                     rowNum: idx + 2,
-                    name, nisn, nip, positions, email, password, extra,
+                    name, nisn, nip, positions, assignedClasses, assignedSubjects, email, password, extra,
                     valid: errs.length === 0,
                     reason: errs.join(', '),
                     status: errs.length === 0 ? 'ready' : 'invalid',
@@ -5298,6 +5409,8 @@ const fallbackFirebaseConfig = {
                             } else {
                                 if (row.nip) newUser.nip = row.nip;
                                 if (row.positions && row.positions.length) newUser.positions = row.positions;
+                                if (row.assignedClasses && row.assignedClasses.length) newUser.assignedClasses = row.assignedClasses;
+                                if (row.assignedSubjects && row.assignedSubjects.length) newUser.assignedSubjects = row.assignedSubjects;
                             }
                             DemoStore.users.push(newUser);
                             if (!isStu && row.positions && row.positions.length) await syncHeadmasterToSchoolIfNeeded(row.name, row.nip, row.positions);
@@ -5320,6 +5433,8 @@ const fallbackFirebaseConfig = {
                             } else {
                                 if (row.nip) profileData.nip = row.nip;
                                 if (row.positions && row.positions.length) profileData.positions = row.positions;
+                                if (row.assignedClasses && row.assignedClasses.length) profileData.assignedClasses = row.assignedClasses;
+                                if (row.assignedSubjects && row.assignedSubjects.length) profileData.assignedSubjects = row.assignedSubjects;
                             }
                             await impDb.collection('users').doc(cred.user.uid).set(profileData);
                             if (!isStu && row.positions && row.positions.length) await syncHeadmasterToSchoolIfNeeded(row.name, row.nip, row.positions);
