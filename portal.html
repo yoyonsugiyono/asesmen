@@ -1194,8 +1194,11 @@
                 <div id="mc-teacher-fields" class="hidden space-y-3.5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">NIP / NIPPPK <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
-                            <input type="text" id="mc-nip" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono outline-none focus:border-blue-500" placeholder="198505052024211020">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">NIP / NIPPPK <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
+                                <span id="mc-nip-detect-badge" class="hidden"></span>
+                            </div>
+                            <input type="text" id="mc-nip" oninput="updateMcNipBadge()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono outline-none focus:border-blue-500" placeholder="198505052024211020">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Peran / Hak Akses</label>
@@ -1905,6 +1908,35 @@ const fallbackFirebaseConfig = {
         // =========================================================================
         function esc(s) {
             return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function getNipLabel(rawNip) {
+            const digits = String(rawNip || '').replace(/\D/g, '');
+            if (digits.length >= 14 && digits[12] === '2' && digits[13] === '1') return 'NIPPPK';
+            return 'NIP';
+        }
+
+        function formatNipLine(rawNip, sep = '. ') {
+            const val = String(rawNip || '').trim();
+            if (!val) return '';
+            if (/^nip/i.test(val)) return esc(val);
+            return `${getNipLabel(val)}${sep}${esc(val)}`;
+        }
+
+        function updateMcNipBadge() {
+            const inp = document.getElementById('mc-nip');
+            const badge = document.getElementById('mc-nip-detect-badge');
+            if (!inp || !badge) return;
+            const digits = String(inp.value || '').replace(/\D/g, '');
+            if (digits.length < 14) {
+                badge.classList.add('hidden');
+                return;
+            }
+            const lbl = getNipLabel(digits);
+            badge.textContent = lbl;
+            badge.className = lbl === 'NIPPPK'
+                ? 'px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9px] font-extrabold'
+                : 'px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[9px] font-extrabold';
         }
 
         function shuffleArr(arr) {
@@ -3766,14 +3798,14 @@ const fallbackFirebaseConfig = {
                 <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:12px;page-break-inside:avoid;">
                     <tr>
                         <td style="width:50%;text-align:center;vertical-align:top;">
-                            ${headName ? `<div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:56px;">&nbsp;</div><div style="font-weight:700;text-decoration:underline;">${esc(headName)}</div>${headNip ? `<div style="font-size:10pt;margin-top:2px;">NIP/NIPPPK. ${esc(headNip)}</div>` : ''}` : '&nbsp;'}
+                            ${headName ? `<div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:56px;">&nbsp;</div><div style="font-weight:700;text-decoration:underline;">${esc(headName)}</div>${headNip ? `<div style="font-size:10pt;margin-top:2px;">${formatNipLine(headNip, '. ')}</div>` : ''}` : '&nbsp;'}
                         </td>
                         <td style="width:50%;text-align:center;vertical-align:top;">
                             <div>${dateLine}</div>
                             <div>Pengawas Ruang,</div>
                             <div style="height:56px;">&nbsp;</div>
                             <div style="font-weight:700;text-decoration:underline;">${esc(proctorName)}</div>
-                            ${proctorNip ? `<div style="font-size:10pt;margin-top:2px;">NIP/NIPPPK. ${esc(proctorNip)}</div>` : ''}
+                            ${proctorNip ? `<div style="font-size:10pt;margin-top:2px;">${formatNipLine(proctorNip, '. ')}</div>` : ''}
                         </td>
                     </tr>
                 </table>`;
@@ -3840,7 +3872,7 @@ const fallbackFirebaseConfig = {
                             <div>Pengawas Ruang,</div>
                             <div style="height:52px;">&nbsp;</div>
                             <div style="font-weight:700;text-decoration:underline;">${esc(proctorName)}</div>
-                            ${proctorNip ? `<div style="font-size:10pt;margin-top:2px;">NIP/NIPPPK. ${esc(proctorNip)}</div>` : ''}
+                            ${proctorNip ? `<div style="font-size:10pt;margin-top:2px;">${formatNipLine(proctorNip, '. ')}</div>` : ''}
                         </td>
                     </tr>
                 </table>`;
@@ -4457,7 +4489,7 @@ const fallbackFirebaseConfig = {
                         <div>Kepala Sekolah,</div>
                         <div style="height:52px;">&nbsp;</div>
                         <div style="font-weight:700;text-decoration:underline;">${esc(sched.headName || '................................')}</div>
-                        ${sched.headNip ? `<div style="font-size:9.5pt;margin-top:2px;">NIP/NIPPPK. ${esc(sched.headNip)}</div>` : ''}
+                        ${sched.headNip ? `<div style="font-size:9.5pt;margin-top:2px;">${formatNipLine(sched.headNip, '. ')}</div>` : ''}
                     </td>
                 </tr>
             </table>
@@ -4727,7 +4759,7 @@ const fallbackFirebaseConfig = {
                                     <div>Kepala Sekolah,</div>
                                     <div style="height:${ttdSpace};">&nbsp;</div>
                                     <div style="font-weight:700;text-decoration:underline;">${esc(headName)}</div>
-                                    ${headNip ? `<div style="font-size:${isCompact ? '6.5pt' : '7pt'};">NIP/NIPPPK. ${esc(headNip)}</div>` : ''}
+                                    ${headNip ? `<div style="font-size:${isCompact ? '6.5pt' : '7pt'};">${formatNipLine(headNip, '. ')}</div>` : ''}
                                 </td>
                             </tr>
                         </table>
@@ -5256,7 +5288,7 @@ const fallbackFirebaseConfig = {
                 <tr>
                     <td class="px-4 py-3">
                         <div class="font-bold text-slate-800 dark:text-white">${esc(u.name)} ${isSelf ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Anda</span>' : ''}</div>
-                        ${u.nip ? `<div class="text-[10px] font-mono text-blue-600 dark:text-blue-400">NIP/NIPPPK: ${esc(u.nip)}</div>` : ''}
+                        ${u.nip ? `<div class="text-[10px] font-mono text-blue-600 dark:text-blue-400">${formatNipLine(u.nip, ': ')}</div>` : ''}
                     </td>
                     <td class="px-4 py-3 space-y-1">
                         ${posBadges}
@@ -5416,6 +5448,7 @@ const fallbackFirebaseConfig = {
                 document.getElementById('mc-name').value = existing.name || '';
                 document.getElementById('mc-nisn').value = existing.nisn || '';
                 document.getElementById('mc-nip').value = existing.nip || '';
+                updateMcNipBadge();
                 if (isStu && existing.className) document.getElementById('mc-class').value = existing.className;
                 if (!isStu) {
                     if (existing.role) document.getElementById('mc-role').value = existing.role;
@@ -5431,6 +5464,7 @@ const fallbackFirebaseConfig = {
                 document.getElementById('mc-name').value = '';
                 document.getElementById('mc-nisn').value = '';
                 document.getElementById('mc-nip').value = '';
+                updateMcNipBadge();
                 emailInput.value = '';
                 emailInput.disabled = false;
                 document.getElementById('mc-password').value = '';
@@ -5860,7 +5894,7 @@ const fallbackFirebaseConfig = {
                     <td class="px-3 py-2">
                         <div class="font-bold text-slate-800 dark:text-white">${esc(r.name || '-')}</div>
                         ${r.nisn ? `<div class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">NISN: ${esc(r.nisn)}</div>` : ''}
-                        ${r.nip ? `<div class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">NIP/NIPPPK: ${esc(r.nip)}</div>` : ''}
+                        ${r.nip ? `<div class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">${formatNipLine(r.nip, ': ')}</div>` : ''}
                         ${(r.positions && r.positions.length) ? `<div class="text-[10px] font-semibold text-amber-700 dark:text-amber-300">Jabatan: ${esc(r.positions.join(', '))}</div>` : ''}
                     </td>
                     <td class="px-3 py-2 text-slate-600 dark:text-slate-300">${esc(r.email || '-')}</td>
