@@ -2118,6 +2118,8 @@ const fallbackFirebaseConfig = {
                 hotspot: 'hotspot', titik_panas: 'hotspot', image_hotspot: 'hotspot',
                 line_matching: 'line_matching', menarik_garis: 'line_matching', tarik_garis: 'line_matching',
                 highlight_text: 'highlight_text', menyorot_teks: 'highlight_text', sorot_teks: 'highlight_text', select_text: 'highlight_text',
+                draw_sketch: 'draw_sketch', menggambar: 'draw_sketch', anotasi: 'draw_sketch', sketch: 'draw_sketch', draw: 'draw_sketch',
+                audio_response: 'audio_response', respon_audio: 'audio_response', rekam_suara: 'audio_response', audio: 'audio_response',
                 essay: 'uraian', uraian: 'uraian'
             };
             return m[raw] || 'pg';
@@ -2133,6 +2135,8 @@ const fallbackFirebaseConfig = {
                 hotspot: 'Hotspot (Titik Panas)',
                 line_matching: 'Menarik Garis',
                 highlight_text: 'Menyorot Teks',
+                draw_sketch: 'Menggambar / Anotasi',
+                audio_response: 'Respon Audio',
                 uraian: 'Uraian / Esai'
             }[normalizeQType(t)] || t;
         }
@@ -3082,7 +3086,7 @@ const fallbackFirebaseConfig = {
 
         function renderGradesTab() {
             const tbody = document.getElementById('ana-grades-tbody');
-            const hasEssay = (analysisQuiz.questions || []).some(q => normalizeQType(q.type) === 'uraian');
+            const hasEssay = (analysisQuiz.questions || []).some(q => { const nt = normalizeQType(q.type); return nt === 'uraian' || nt === 'draw_sketch' || nt === 'audio_response'; });
             if (analysisSubs.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">Belum ada siswa yang mengumpulkan ujian. Klik tombol <b>Simulasi 10 Siswa</b> di atas untuk menguji analisis!</td></tr>`;
                 return;
@@ -3189,7 +3193,7 @@ const fallbackFirebaseConfig = {
 
             document.getElementById('eg-student-info').textContent = `${sub.studentName} (${sub.studentClass || 'Umum'}) • Nilai Saat Ini: ${sub.score ?? 0}`;
             const qs = analysisQuiz.questions || [];
-            const essayItems = (sub.details || []).filter(d => normalizeQType(d.type) === 'uraian');
+            const essayItems = (sub.details || []).filter(d => { const nt = normalizeQType(d.type); return nt === 'uraian' || nt === 'draw_sketch' || nt === 'audio_response'; });
 
             const body = document.getElementById('eg-body');
             if (essayItems.length === 0) {
@@ -3210,10 +3214,28 @@ const fallbackFirebaseConfig = {
                             <span class="shrink-0 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-lg">Maks: ${maxW}</span>
                         </div>
                         ${qObj.explanation ? `<div class="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-[11px] text-indigo-800 dark:text-indigo-200"><b>Rubrik / Kunci:</b> ${esc(qObj.explanation)}</div>` : ''}
-                        <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 whitespace-pre-line">
+                        ${normalizeQType(det.type) === 'draw_sketch' ? (() => {
+                            const bgMode = qObj.canvasBg || 'blank';
+                            let bgStyle = 'background:#ffffff;';
+                            if (bgMode === 'grid' || bgMode === 'cartesian') bgStyle = 'background-color:#ffffff;background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px),linear-gradient(to bottom,#e2e8f0 1px,transparent 1px);background-size:18px 18px;';
+                            return `<div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-violet-200 dark:border-violet-800 space-y-1.5">
+                                <div class="text-[10px] font-bold uppercase text-violet-600 dark:text-violet-400">Hasil Gambar / Anotasi Siswa (${Array.isArray(det.drawingData) ? det.drawingData.length : 0} goresan):</div>
+                                <div class="relative w-full h-64 rounded-xl border border-slate-300 overflow-hidden" style="${bgStyle}">
+                                    ${bgMode === 'cartesian' ? '<div class="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 bg-slate-700/80"></div><div class="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 bg-slate-700/80"></div>' : ''}
+                                    ${bgMode === 'image' && qObj.bgImageUrl ? `<img src="${qObj.bgImageUrl}" class="pointer-events-none absolute inset-0 w-full h-full object-contain">` : ''}
+                                    <canvas id="eg-draw-cv-${det.origIndex}" class="relative z-10 w-full h-full"></canvas>
+                                </div>
+                            </div>`;
+                        })() : (normalizeQType(det.type) === 'audio_response' ? `<div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-fuchsia-200 dark:border-fuchsia-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase text-fuchsia-700 dark:text-fuchsia-400">
+                                <span><i class="fa-solid fa-microphone mr-1"></i> Rekaman Jawaban Suara Siswa (${det.audioDuration ? det.audioDuration + ' detik' : 'Audio'})</span>
+                                ${det.audioData ? `<a href="${det.audioData}" download="Audio_${esc(sub.studentName || 'Siswa')}_S${(det.origIndex ?? idx) + 1}.webm" class="text-indigo-600 dark:text-indigo-400 hover:underline normal-case"><i class="fa-solid fa-download mr-0.5"></i>Unduh</a>` : ''}
+                            </div>
+                            ${det.audioData ? `<audio controls src="${det.audioData}" class="w-full h-10"></audio>` : `<p class="text-xs italic text-slate-400">${esc(det.answerText || '(Siswa tidak merekam audio)')}</p>`}
+                        </div>` : `<div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 whitespace-pre-line">
                             <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Jawaban Siswa:</div>
                             ${esc(det.answerText || '(Tidak dijawab)')}
-                        </div>
+                        </div>`)}
                         <div class="flex items-center justify-end gap-2.5 pt-1">
                             <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Skor Diberikan (0 – ${maxW}):</label>
                             <input type="number" min="0" max="${maxW}" step="0.5" value="${curSc}" data-essay-orig="${det.origIndex}" data-essay-max="${maxW}" class="eg-score-input w-24 rounded-xl border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-center text-sm font-black text-indigo-700 dark:text-indigo-300 outline-none focus:border-indigo-500">
@@ -3223,6 +3245,29 @@ const fallbackFirebaseConfig = {
             }
             document.getElementById('modal-essay-grade').classList.remove('hidden');
             renderMath(body);
+            requestAnimationFrame(() => {
+                essayItems.forEach(det => {
+                    if (normalizeQType(det.type) !== 'draw_sketch') return;
+                    const cv = document.getElementById('eg-draw-cv-' + det.origIndex);
+                    if (!cv) return;
+                    const r = cv.getBoundingClientRect();
+                    cv.width = r.width || 560;
+                    cv.height = r.height || 256;
+                    const ctx = cv.getContext('2d');
+                    (Array.isArray(det.drawingData) ? det.drawingData : []).forEach(st => {
+                        if (!st.pts || st.pts.length < 2) return;
+                        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                        if (st.c === 'eraser') { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 18; }
+                        else { ctx.strokeStyle = st.c || '#111827'; ctx.lineWidth = st.w || 3; }
+                        ctx.beginPath();
+                        st.pts.forEach((pt, i) => {
+                            const x = (pt[0] / 1000) * cv.width, y = (pt[1] / 1000) * cv.height;
+                            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                        });
+                        ctx.stroke(); ctx.restore();
+                    });
+                });
+            });
         }
 
         function closeEssayModal() {
@@ -3241,7 +3286,7 @@ const fallbackFirebaseConfig = {
                 const origIdx = Number(inp.getAttribute('data-essay-orig'));
                 const maxW = Number(inp.getAttribute('data-essay-max')) || 20;
                 const val = Math.max(0, Math.min(maxW, Number(inp.value) || 0));
-                const target = updatedDetails.find(d => d.origIndex === origIdx && normalizeQType(d.type) === 'uraian');
+                const target = updatedDetails.find(d => d.origIndex === origIdx && (normalizeQType(d.type) === 'uraian' || normalizeQType(d.type) === 'draw_sketch' || normalizeQType(d.type) === 'audio_response'));
                 if (target) target.score = val;
             });
 
