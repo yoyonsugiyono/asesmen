@@ -124,7 +124,7 @@
                 <button type="button" onclick="openExternalAIGenerator()" class="w-full flex items-center justify-center gap-2 p-3 rounded-xl odheng-btn-primary font-bold text-xs shadow-md transition-all mb-4">
                     <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Buat Soal di ODHÈNG AI
                 </button>
-                <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Tambah 15 Tipe Soal</h2>
+                <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Tambah 17 Tipe Soal</h2>
                 <div class="flex flex-col gap-1.5">
                     <button type="button" onclick="addQuestion('mcq')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 hover:border-blue-200 transition-all text-xs font-semibold">
                         <i class="fa-regular fa-circle-dot text-blue-500 w-4 text-center"></i> Pilihan Ganda
@@ -152,6 +152,12 @@
                     </button>
                     <button type="button" onclick="addQuestion('highlight_text')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 hover:border-amber-200 transition-all text-xs font-semibold">
                         <i class="fa-solid fa-highlighter text-amber-500 w-4 text-center"></i> Menyorot Teks
+                    </button>
+                    <button type="button" onclick="addQuestion('draw_sketch')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-violet-50 hover:text-violet-700 border border-slate-200 hover:border-violet-200 transition-all text-xs font-semibold">
+                        <i class="fa-solid fa-paintbrush text-violet-500 w-4 text-center"></i> Menggambar / Anotasi
+                    </button>
+                    <button type="button" onclick="addQuestion('audio_response')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-fuchsia-50 hover:text-fuchsia-700 border border-slate-200 hover:border-fuchsia-200 transition-all text-xs font-semibold">
+                        <i class="fa-solid fa-microphone text-fuchsia-500 w-4 text-center"></i> Respon Audio (Suara)
                     </button>
                     <button type="button" onclick="addQuestion('essay')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 hover:border-teal-200 transition-all text-xs font-semibold">
                         <i class="fa-solid fa-align-justify text-teal-500 w-4 text-center"></i> Uraian / Esai
@@ -1229,6 +1235,8 @@ const fallbackFirebaseConfig = {
                 hotspot: 'hotspot', titik_panas: 'hotspot', image_hotspot: 'hotspot',
                 line_matching: 'line_matching', menarik_garis: 'line_matching', tarik_garis: 'line_matching',
                 highlight_text: 'highlight_text', menyorot_teks: 'highlight_text', sorot_teks: 'highlight_text', select_text: 'highlight_text',
+                draw_sketch: 'draw_sketch', menggambar: 'draw_sketch', anotasi: 'draw_sketch', sketch: 'draw_sketch', draw: 'draw_sketch',
+                audio_response: 'audio_response', respon_audio: 'audio_response', rekam_suara: 'audio_response', audio: 'audio_response',
                 uraian: 'essay', essay: 'essay'
             };
             const type = typeMap[q.type] || 'mcq';
@@ -1299,6 +1307,12 @@ const fallbackFirebaseConfig = {
             } else if (type === 'highlight_text') {
                 base.passageText = q.passageText || q.passage || '';
                 base.highlightMode = q.highlightMode === 'word' ? 'word' : 'sentence';
+            } else if (type === 'draw_sketch') {
+                base.canvasBg = ['blank', 'grid', 'cartesian', 'image'].includes(q.canvasBg) ? q.canvasBg : 'blank';
+                base.bgImageUrl = q.bgImageUrl || null;
+            } else if (type === 'audio_response') {
+                const md = Number(q.maxDuration);
+                base.maxDuration = [30, 60, 90, 120].includes(md) ? md : 60;
             }
             return base;
         }
@@ -1999,6 +2013,15 @@ const fallbackFirebaseConfig = {
                 q.questionText = 'Klik untuk menyorot kalimat yang merupakan ide pokok pada paragraf berikut!';
                 q.highlightMode = 'sentence';
                 q.passageText = '[Membaca buku secara rutin dapat meningkatkan daya pikir dan memperkaya kosakata siswa.] Selain itu, kebiasaan membaca juga melatih konsentrasi belajar. Oleh karena itu, sekolah perlu menyediakan pojok baca yang nyaman di setiap kelas.';
+            } else if (type === 'draw_sketch') {
+                q.questionText = 'Gambarlah sketsa / grafik konsep berikut pada kanvas yang tersedia!';
+                q.canvasBg = 'cartesian';
+                q.bgImageUrl = null;
+                q.weight = 20;
+            } else if (type === 'audio_response') {
+                q.questionText = 'Rekamlah jawaban lisan Anda dengan jelas (misalnya pelafalan, pembacaan puisi, atau penjelasan langkah berpikir) menggunakan mikrofon perangkat!';
+                q.maxDuration = 60;
+                q.weight = 20;
             } else if (type === 'essay') {
                 q.questionText = 'Jelaskan analisis Anda mengenai topik berikut secara lengkap!';
             }
@@ -2149,6 +2172,16 @@ const fallbackFirebaseConfig = {
                 if (q) { q.bgImageUrl = u; renderEditor(); showToast('Gambar berhasil diunggah! Klik langsung pada area gambar untuk menandai zona target (Titik Panas).'); }
             });
         }
+        function setDrawSketchBg(qId) {
+            triggerImageUpload(u => {
+                const q = AppState.questions.find(x => x.id === qId);
+                if (q) { q.bgImageUrl = u; q.canvasBg = 'image'; renderEditor(); showToast('Gambar latar anotasi berhasil diunggah!'); }
+            });
+        }
+        function removeDrawSketchBg(qId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (q) { q.bgImageUrl = null; renderEditor(); }
+        }
         function removeHotspotBg(qId) {
             const q = AppState.questions.find(x => x.id === qId);
             if (q) { q.bgImageUrl = null; renderEditor(); }
@@ -2202,6 +2235,8 @@ const fallbackFirebaseConfig = {
                 hotspot: ['Hotspot (Titik Panas)', 'bg-rose-100 text-rose-700'],
                 line_matching: ['Menarik Garis', 'bg-sky-100 text-sky-700'],
                 highlight_text: ['Menyorot Teks', 'bg-amber-100 text-amber-800'],
+                draw_sketch: ['Menggambar / Anotasi', 'bg-violet-100 text-violet-700'],
+                audio_response: ['Respon Audio', 'bg-fuchsia-100 text-fuchsia-700'],
                 essay: ['Uraian / Esai', 'bg-teal-100 text-teal-700']
             };
 
@@ -2451,6 +2486,47 @@ const fallbackFirebaseConfig = {
                             <span class="font-bold">Kunci Terdeteksi (${foundKeys.length}):</span>
                             ${foundKeys.length ? foundKeys.map(k => `<span class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-950 font-semibold">${escapeHtml(k)}</span>`).join('') : '<span class="italic text-red-600">Belum ada teks di dalam kurung siku [ ... ]</span>'}
                         </div>
+                    </div>`;
+                } else if (q.type === 'draw_sketch') {
+                    const bgMode = q.canvasBg || 'blank';
+                    let previewBox = '';
+                    if (bgMode === 'blank') {
+                        previewBox = `<div class="h-32 rounded-xl border-2 border-dashed border-violet-300 bg-white flex items-center justify-center text-xs text-slate-400">Kanvas Putih Polos (Sketsa Bebas)</div>`;
+                    } else if (bgMode === 'grid') {
+                        previewBox = `<div class="h-32 rounded-xl border-2 border-dashed border-violet-300 flex items-center justify-center text-xs font-semibold text-violet-600" style="background-color:#fff;background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px),linear-gradient(to bottom,#e2e8f0 1px,transparent 1px);background-size:18px 18px;">Kanvas Kertas Berpetak (Grid)</div>`;
+                    } else if (bgMode === 'cartesian') {
+                        previewBox = `<div class="h-32 rounded-xl border-2 border-dashed border-violet-300 relative overflow-hidden flex items-center justify-center text-xs font-semibold text-violet-700" style="background-color:#fff;background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px),linear-gradient(to bottom,#e2e8f0 1px,transparent 1px);background-size:18px 18px;"><div class="absolute inset-x-0 top-1/2 h-0.5 bg-slate-700"></div><div class="absolute inset-y-0 left-1/2 w-0.5 bg-slate-700"></div><span class="relative z-10 bg-white/85 px-2 py-0.5 rounded text-[11px]">Bidang Koordinat Kartesius (Sumbu X &amp; Y)</span></div>`;
+                    } else if (bgMode === 'image') {
+                        previewBox = q.bgImageUrl
+                            ? `<div class="relative inline-block"><img src="${q.bgImageUrl}" class="max-h-44 rounded-xl border-2 border-violet-300"><button type="button" onclick="removeDrawSketchBg('${q.id}')" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>`
+                            : `<button type="button" onclick="setDrawSketchBg('${q.id}')" class="w-full py-6 rounded-xl border-2 border-dashed border-violet-300 hover:border-violet-500 bg-white text-violet-700 text-xs font-bold flex flex-col items-center gap-1"><i class="fa-solid fa-image text-xl"></i><span>Unggah Gambar Latar untuk Dicoret / Dianotasi Siswa</span></button>`;
+                    }
+                    answerSection = `<div class="bg-violet-50/70 p-3.5 rounded-xl border border-violet-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-violet-900"><i class="fa-solid fa-paintbrush mr-1"></i> Pilih Latar Kanvas Gambar Siswa:</label>
+                            <select onchange="updateQMeta('${q.id}','canvasBg',this.value); renderEditor();" class="border border-violet-300 rounded-lg px-2.5 py-1 text-xs font-bold text-violet-900 bg-white outline-none">
+                                <option value="blank" ${bgMode === 'blank' ? 'selected' : ''}>Kanvas Polos (Putih)</option>
+                                <option value="grid" ${bgMode === 'grid' ? 'selected' : ''}>Kertas Berpetak (Grid)</option>
+                                <option value="cartesian" ${bgMode === 'cartesian' ? 'selected' : ''}>Koordinat Kartesius (Sumbu X &amp; Y)</option>
+                                <option value="image" ${bgMode === 'image' ? 'selected' : ''}>Anotasi di Atas Gambar</option>
+                            </select>
+                        </div>
+                        ${previewBox}
+                        <p class="text-[11px] text-violet-700/90"><i class="fa-solid fa-circle-info mr-1"></i> Disimpan sebagai data vektor ringan (~2–10 KB) dan dinilai manual oleh Guru di ODHÈNG Portal.</p>
+                    </div>`;
+                } else if (q.type === 'audio_response') {
+                    const maxDur = Number(q.maxDuration) || 60;
+                    answerSection = `<div class="bg-fuchsia-50/70 p-3.5 rounded-xl border border-fuchsia-200 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-fuchsia-900"><i class="fa-solid fa-microphone mr-1"></i> Batas Durasi Maksimal Rekaman Siswa:</label>
+                            <select onchange="updateQMeta('${q.id}','maxDuration',parseInt(this.value)||60); renderEditor();" class="border border-fuchsia-300 rounded-lg px-2.5 py-1 text-xs font-bold text-fuchsia-900 bg-white outline-none">
+                                <option value="30" ${maxDur === 30 ? 'selected' : ''}>30 Detik (~60–90 KB)</option>
+                                <option value="60" ${maxDur === 60 ? 'selected' : ''}>60 Detik (~120–180 KB)</option>
+                                <option value="90" ${maxDur === 90 ? 'selected' : ''}>90 Detik (~180–250 KB)</option>
+                                <option value="120" ${maxDur === 120 ? 'selected' : ''}>120 Detik (~240–320 KB)</option>
+                            </select>
+                        </div>
+                        <p class="text-[11px] text-fuchsia-800/90"><i class="fa-solid fa-circle-info mr-1"></i> Siswa merekam langsung lewat mikrofon perangkat (bitrate suara hemat kuota). Hasil rekaman dapat diputar ulang &amp; dinilai manual oleh Guru di ODHÈNG Portal.</p>
                     </div>`;
                 }
 
@@ -2969,7 +3045,7 @@ const fallbackFirebaseConfig = {
     <script>
         const QuizData = ${safeData};
         const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        let curIdx = 0; const hsClicks = {}; const lmPairs = {}; const lmSel = {}; const lmRightMap = {}; const LM_COLORS = ['#2563eb','#059669','#d97706','#dc2626','#7c3aed','#0891b2','#db2777']; const htSel = {}; const htTokensMap = {};
+        let curIdx = 0; const hsClicks = {}; const lmPairs = {}; const lmSel = {}; const lmRightMap = {}; const LM_COLORS = ['#2563eb','#059669','#d97706','#dc2626','#7c3aed','#0891b2','#db2777']; const htSel = {}; const htTokensMap = {}; const dsStrokes = {}; const dsColor = {}; const dsWidth = {}; const audData = {}; let audRec = null; let audTimer = null;
         let timerInterval = null;
 
         function shuffle(arr) { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
@@ -3067,6 +3143,14 @@ const fallbackFirebaseConfig = {
                     htTokensMap[q.id] = toks;
                     const maxSel = Math.max(1, toks.filter(t => t.isCorrect).length);
                     body = \`<div class="space-y-2.5"><div class="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 rounded-xl"><span class="font-bold"><i class="fa-solid fa-highlighter mr-1"></i> Klik untuk menyorot \${q.highlightMode === 'word' ? 'kata/frasa' : 'kalimat'} yang tepat (maks. \${maxSel} pilihan)</span><button type="button" onclick="htReset('\${q.id}')" class="text-[11px] font-bold underline">Reset Sorotan</button></div><div id="ht_box_\${q.id}" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-base leading-loose select-none">\${toks.map(t => \`<span data-ht-id="\${t.id}" onclick="htToggle('\${q.id}','\${t.id}',\${maxSel})" class="inline cursor-pointer px-1 py-0.5 rounded hover:bg-amber-100 transition-colors">\${esc(t.text)}</span> \`).join('')}</div></div>\`;
+                } else if (q.type === 'draw_sketch') {
+                    const bgMode = q.canvasBg || 'blank';
+                    let bgStyle = 'background:#ffffff;';
+                    if (bgMode === 'grid' || bgMode === 'cartesian') bgStyle = 'background-color:#ffffff;background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px),linear-gradient(to bottom,#e2e8f0 1px,transparent 1px);background-size:20px 20px;';
+                    body = \`<div class="space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-violet-50 border border-violet-200 text-xs"><div class="flex items-center gap-1.5"><button type="button" onclick="dsSetCol('\${q.id}','#111827')" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button><button type="button" onclick="dsSetCol('\${q.id}','#2563eb')" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow"></button><button type="button" onclick="dsSetCol('\${q.id}','#dc2626')" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button><button type="button" onclick="dsSetCol('\${q.id}','#059669')" class="w-6 h-6 rounded-full bg-emerald-600 border-2 border-white shadow"></button><button type="button" onclick="dsSetCol('\${q.id}','eraser')" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-[11px]"><i class="fa-solid fa-eraser mr-1"></i>Hapus</button></div><div class="flex items-center gap-1.5"><button type="button" onclick="dsUndo('\${q.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold text-[11px]">Undo</button><button type="button" onclick="dsClear('\${q.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-600 font-bold text-[11px]">Bersihkan</button></div></div><div class="relative w-full h-72 sm:h-80 rounded-xl border-2 border-slate-300 overflow-hidden touch-none select-none" style="\${bgStyle}">\${bgMode==='cartesian'?'<div class="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 bg-slate-700/80"></div><div class="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 bg-slate-700/80"></div><span class="pointer-events-none absolute right-2 top-1/2 -mt-5 text-[10px] font-bold text-slate-600">X</span><span class="pointer-events-none absolute left-1/2 ml-1.5 top-1 text-[10px] font-bold text-slate-600">Y</span>':''}\${bgMode==='image'&&q.bgImageUrl?\`<img src="\${q.bgImageUrl}" class="pointer-events-none absolute inset-0 w-full h-full object-contain">\`:''}<canvas id="ds_cv_\${q.id}" class="relative z-10 w-full h-full cursor-crosshair"></canvas></div></div>\`;
+                } else if (q.type === 'audio_response') {
+                    const md = Number(q.maxDuration) || 60;
+                    body = \`<div class="p-4 rounded-xl bg-fuchsia-50/70 border border-fuchsia-200 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold text-fuchsia-900"><i class="fa-solid fa-microphone mr-1"></i> Rekam Jawaban Suara (Maks. \${md} detik)</span><span id="aud_tm_\${q.id}" class="text-xs font-mono font-extrabold text-fuchsia-700 bg-white px-2.5 py-1 rounded-lg border border-fuchsia-200">00:00 / \${String(Math.floor(md/60)).padStart(2,'0')}:\${String(md%60).padStart(2,'0')}</span></div><div class="flex flex-wrap items-center gap-2"><button type="button" id="aud_btn_\${q.id}" onclick="audToggle('\${q.id}',\${md})" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-sm"><i class="fa-solid fa-microphone mr-1.5"></i>Mulai Rekam</button><button type="button" id="aud_clr_\${q.id}" onclick="audClear('\${q.id}',\${md})" class="hidden px-3 py-2 rounded-xl bg-white border border-red-200 text-red-600 text-xs font-bold"><i class="fa-solid fa-trash mr-1"></i>Rekam Ulang</button></div><div id="aud_err_\${q.id}" class="hidden text-xs text-red-600 font-semibold"></div><audio id="aud_pl_\${q.id}" controls class="hidden w-full mt-2"></audio></div>\`;
                 }
                 return \`<div id="q-card-\${q.id}" class="hidden"><div class="flex items-center justify-between mb-3"><span class="text-xs font-extrabold text-indigo-600 uppercase">Soal Nomor \${i+1}</span><span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">\${q.weight||10} Poin</span></div>\${(q.type!=='cloze'&&q.type!=='dnd_rumpang')?\`<p class="text-base font-semibold text-slate-800 mb-4 whitespace-pre-line">\${esc(q.questionText)}</p>\`:''}\${q.imageUrl?\`<img src="\${q.imageUrl}" class="max-h-60 rounded-xl border mb-4">\`:''}\${body}</div>\`;
             }).join('');
@@ -3092,6 +3176,8 @@ const fallbackFirebaseConfig = {
                 else if (q.type === 'hotspot') { ans = Array.isArray(hsClicks[q.id]) && hsClicks[q.id].length > 0; }
                 else if (q.type === 'line_matching') { const mp = lmPairs[q.id] || {}; ans = (q.pairs||[]).length > 0 && (q.pairs||[]).every(p => mp[p.id]); }
                 else if (q.type === 'highlight_text') { ans = Array.isArray(htSel[q.id]) && htSel[q.id].length > 0; }
+                else if (q.type === 'draw_sketch') { ans = Array.isArray(dsStrokes[q.id]) && dsStrokes[q.id].length > 0; }
+                else if (q.type === 'audio_response') { ans = !!audData[q.id]; }
 
                 if (i === curIdx) btn.className = "h-10 rounded-xl font-extrabold text-xs flex items-center justify-center bg-indigo-600 text-white shadow-md scale-105";
                 else if (ans) btn.className = "h-10 rounded-xl font-bold text-xs flex items-center justify-center bg-emerald-500 text-white shadow-sm";
@@ -3107,7 +3193,7 @@ const fallbackFirebaseConfig = {
             const last = idx === QuizData.questions.length - 1;
             document.getElementById('btn-next').classList.toggle('hidden', last);
             document.getElementById('btn-submit').classList.toggle('hidden', !last);
-            updateNav(); const cq = QuizData.questions[idx]; if (cq && cq.type === 'line_matching') setTimeout(() => lmDraw(cq.id), 40);
+            updateNav(); const cq = QuizData.questions[idx]; if (cq && cq.type === 'line_matching') setTimeout(() => lmDraw(cq.id), 40); if (cq && cq.type === 'draw_sketch') setTimeout(() => dsInit(cq.id), 40);
         }
         function changeQ(step) { const n = curIdx + step; if (n >= 0 && n < QuizData.questions.length) goQ(n); }
         document.addEventListener('change', e => { if (e.target.closest('#q-container')) updateNav(); });
@@ -3229,6 +3315,75 @@ const fallbackFirebaseConfig = {
             htSyncUI(qId);
         }
         function htReset(qId) { htSel[qId] = []; htSyncUI(qId); }
+        function dsSetCol(qId, c) { dsColor[qId] = c; }
+        function dsDrawAll(qId) {
+            const cv = document.getElementById('ds_cv_' + qId); if (!cv) return;
+            const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+            (dsStrokes[qId] || []).forEach(st => {
+                if (!st.pts || st.pts.length < 2) return;
+                ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                if (st.c === 'eraser') { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 18; }
+                else { ctx.strokeStyle = st.c || '#111827'; ctx.lineWidth = st.w || 3; }
+                ctx.beginPath();
+                st.pts.forEach((p, i) => { const x = (p[0]/1000)*cv.width, y = (p[1]/1000)*cv.height; if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+                ctx.stroke(); ctx.restore();
+            });
+        }
+        function dsInit(qId) {
+            const cv = document.getElementById('ds_cv_' + qId); if (!cv) return;
+            const r = cv.getBoundingClientRect(); if (r.width && r.height) { cv.width = r.width; cv.height = r.height; }
+            dsDrawAll(qId);
+            if (cv.dataset.bound) return; cv.dataset.bound = '1';
+            let drawing = false, cur = null;
+            const pt = (e) => { const b = cv.getBoundingClientRect(); return [Math.round(((e.clientX-b.left)/b.width)*1000), Math.round(((e.clientY-b.top)/b.height)*1000)]; };
+            cv.addEventListener('pointerdown', e => { drawing = true; cv.setPointerCapture(e.pointerId); const p = pt(e); cur = { c: dsColor[qId] || '#111827', w: 3, pts: [p, p] }; if (!dsStrokes[qId]) dsStrokes[qId] = []; dsStrokes[qId].push(cur); dsDrawAll(qId); });
+            cv.addEventListener('pointermove', e => { if (!drawing || !cur) return; const p = pt(e); const last = cur.pts[cur.pts.length-1]; if (Math.hypot(p[0]-last[0], p[1]-last[1]) >= 4) { cur.pts.push(p); dsDrawAll(qId); } });
+            const end = () => { if (!drawing) return; drawing = false; cur = null; updateNav(); };
+            cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+        }
+        function dsUndo(qId) { if (dsStrokes[qId]) { dsStrokes[qId].pop(); dsDrawAll(qId); updateNav(); } }
+        function dsClear(qId) { dsStrokes[qId] = []; dsDrawAll(qId); updateNav(); }
+        function audFmt(sec) { return String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0'); }
+        async function audToggle(qId, maxDur) {
+            const btn = document.getElementById('aud_btn_' + qId), err = document.getElementById('aud_err_' + qId);
+            if (err) err.classList.add('hidden');
+            if (audRec && audRec.state === 'recording') { audRec.stop(); return; }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (err) { err.textContent = 'Perangkat/browser ini tidak mendukung perekaman audio.'; err.classList.remove('hidden'); } return; }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+                const opts = mime ? { mimeType: mime, audioBitsPerSecond: 20000 } : { audioBitsPerSecond: 20000 };
+                audRec = new MediaRecorder(stream, opts);
+                const chunks = []; let sec = 0;
+                audRec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+                audRec.onstop = () => {
+                    clearInterval(audTimer); stream.getTracks().forEach(t => t.stop());
+                    const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+                    const rd = new FileReader();
+                    rd.onloadend = () => {
+                        audData[qId] = rd.result;
+                        const pl = document.getElementById('aud_pl_' + qId), clr = document.getElementById('aud_clr_' + qId);
+                        if (pl) { pl.src = rd.result; pl.classList.remove('hidden'); }
+                        if (clr) clr.classList.remove('hidden');
+                        if (btn) { btn.innerHTML = '<i class="fa-solid fa-microphone mr-1.5"></i>Mulai Rekam'; btn.className = 'px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-sm'; }
+                        updateNav();
+                    };
+                    rd.readAsDataURL(blob);
+                };
+                audRec.start();
+                if (btn) { btn.innerHTML = '<i class="fa-solid fa-stop mr-1.5 animate-pulse"></i>Hentikan Rekaman'; btn.className = 'px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm'; }
+                const tm = document.getElementById('aud_tm_' + qId);
+                audTimer = setInterval(() => { sec++; if (tm) tm.textContent = audFmt(sec) + ' / ' + audFmt(maxDur); if (sec >= maxDur && audRec && audRec.state === 'recording') audRec.stop(); }, 1000);
+            } catch (e) { if (err) { err.textContent = 'Izin mikrofon ditolak atau tidak tersedia.'; err.classList.remove('hidden'); } }
+        }
+        function audClear(qId, maxDur) {
+            delete audData[qId];
+            const pl = document.getElementById('aud_pl_' + qId), clr = document.getElementById('aud_clr_' + qId), tm = document.getElementById('aud_tm_' + qId);
+            if (pl) { pl.src = ''; pl.classList.add('hidden'); }
+            if (clr) clr.classList.add('hidden');
+            if (tm) tm.textContent = '00:00 / ' + audFmt(maxDur);
+            updateNav();
+        }
         function dropSingle(ev) { ev.preventDefault(); ev.currentTarget.classList.remove('dragover'); const el = document.getElementById(ev.dataTransfer.getData("text")); if (!el) return; const holder = ev.currentTarget.querySelector('.slot-holder') || ev.currentTarget; if (ev.currentTarget.querySelector('.slot-holder') && holder.querySelector('.drag-item')) { const pool = ev.currentTarget.closest('[id^="q-card-"]')?.querySelector('.bg-white.rounded-lg'); if (pool) pool.appendChild(holder.querySelector('.drag-item')); } holder.appendChild(el); updateNav(); }
 
         function submitQuiz() {
@@ -3251,6 +3406,8 @@ const fallbackFirebaseConfig = {
                 else if (q.type === 'hotspot') { const zones = Array.isArray(q.targetZones) ? q.targetZones : []; const clicks = Array.isArray(hsClicks[q.id]) ? hsClicks[q.id] : []; const used = new Set(); let ok = 0; zones.forEach(z => { const ci = clicks.findIndex((c, idx) => !used.has(idx) && Math.hypot(c.x - Number(z.x), c.y - Number(z.y)) <= (Number(z.r) || 8)); if (ci >= 0) { used.add(ci); ok++; } }); if (zones.length) score += (ok / zones.length) * w; }
                 else if (q.type === 'line_matching') { const mp = lmPairs[q.id] || {}; const rcs = lmRightMap[q.id] || []; let ok = 0; (q.pairs||[]).forEach(p => { const rc = rcs.find(x => x.id === mp[p.id]); if (rc && rc.text === p.right) ok++; }); if ((q.pairs||[]).length) score += (ok / q.pairs.length) * w; }
                 else if (q.type === 'highlight_text') { const toks = htTokensMap[q.id] || []; const corr = toks.filter(t => t.isCorrect).map(t => t.id); const sel = htSel[q.id] || []; const ok = sel.filter(id => corr.includes(id)).length; if (corr.length) score += (ok / corr.length) * w; }
+                else if (q.type === 'draw_sketch') { hasEssay = true; if (Array.isArray(dsStrokes[q.id]) && dsStrokes[q.id].length > 0) score += w; }
+                else if (q.type === 'audio_response') { hasEssay = true; if (audData[q.id]) score += w; }
             });
             const finalVal = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
             document.getElementById('final-score').textContent = finalVal;
@@ -3300,6 +3457,8 @@ const fallbackFirebaseConfig = {
                 hotspot: 'Hotspot (Titik Panas)',
                 line_matching: 'Menarik Garis',
                 highlight_text: 'Menyorot Teks',
+                draw_sketch: 'Menggambar / Anotasi',
+                audio_response: 'Respon Audio',
                 essay: 'Uraian / Esai'
             }[t] || t;
         }
@@ -3375,7 +3534,7 @@ const fallbackFirebaseConfig = {
         function closeKisiKisiModal() { const m = document.getElementById('kisi-modal'); m.classList.add('hidden'); m.classList.remove('flex'); document.getElementById('kisi-iframe').srcdoc = ''; }
         function printKisiKisi() { const f = document.getElementById('kisi-iframe'); if (f?.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } }
 
-        const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
+        const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII'];
         const PRINT_SEC = {
             mcq: ['PILIHAN GANDA', 'Berilah tanda silang (X) pada huruf A, B, C, D, atau E untuk jawaban yang paling tepat!'],
             cmcq: ['PILIHAN GANDA KOMPLEKS', 'Berilah tanda centang (✓) pada kotak di depan jawaban-jawaban yang benar!'],
@@ -3391,6 +3550,8 @@ const fallbackFirebaseConfig = {
             hotspot: ['HOTSPOT (TITIK PANAS)', 'Berilah tanda silang (X) atau lingkari area/titik lokasi yang tepat langsung pada gambar berikut!'],
             line_matching: ['MENARIK GARIS', 'Tariklah garis lurus untuk menghubungkan titik di kolom kiri dengan titik pasangan yang tepat di kolom kanan!'],
             highlight_text: ['MENYOROT / MENANDAI TEKS', 'Garis bawahi atau lingkari kata/kalimat yang tepat pada paragraf bacaan berikut!'],
+            draw_sketch: ['MENGGAMBAR / ANOTASI', 'Gambarlah grafik, sketsa, atau berilah coretan/anotasi pada bidang yang disediakan!'],
+            audio_response: ['RESPON AUDIO / LISAN', 'Jawablah pertanyaan berikut secara lisan atau melalui rekaman suara sesuai durasi yang ditentukan!'],
             essay: ['URAIAN / ESAI', 'Jawablah pertanyaan berikut dengan jelas dan lengkap!']
         };
 
@@ -3470,6 +3631,21 @@ const fallbackFirebaseConfig = {
                     });
                     body = `<div style="border:1px solid #444;background:#fafafa;padding:7px 10px;margin-top:5px;text-align:justify;line-height:1.6;">${rendered.replace(/\n/g, '<br>')}</div>`;
                     if (showKey) keyNote = 'Kunci Sorotan: ' + ks.map((k, i) => `(${i + 1}) ${escapeHtml(k)}`).join('; ');
+                } else if (q.type === 'draw_sketch') {
+                    const bgMode = q.canvasBg || 'blank';
+                    if (bgMode === 'image' && q.bgImageUrl) {
+                        body = `<div style="border:1px solid #333;padding:4px;margin-top:6px;text-align:center;"><img src="${q.bgImageUrl}" style="max-width:100%;max-height:220px;"></div>`;
+                    } else if (bgMode === 'cartesian') {
+                        body = `<div style="height:170px;border:1px solid #333;margin-top:6px;position:relative;background-image:linear-gradient(to right,#cbd5e1 1px,transparent 1px),linear-gradient(to bottom,#cbd5e1 1px,transparent 1px);background-size:17px 17px;"><div style="position:absolute;left:0;right:0;top:50%;border-top:1.5px solid #000;"></div><div style="position:absolute;top:0;bottom:0;left:50%;border-left:1.5px solid #000;"></div><span style="position:absolute;right:4px;top:40%;font-size:9pt;font-weight:700;">X</span><span style="position:absolute;left:52%;top:2px;font-size:9pt;font-weight:700;">Y</span></div>`;
+                    } else if (bgMode === 'grid') {
+                        body = `<div style="height:160px;border:1px solid #333;margin-top:6px;background-image:linear-gradient(to right,#cbd5e1 1px,transparent 1px),linear-gradient(to bottom,#cbd5e1 1px,transparent 1px);background-size:16px 16px;"></div>`;
+                    } else {
+                        body = `<div style="height:150px;border:1px solid #333;margin-top:6px;background:#fff;"></div>`;
+                    }
+                    if (showKey) keyNote = 'Rubrik: ' + escapeHtml(q.explanation || 'Lihat kisi-kisi');
+                } else if (q.type === 'audio_response') {
+                    body = `<div style="border:1px dashed #444;background:#fafafa;padding:8px 10px;margin-top:6px;font-size:10pt;font-style:italic;">(Soal Respon Audio / Lisan — Durasi maksimal: ${Number(q.maxDuration) || 60} detik. Catatan/Skor Penguji: ....................................)</div>`;
+                    if (showKey) keyNote = 'Rubrik Lisan: ' + escapeHtml(q.explanation || 'Lihat kisi-kisi');
                 } else if (q.type === 'essay') {
                     body = `<div class="elines"><div></div><div></div><div></div><div></div></div>`;
                     if (showKey) keyNote = 'Rubrik: ' + escapeHtml(q.explanation || 'Lihat kisi-kisi');
@@ -3480,7 +3656,7 @@ const fallbackFirebaseConfig = {
             let sections = '';
             if (groupByType) {
                 let sIdx = 0;
-                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'line_matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'dnd_gambar', 'hotspot', 'highlight_text', 'essay'].forEach(tk => {
+                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'line_matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'dnd_gambar', 'hotspot', 'highlight_text', 'draw_sketch', 'audio_response', 'essay'].forEach(tk => {
                     const gq = qs.filter(q => q.type === tk);
                     if (!gq.length) return;
                     const [stitle, sinst] = PRINT_SEC[tk];
@@ -3697,6 +3873,18 @@ const fallbackFirebaseConfig = {
                     });
                     body = `<p style="border:0.75pt solid #444;background:#fafafa;padding:5pt 8pt;margin:4pt 0;text-align:justify;line-height:145%;">${rendered.replace(/\n/g, '<br>')}</p>`;
                     if (showKey) keyNote = 'Kunci Sorotan: ' + ks.map((k, i) => `(${i + 1}) ${k}`).join('; ');
+                } else if (q.type === 'draw_sketch') {
+                    const bgMode = q.canvasBg || 'blank';
+                    if (bgMode === 'image' && q.bgImageUrl) {
+                        body = `<p style="margin:4pt 0;text-align:center;"><img src="${q.bgImageUrl}" width="${qImgMaxW}" style="max-width:${qImgMaxW}px;height:auto;border:0.75pt solid #333;"></p>`;
+                    } else {
+                        const lbl = bgMode === 'cartesian' ? 'Bidang Koordinat Kartesius (Sumbu X &amp; Y)' : (bgMode === 'grid' ? 'Area Menggambar Berpetak' : 'Area Menggambar / Sketsa');
+                        body = `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:4pt;border:0.75pt solid #333;"><tr><td style="height:125pt;vertical-align:top;padding:4pt;font-size:8.5pt;color:#64748b;font-style:italic;">(${lbl})</td></tr></table>`;
+                    }
+                    if (showKey) keyNote = 'Rubrik: ' + formatMathForWord(q.explanation || 'Lihat kisi-kisi');
+                } else if (q.type === 'audio_response') {
+                    body = `<p style="border:0.75pt dashed #444;background:#fafafa;padding:5pt 8pt;margin:4pt 0;font-size:9.5pt;font-style:italic;">(Soal Respon Audio / Lisan — Durasi maks. ${Number(q.maxDuration) || 60} detik. Catatan/Skor Penguji: ............................)</p>`;
+                    if (showKey) keyNote = 'Rubrik Lisan: ' + formatMathForWord(q.explanation || 'Lihat kisi-kisi');
                 } else if (q.type === 'essay') {
                     body = `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:4pt;">
                         <tr><td style="border-bottom:1pt dotted #444;height:20pt;">&nbsp;</td></tr>
@@ -3728,7 +3916,7 @@ const fallbackFirebaseConfig = {
             let sectionsHtml = '';
             if (groupByType) {
                 let sIdx = 0;
-                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'line_matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'dnd_gambar', 'hotspot', 'highlight_text', 'essay'].forEach(tk => {
+                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'line_matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'dnd_gambar', 'hotspot', 'highlight_text', 'draw_sketch', 'audio_response', 'essay'].forEach(tk => {
                     const gq = qs.filter(q => q.type === tk);
                     if (!gq.length) return;
                     const [stitle, sinst] = PRINT_SEC[tk];
