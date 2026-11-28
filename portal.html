@@ -1383,7 +1383,7 @@
                                 <i class="fa-solid fa-id-card mr-1 text-blue-600"></i> Format Email NISN Otomatis (Sinkron <code>index.html</code>)
                             </div>
                             <p id="imp-nisn-auto-desc" class="text-[11px] text-blue-700/90 dark:text-blue-300/80 mt-0.5">
-                                Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@NPSN.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>index.html</code>.
+                                Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN &amp; Sandi</b> di <code>index.html</code>.
                             </p>
                         </div>
                     </label>
@@ -5905,7 +5905,7 @@ const fallbackFirebaseConfig = {
                 document.getElementById('mc-class').innerHTML = allCls.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
                 emailReq.textContent = isEdit ? '' : '(Opsional)';
                 emailHint.textContent = isEdit ? '' : 'Kosong = otomatis pakai NISN';
-                emailInput.placeholder = `Otomatis: NISN@${currentSchool?.schoolId || 'NPSN'}.siswa.odheng.id`;
+                emailInput.placeholder = 'Otomatis: NISN@siswa.odheng.id';
             } else {
                 emailReq.textContent = isEdit ? '' : '*';
                 emailHint.textContent = '';
@@ -6144,10 +6144,9 @@ const fallbackFirebaseConfig = {
         };
 
         // Helper format email baku NISN (100% identik dengan index.html)
-        function buildNisnEmail(nisn, npsn) {
+        function buildNisnEmail(nisn) {
             const cleanNisn = String(nisn || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
-            const cleanNpsn = String(npsn || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-            return `${cleanNisn}@${cleanNpsn}.siswa.odheng.id`;
+            return `${cleanNisn}@siswa.odheng.id`;
         }
 
         function openExcelImportModal(type) {
@@ -6165,7 +6164,7 @@ const fallbackFirebaseConfig = {
                 ? `Kolom: Nama Lengkap, NISN, Email (boleh kosong jika pakai NISN otomatis), Password (min. 6 karakter), dan Kelas.`
                 : 'Kolom: Nama Lengkap, NIP/NIPPPK (Opsional), Jabatan (Opsional, pisahkan koma jika rangkap, misal: Kepala Sekolah, Guru Kelas), Email, Password (min. 6 karakter), dan Role ("guru" atau "admin_sekolah").';
             document.getElementById('imp-nisn-auto-box').classList.toggle('hidden', !isStu);
-            document.getElementById('imp-nisn-auto-desc').innerHTML = `Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@${esc(npsn)}.siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN</b> di <code>index.html</code>.`;
+            document.getElementById('imp-nisn-auto-desc').innerHTML = `Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN &amp; Sandi</b> di <code>index.html</code>.`;
             document.getElementById('imp-col-extra').textContent = isStu ? 'Kelas' : 'Role';
             document.getElementById('imp-file-label').textContent = 'Pilih File .xlsx / .csv';
             document.getElementById('imp-file-input').value = '';
