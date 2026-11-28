@@ -721,6 +721,8 @@ const fallbackFirebaseConfig = {
             { key: 'menjodohkan', label: 'Menjodohkan', desc: 'Hubungkan dua kolom', defaultCount: 0, checked: false, color: 'pink', icon: 'fa-solid fa-code-compare' },
             { key: 'line_matching', label: 'Menarik Garis', desc: 'Tarik garis titik kiri ke kanan', defaultCount: 0, checked: false, color: 'sky', icon: 'fa-solid fa-diagram-project' },
             { key: 'highlight_text', label: 'Menyorot Teks', desc: 'Tandai kata/kalimat di paragraf', defaultCount: 0, checked: false, color: 'amber', icon: 'fa-solid fa-highlighter' },
+            { key: 'draw_sketch', label: 'Menggambar / Anotasi', desc: 'Sketsa grafik / konsep di kanvas', defaultCount: 0, checked: false, color: 'violet', icon: 'fa-solid fa-paintbrush' },
+            { key: 'audio_response', label: 'Respon Audio', desc: 'Rekam suara / penjelasan lisan', defaultCount: 0, checked: false, color: 'fuchsia', icon: 'fa-solid fa-microphone' },
             { key: 'drag_drop', label: 'D&D: Mengelompokkan', desc: 'Tarik item ke kategori', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-layer-group' },
             { key: 'dnd_urut', label: 'D&D: Mengurutkan', desc: 'Tarik kartu sesuai urutan', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-arrow-down-1-9' },
             { key: 'dnd_rumpang', label: 'D&D: Kalimat Rumpang', desc: 'Tarik kata ke bagian kosong', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-puzzle-piece' },
@@ -737,7 +739,7 @@ const fallbackFirebaseConfig = {
             difficulty: 'Sedang',
             optionCount: 4,
             syncedIdentity: null,
-            counts: { pg: 3, pg_kompleks: 1, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 1 },
+            counts: { pg: 3, pg_kompleks: 1, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, draw_sketch: 0, audio_response: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 1 },
             generatedQuiz: {
                 title: '',
                 description: '',
@@ -1198,7 +1200,7 @@ const fallbackFirebaseConfig = {
                 cb.checked = ['Unistruktural', 'Multistruktural', 'Relasional'].includes(cb.value);
             });
 
-            AppState.counts = { pg: 2, pg_kompleks: 1, pgk_kategori: 1, isian: 1, rumpang: 0, menjodohkan: 0, line_matching: 1, highlight_text: 1, drag_drop: 1, dnd_urut: 1, dnd_rumpang: 1, dnd_jodoh: 1, uraian: 1 };
+            AppState.counts = { pg: 2, pg_kompleks: 1, pgk_kategori: 1, isian: 1, rumpang: 0, menjodohkan: 0, line_matching: 1, highlight_text: 1, draw_sketch: 1, audio_response: 1, drag_drop: 1, dnd_urut: 1, dnd_rumpang: 1, dnd_jodoh: 1, uraian: 1 };
             renderFormatCards();
             hideErrorBanner();
             showToast("Data simulasi Kurikulum Merdeka berhasil diisi!");
@@ -1230,7 +1232,7 @@ const fallbackFirebaseConfig = {
 
         // Enforce Key at Index 0 (Opsi A) for pg & pg_kompleks
         function normalizeQuestionObject(q, optionCount) {
-            const validTypes = ['pg', 'pg_kompleks', 'pgk_kategori', 'isian', 'rumpang', 'menjodohkan', 'line_matching', 'highlight_text', 'drag_drop', 'dnd_urut', 'dnd_rumpang', 'dnd_jodoh', 'uraian'];
+            const validTypes = ['pg', 'pg_kompleks', 'pgk_kategori', 'isian', 'rumpang', 'menjodohkan', 'line_matching', 'highlight_text', 'draw_sketch', 'audio_response', 'drag_drop', 'dnd_urut', 'dnd_rumpang', 'dnd_jodoh', 'uraian'];
             const type = validTypes.includes(q.type) ? q.type : 'pg';
             const out = {
                 id: q.id || genId(),
@@ -1313,6 +1315,13 @@ const fallbackFirebaseConfig = {
                 if (!/\[[^\]]+\]/.test(pt)) pt = '[' + pt + ']';
                 out.passageText = pt;
                 out.answer = [...pt.matchAll(/\[([^\]]+)\]/g)].map(m => m[1].trim()).join('; ');
+            } else if (type === 'draw_sketch') {
+                out.canvasBg = ['blank', 'grid', 'cartesian'].includes(q.canvasBg) ? q.canvasBg : 'blank';
+                out.answer = q.answer || 'Dinilai manual oleh Guru menggunakan rubrik gambar di pembahasan.';
+            } else if (type === 'audio_response') {
+                const md = Number(q.maxDuration);
+                out.maxDuration = [30, 60, 90, 120].includes(md) ? md : 60;
+                out.answer = q.answer || 'Dinilai manual oleh Guru menggunakan rubrik lisan/audio di pembahasan.';
             } else if (type === 'uraian') {
                 out.answer = q.answer || 'Lihat rubrik penilaian di pembahasan.';
             }
@@ -1404,7 +1413,9 @@ ATURAN WAJIB:
 10. Untuk tipe "dnd_jodoh" (D&D Menjodohkan): isi array "pairs" berisi 3-4 pasangan { "left": "...", "right": "..." }.
 11. Untuk tipe "line_matching" (Menarik Garis): isi array "pairs" berisi 3-4 pasangan { "left": "...", "right": "..." } (contoh: kosakata-arti, rumus-nama bangun, atau sebab-akibat).
 12. Untuk tipe "highlight_text" (Menyorot Teks): tuliskan perintah soal di "question", isi "highlightMode" dengan "sentence" (untuk ide pokok/bukti kalimat) atau "word" (untuk majas/kesalahan ejaan/kata kunci), dan isi "passageText" berupa paragraf bacaan dengan 1-2 bagian kunci jawaban diapit tanda kurung siku [ ... ] (contoh: "[Kalimat ide pokok.] Kalimat penjelas...").
-13. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
+13. Untuk tipe "draw_sketch" (Menggambar / Anotasi): buat perintah menggambar grafik, diagram, atau sketsa konsep di "question", isi "canvasBg" dengan "cartesian" (untuk grafik fungsi), "grid" (untuk bangun datar/diagram), atau "blank" (untuk sketsa bebas), serta sertakan rubrik penilaian di "explanation".
+14. Untuk tipe "audio_response" (Respon Audio / Lisan): buat tugas pelafalan, membaca puisi/teks, atau penjelasan lisan langkah berpikir di "question", isi "maxDuration" dengan 30, 60, atau 90 (detik), dan sertakan rubrik penilaian lisan di "explanation".
+15. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
 14. Jika soal mengandung rumus matematika/IPA, gunakan format LaTeX dengan tanda $...$ (inline) atau $$...$$ (blok).
 15. Setiap soal WAJIB memiliki: "type", "question", "bloom", "solo", "difficulty", "weight" (angka bobot poin), "indicator" (dimulai dengan "Peserta didik mampu..."), dan "explanation".`;
 
@@ -1427,6 +1438,8 @@ Distribusi jumlah soal WAJIB TEPAT:
 - menjodohkan: ${counts.menjodohkan || 0}
 - line_matching: ${counts.line_matching || 0}
 - highlight_text: ${counts.highlight_text || 0}
+- draw_sketch: ${counts.draw_sketch || 0}
+- audio_response: ${counts.audio_response || 0}
 - drag_drop: ${counts.drag_drop || 0}
 - dnd_urut: ${counts.dnd_urut || 0}
 - dnd_rumpang: ${counts.dnd_rumpang || 0}
@@ -1485,6 +1498,8 @@ Total: ${total} soal.`;
                                         },
                                         passageText: { type: "STRING" },
                                         highlightMode: { type: "STRING" },
+                                        canvasBg: { type: "STRING" },
+                                        maxDuration: { type: "INTEGER" },
                                         distractors: { type: "ARRAY", items: { type: "STRING" } },
                                         categories: { type: "ARRAY", items: { type: "STRING" } },
                                         items: {
@@ -1739,6 +1754,36 @@ Total: ${total} soal.`;
                 }, cfg.optionCount));
             }
 
+            for (let i = 0; i < (counts.draw_sketch || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'draw_sketch',
+                    question: `Gambarlah sketsa diagram alur atau ilustrasi konsep utama dari ${topicShort} pada kanvas di bawah ini, lalu beri keterangan singkat pada bagian pentingnya!`,
+                    canvasBg: 'grid',
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 20,
+                    indicator: `Peserta didik mampu memvisualisasikan konsep ${topicShort} dalam bentuk sketsa/diagram.`,
+                    explanation: `Rubrik Penskoran (Maks. 20 Poin): Ketepatan struktur gambar/grafik (12 poin), kelengkapan label/keterangan (8 poin).`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.audio_response || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'audio_response',
+                    question: `Jelaskan secara lisan (rekam suara) pemahaman Anda mengenai konsep utama ${topicShort} beserta 1 contoh penerapannya dalam kehidupan sehari-hari!`,
+                    maxDuration: 60,
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 20,
+                    indicator: `Peserta didik mampu menjelaskan secara lisan konsep dan contoh penerapan ${topicShort}.`,
+                    explanation: `Rubrik Penilaian Lisan (Maks. 20 Poin): Ketepatan isi & konsep (10 poin), kelancaran & kejelasan pelafalan (6 poin), ketepatan contoh (4 poin).`
+                }, cfg.optionCount));
+            }
+
             for (let i = 0; i < (counts.uraian || 0); i++) {
                 seq++;
                 list.push(normalizeQuestionObject({
@@ -1850,7 +1895,7 @@ Total: ${total} soal.`;
             const targetQ = AppState.generatedQuiz.questions[index];
             if (!targetQ) return;
             const cfg = collectConfig();
-            const singleCounts = { pg: 0, pg_kompleks: 0, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 0 };
+            const singleCounts = { pg: 0, pg_kompleks: 0, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, draw_sketch: 0, audio_response: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 0 };
             singleCounts[targetQ.type] = 1;
 
             const btn = document.getElementById(`btn-regen-${index}`);
@@ -1895,6 +1940,8 @@ Total: ${total} soal.`;
                 menjodohkan: { label: 'Menjodohkan', cls: 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300' },
                 line_matching: { label: 'Menarik Garis', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300' },
                 highlight_text: { label: 'Menyorot Teks', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300' },
+                draw_sketch: { label: 'Menggambar / Anotasi', cls: 'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300' },
+                audio_response: { label: 'Respon Audio', cls: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/50 dark:text-fuchsia-300' },
                 pgk_kategori: { label: 'PGK Kategori', cls: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300' },
                 drag_drop: { label: 'D&D: Mengelompokkan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
                 dnd_urut: { label: 'D&D: Mengurutkan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
@@ -1983,6 +2030,11 @@ Total: ${total} soal.`;
                         <div class="text-[10px] font-extrabold uppercase text-amber-800 dark:text-amber-300"><i class="fa-solid fa-highlighter mr-1"></i> Mode Sorot: ${modeLbl} (Sorotan kuning = Kunci)</div>
                         <div class="text-sm leading-relaxed text-slate-800 dark:text-slate-100">${highlighted.replace(/\n/g, '<br>')}</div>
                     </div>`;
+                } else if (q.type === 'draw_sketch') {
+                    const bgLbl = { blank: 'Kanvas Polos', grid: 'Kertas Berpetak (Grid)', cartesian: 'Koordinat Kartesius' }[q.canvasBg] || 'Kanvas Polos';
+                    bodyHtml = `<div class="mt-2.5 p-3 rounded-xl bg-violet-50/70 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 text-xs text-violet-800 dark:text-violet-300 font-semibold"><i class="fa-solid fa-paintbrush mr-1"></i> Latar Kanvas: <b>${bgLbl}</b> • Dinilai manual oleh Guru menggunakan rubrik pembahasan di bawah.</div>`;
+                } else if (q.type === 'audio_response') {
+                    bodyHtml = `<div class="mt-2.5 p-3 rounded-xl bg-fuchsia-50/70 dark:bg-fuchsia-950/30 border border-fuchsia-200 dark:border-fuchsia-800 text-xs text-fuchsia-800 dark:text-fuchsia-300 font-semibold"><i class="fa-solid fa-microphone mr-1"></i> Batas Durasi Rekaman: <b>${Number(q.maxDuration) || 60} detik</b> • Dinilai manual oleh Guru menggunakan rubrik lisan di bawah.</div>`;
                 } else if (q.type === 'uraian') {
                     bodyHtml = `<div class="mt-2 text-xs italic text-teal-700 dark:text-teal-300"><i class="fa-solid fa-pen-nib mr-1"></i> Dinilai manual oleh Guru menggunakan rubrik pembahasan di bawah.</div>`;
                 }
@@ -2081,6 +2133,8 @@ Total: ${total} soal.`;
                 menjodohkan: 'matching',
                 line_matching: 'line_matching',
                 highlight_text: 'highlight_text',
+                draw_sketch: 'draw_sketch',
+                audio_response: 'audio_response',
                 pgk_kategori: 'pgk_kategori',
                 drag_drop: 'dnd',
                 dnd_urut: 'dnd_urut',
@@ -2125,6 +2179,12 @@ Total: ${total} soal.`;
                 } else if (mappedType === 'highlight_text') {
                     base.passageText = q.passageText || '';
                     base.highlightMode = q.highlightMode === 'word' ? 'word' : 'sentence';
+                } else if (mappedType === 'draw_sketch') {
+                    base.canvasBg = ['blank', 'grid', 'cartesian', 'image'].includes(q.canvasBg) ? q.canvasBg : 'blank';
+                    base.bgImageUrl = null;
+                } else if (mappedType === 'audio_response') {
+                    const md = Number(q.maxDuration);
+                    base.maxDuration = [30, 60, 90, 120].includes(md) ? md : 60;
                 }
                 return base;
             });
