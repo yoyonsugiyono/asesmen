@@ -2114,6 +2114,10 @@ const fallbackFirebaseConfig = {
                 dnd_urut: 'dnd_urut', urutkan: 'dnd_urut',
                 dnd_rumpang: 'dnd_rumpang',
                 dnd_jodoh: 'dnd_jodoh',
+                dnd_gambar: 'dnd_gambar', melabeli_gambar: 'dnd_gambar', drop_on_image: 'dnd_gambar',
+                hotspot: 'hotspot', titik_panas: 'hotspot', image_hotspot: 'hotspot',
+                line_matching: 'line_matching', menarik_garis: 'line_matching', tarik_garis: 'line_matching',
+                highlight_text: 'highlight_text', menyorot_teks: 'highlight_text', sorot_teks: 'highlight_text', select_text: 'highlight_text',
                 essay: 'uraian', uraian: 'uraian'
             };
             return m[raw] || 'pg';
@@ -2125,6 +2129,10 @@ const fallbackFirebaseConfig = {
                 isian: 'Isian Singkat', rumpang: 'Kalimat Rumpang', menjodohkan: 'Menjodohkan',
                 klasifikasi: 'D&D: Mengelompokkan', dnd_urut: 'D&D: Mengurutkan',
                 dnd_rumpang: 'D&D: Kalimat Rumpang', dnd_jodoh: 'D&D: Menjodohkan',
+                dnd_gambar: 'D&D: Melabeli Gambar',
+                hotspot: 'Hotspot (Titik Panas)',
+                line_matching: 'Menarik Garis',
+                highlight_text: 'Menyorot Teks',
                 uraian: 'Uraian / Esai'
             }[normalizeQType(t)] || t;
         }
