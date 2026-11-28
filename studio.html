@@ -267,8 +267,11 @@
                                 <input type="text" id="id-teacher" oninput="updateIdentity('teacherName', this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="Misal: Budi Santoso, S.Pd.">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">NIP / NIPPPK <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
-                                <input type="text" id="id-teacher-nip" oninput="updateIdentity('teacherNip', this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono outline-none focus:border-blue-500" placeholder="Jika ada">
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">NIP / NIPPPK <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
+                                    <span id="id-teacher-nip-badge" class="hidden"></span>
+                                </div>
+                                <input type="text" id="id-teacher-nip" oninput="updateIdentity('teacherNip', this.value); updateStudioNipBadge();" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono outline-none focus:border-blue-500" placeholder="Jika ada">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tahun Pelajaran</label>
@@ -1048,6 +1051,35 @@ const fallbackFirebaseConfig = {
                 .replace(/'/g, '&#39;');
         }
 
+        function getNipLabel(rawNip) {
+            const digits = String(rawNip || '').replace(/\D/g, '');
+            if (digits.length >= 14 && digits[12] === '2' && digits[13] === '1') return 'NIPPPK';
+            return 'NIP';
+        }
+
+        function formatNipLine(rawNip, sep = '. ') {
+            const val = String(rawNip || '').trim();
+            if (!val) return '';
+            if (/^nip/i.test(val)) return escapeHtml(val);
+            return `${getNipLabel(val)}${sep}${escapeHtml(val)}`;
+        }
+
+        function updateStudioNipBadge() {
+            const inp = document.getElementById('id-teacher-nip');
+            const badge = document.getElementById('id-teacher-nip-badge');
+            if (!inp || !badge) return;
+            const digits = String(inp.value || '').replace(/\D/g, '');
+            if (digits.length < 14) {
+                badge.classList.add('hidden');
+                return;
+            }
+            const lbl = getNipLabel(digits);
+            badge.textContent = lbl;
+            badge.className = lbl === 'NIPPPK'
+                ? 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-extrabold'
+                : 'px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[9px] font-extrabold';
+        }
+
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
@@ -1658,7 +1690,7 @@ const fallbackFirebaseConfig = {
             id.phase = normalizePhaseKey(id.phase);
             document.getElementById('id-school').value = id.schoolName || '';
             document.getElementById('id-teacher').value = id.teacherName || '';
-            if (document.getElementById('id-teacher-nip')) document.getElementById('id-teacher-nip').value = id.teacherNip || '';
+            if (document.getElementById('id-teacher-nip')) { document.getElementById('id-teacher-nip').value = id.teacherNip || ''; updateStudioNipBadge(); }
             document.getElementById('id-year').value = id.academicYear || '2026/2027';
             const examSel = document.getElementById('id-exam-type');
             if (Array.from(examSel.options).some(o => o.value === id.examType)) examSel.value = id.examType;
@@ -2933,7 +2965,7 @@ const fallbackFirebaseConfig = {
             </table>
             <table class="kisi"><thead><tr><th style="width:4%;">No</th><th style="width:22%;">Indikator Soal</th><th style="width:10%;">Bentuk</th><th style="width:13%;">Taksonomi</th><th style="width:9%;">Kesulitan</th><th style="width:18%;">Kunci Jawaban</th><th style="width:24%;">Pembahasan / Rubrik</th></tr></thead><tbody>${rows}</tbody></table>
             ${kktpTbl}
-            <div class="sign" style="justify-content:${currentSchoolDoc?.headmasterName ? 'space-between' : 'flex-end'};">${currentSchoolDoc?.headmasterName ? `<div class="sign-in"><div>Mengetahui,</div><div>Kepala Sekolah,</div><div style="height:54px;"></div><div style="font-weight:700;text-decoration:underline;">${escapeHtml(currentSchoolDoc.headmasterName)}</div>${currentSchoolDoc.headmasterNip ? `<div style="font-size:10px;margin-top:2px;">NIP/NIPPPK. ${escapeHtml(currentSchoolDoc.headmasterNip)}</div>` : ''}</div>` : ''}<div class="sign-in"><div>${today}</div><div>Guru Penyusun,</div><div style="height:54px;"></div><div style="font-weight:700;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:10px;margin-top:2px;">NIP/NIPPPK. ${escapeHtml(id.teacherNip)}</div>` : ''}</div></div>
+            <div class="sign" style="justify-content:${currentSchoolDoc?.headmasterName ? 'space-between' : 'flex-end'};">${currentSchoolDoc?.headmasterName ? `<div class="sign-in"><div>Mengetahui,</div><div>Kepala Sekolah,</div><div style="height:54px;"></div><div style="font-weight:700;text-decoration:underline;">${escapeHtml(currentSchoolDoc.headmasterName)}</div>${currentSchoolDoc.headmasterNip ? `<div style="font-size:10px;margin-top:2px;">${formatNipLine(currentSchoolDoc.headmasterNip, '. ')}</div>` : ''}</div>` : ''}<div class="sign-in"><div>${today}</div><div>Guru Penyusun,</div><div style="height:54px;"></div><div style="font-weight:700;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:10px;margin-top:2px;">${formatNipLine(id.teacherNip, '. ')}</div>` : ''}</div></div>
             <div style="margin-top:20px;padding-top:8px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;font-size:9px;color:#64748b;">
                 <span>Dicetak melalui ekosistem <strong>ODHÈNG</strong> — Olah Data Hasil Evaluasi Nilai Guru</span>
                 <span>Tanggal Cetak: ${today}</span>
@@ -3065,7 +3097,7 @@ const fallbackFirebaseConfig = {
             <div class="guide"><b>PETUNJUK UMUM:</b><ol><li>Berdoalah sebelum mengerjakan soal.</li><li>Tulislah nama, kelas, dan nomor absen pada kolom yang tersedia.</li><li>Bacalah setiap soal dengan teliti dan periksa kembali jawaban sebelum dikumpulkan.</li></ol></div>
             ${sections}
             <div class="fend">*** SELAMAT MENGERJAKAN ***</div>
-            ${(showKey && (id.teacherName || id.teacherNip)) ? `<div style="margin-top:14px;display:flex;justify-content:flex-end;page-break-inside:avoid;"><div style="width:230px;text-align:center;font-size:10.5pt;"><div>Penyusun Naskah Soal,</div><div style="height:48px;"></div><div style="font-weight:700;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:9.5pt;margin-top:2px;">NIP/NIPPPK. ${escapeHtml(id.teacherNip)}</div>` : ''}</div></div>` : ''}
+            ${(showKey && (id.teacherName || id.teacherNip)) ? `<div style="margin-top:14px;display:flex;justify-content:flex-end;page-break-inside:avoid;"><div style="width:230px;text-align:center;font-size:10.5pt;"><div>Penyusun Naskah Soal,</div><div style="height:48px;"></div><div style="font-weight:700;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:9.5pt;margin-top:2px;">${formatNipLine(id.teacherNip, '. ')}</div>` : ''}</div></div>` : ''}
             <div style="margin-top:18px;padding-top:6px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-size:8.5pt;color:#64748b;">
                 <span>Dicetak melalui ekosistem <strong>ODHÈNG</strong> — Olah Data Hasil Evaluasi Nilai Guru</span>
                 <span>Tanggal Cetak: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</span>
@@ -3293,7 +3325,7 @@ const fallbackFirebaseConfig = {
                    <br clear="all" style="page-break-before:auto;mso-break-type:section-break">
                    <div class="WordSection3">
                        <p style="text-align:center;margin-top:12pt;font-size:10.5pt;font-weight:bold;border-top:1pt solid #000;padding-top:6pt;">*** SELAMAT MENGERJAKAN ***</p>
-                       ${(showKey && (id.teacherName || id.teacherNip)) ? `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:12pt;page-break-inside:avoid;"><tr><td style="width:65%;"></td><td style="width:35%;text-align:center;font-size:10.5pt;"><div>Penyusun Naskah Soal,</div><div style="height:42pt;">&nbsp;</div><div style="font-weight:bold;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:9.5pt;margin-top:2pt;">NIP/NIPPPK. ${escapeHtml(id.teacherNip)}</div>` : ''}</td></tr></table>` : ''}
+                       ${(showKey && (id.teacherName || id.teacherNip)) ? `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:12pt;page-break-inside:avoid;"><tr><td style="width:65%;"></td><td style="width:35%;text-align:center;font-size:10.5pt;"><div>Penyusun Naskah Soal,</div><div style="height:42pt;">&nbsp;</div><div style="font-weight:bold;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:9.5pt;margin-top:2pt;">${formatNipLine(id.teacherNip, '. ')}</div>` : ''}</td></tr></table>` : ''}
                        <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:10pt;border-top:0.5pt solid #cbd5e1;font-family:Arial,sans-serif;font-size:8.5pt;color:#64748b;">
                            <tr><td style="padding-top:4pt;">Dicetak melalui ekosistem <b>ODHÈNG</b> — Olah Data Hasil Evaluasi Nilai Guru</td><td style="padding-top:4pt;text-align:right;">Tanggal Cetak: ${today}</td></tr>
                        </table>
@@ -3313,7 +3345,7 @@ const fallbackFirebaseConfig = {
                        <div class="guide"><b>PETUNJUK UMUM:</b><ol style="margin:3pt 0 0 16pt;padding:0;"><li>Berdoalah sebelum mengerjakan soal.</li><li>Tulislah nama, kelas, dan nomor absen pada kolom yang tersedia.</li><li>Bacalah setiap soal dengan teliti dan periksa kembali jawaban sebelum dikumpulkan.</li></ol></div>
                        ${sectionsHtml}
                        <p style="text-align:center;margin-top:14pt;font-size:10.5pt;font-weight:bold;border-top:1pt solid #000;padding-top:6pt;">*** SELAMAT MENGERJAKAN ***</p>
-                       ${(showKey && (id.teacherName || id.teacherNip)) ? `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:12pt;page-break-inside:avoid;"><tr><td style="width:65%;"></td><td style="width:35%;text-align:center;font-size:10.5pt;"><div>Penyusun Naskah Soal,</div><div style="height:42pt;">&nbsp;</div><div style="font-weight:bold;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:9.5pt;margin-top:2pt;">NIP/NIPPPK. ${escapeHtml(id.teacherNip)}</div>` : ''}</td></tr></table>` : ''}
+                       ${(showKey && (id.teacherName || id.teacherNip)) ? `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:12pt;page-break-inside:avoid;"><tr><td style="width:65%;"></td><td style="width:35%;text-align:center;font-size:10.5pt;"><div>Penyusun Naskah Soal,</div><div style="height:42pt;">&nbsp;</div><div style="font-weight:bold;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>${id.teacherNip ? `<div style="font-size:9.5pt;margin-top:2pt;">${formatNipLine(id.teacherNip, '. ')}</div>` : ''}</td></tr></table>` : ''}
                        <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:10pt;border-top:0.5pt solid #cbd5e1;font-family:Arial,sans-serif;font-size:8.5pt;color:#64748b;">
                            <tr><td style="padding-top:4pt;">Dicetak melalui ekosistem <b>ODHÈNG</b> — Olah Data Hasil Evaluasi Nilai Guru</td><td style="padding-top:4pt;text-align:right;">Tanggal Cetak: ${today}</td></tr>
                        </table>
@@ -3402,13 +3434,13 @@ ${kktpTbl}
 <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:18pt;page-break-inside:avoid;">
     <tr>
         <td style="width:32%;text-align:center;font-size:9.5pt;vertical-align:top;">
-            ${currentSchoolDoc?.headmasterName ? `<div>Mengetahui,</div><div>Kepala Sekolah,</div><div style="height:46pt;">&nbsp;</div><div style="font-weight:bold;text-decoration:underline;">${escapeHtml(currentSchoolDoc.headmasterName)}</div>${currentSchoolDoc.headmasterNip ? `<div style="font-size:9pt;margin-top:2pt;">NIP/NIPPPK. ${escapeHtml(currentSchoolDoc.headmasterNip)}</div>` : ''}` : '&nbsp;'}
+            ${currentSchoolDoc?.headmasterName ? `<div>Mengetahui,</div><div>Kepala Sekolah,</div><div style="height:46pt;">&nbsp;</div><div style="font-weight:bold;text-decoration:underline;">${escapeHtml(currentSchoolDoc.headmasterName)}</div>${currentSchoolDoc.headmasterNip ? `<div style="font-size:9pt;margin-top:2pt;">${formatNipLine(currentSchoolDoc.headmasterNip, '. ')}</div>` : ''}` : '&nbsp;'}
         </td>
         <td style="width:36%;"></td>
         <td style="width:32%;text-align:center;font-size:9.5pt;vertical-align:top;">
             <div>${today}</div><div>Guru Penyusun,</div><div style="height:46pt;">&nbsp;</div>
             <div style="font-weight:bold;text-decoration:underline;">${escapeHtml(id.teacherName || '................................')}</div>
-            ${id.teacherNip ? `<div style="font-size:9pt;margin-top:2pt;">NIP/NIPPPK. ${escapeHtml(id.teacherNip)}</div>` : ''}
+            ${id.teacherNip ? `<div style="font-size:9pt;margin-top:2pt;">${formatNipLine(id.teacherNip, '. ')}</div>` : ''}
         </td>
     </tr>
 </table>
