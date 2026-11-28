@@ -722,6 +722,48 @@
                         <button type="button" onclick="addSchoolClass()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Tambah</button>
                     </div>
                     <div id="sadm-classes-list" class="flex flex-wrap gap-2"></div>
+
+                    <!-- Upload Tanda Tangan Kepala Sekolah & Stempel Sekolah -->
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                        <div>
+                            <h4 class="font-bold text-xs uppercase text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-signature"></i> Tanda Tangan Kepala Sekolah &amp; Stempel Sekolah
+                            </h4>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                Disimpan 1× di profil sekolah (format PNG transparan ~15 KB, hemat kuota Firebase). Otomatis tampil pada cetak <b>Kartu Peserta</b>, <b>Berita Acara</b>, dan <b>Jadwal Ujian</b>.
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- TTD Kepala Sekolah -->
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200">TTD Kepala Sekolah</span>
+                                    <button type="button" id="btn-rm-sign" onclick="removeSchoolAsset('sign')" class="hidden text-[10px] font-bold text-red-500 hover:text-red-600"><i class="fa-solid fa-trash mr-0.5"></i>Hapus</button>
+                                </div>
+                                <div id="sadm-sign-preview" class="h-16 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-white flex items-center justify-center overflow-hidden text-[10px] text-slate-400">
+                                    Belum ada TTD
+                                </div>
+                                <label class="w-full py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
+                                    <i class="fa-solid fa-upload"></i> Upload TTD (PNG)
+                                    <input type="file" accept="image/*" onchange="handleSchoolAssetUpload(event, 'sign')" class="hidden">
+                                </label>
+                            </div>
+                            <!-- Stempel Sekolah -->
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200">Stempel Sekolah</span>
+                                    <button type="button" id="btn-rm-stamp" onclick="removeSchoolAsset('stamp')" class="hidden text-[10px] font-bold text-red-500 hover:text-red-600"><i class="fa-solid fa-trash mr-0.5"></i>Hapus</button>
+                                </div>
+                                <div id="sadm-stamp-preview" class="h-16 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-white flex items-center justify-center overflow-hidden text-[10px] text-slate-400">
+                                    Belum ada Stempel
+                                </div>
+                                <label class="w-full py-1.5 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
+                                    <i class="fa-solid fa-stamp"></i> Upload Stempel (PNG)
+                                    <input type="file" accept="image/*" onchange="handleSchoolAssetUpload(event, 'stamp')" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1176,7 +1218,7 @@
                     <input type="text" id="mc-name" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-blue-500" placeholder="Nama lengkap beserta gelar (jika guru)">
                 </div>
 
-                <!-- Field Khusus Siswa: NISN & Kelas -->
+                <!-- Field Khusus Siswa: NISN, Kelas & Pas Foto 2x3 -->
                 <div id="mc-student-fields" class="space-y-3.5">
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -1186,6 +1228,24 @@
                         <div>
                             <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Kelas / Rombel <span class="text-red-500">*</span></label>
                             <select id="mc-class" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-bold outline-none focus:border-blue-500"></select>
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+                        <div id="mc-photo-preview-box" class="w-12 h-16 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden shrink-0 text-[9px] text-slate-400 text-center">
+                            Foto 2×3
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-1.5">
+                            <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200">Pas Foto Kartu Ujian <span class="text-slate-400 font-normal">(Opsional, ~8 KB)</span></div>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400">Otomatis dipotong rasio 2×3 &amp; disimpan lokal (0 kuota Firebase).</p>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <label class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-camera"></i> Pilih Foto
+                                    <input type="file" id="mc-photo-input" accept="image/*" onchange="handleSingleStudentPhotoSelect(event)" class="hidden">
+                                </label>
+                                <button type="button" id="mc-photo-clear-btn" onclick="clearSingleStudentPhoto()" class="hidden px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">
+                                    <i class="fa-solid fa-trash mr-0.5"></i> Hapus
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1690,6 +1750,43 @@
                             <input type="checkbox" id="pcard-show-url" checked onchange="refreshParticipantCardPreview()" class="w-3.5 h-3.5 accent-rose-600 rounded">
                             <span>Sertakan Alamat Login CBT (odheng.pages.dev)</span>
                         </label>
+                        <label class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                            <input type="checkbox" id="pcard-show-sign" checked onchange="refreshParticipantCardPreview()" class="w-3.5 h-3.5 accent-rose-600 rounded">
+                            <span>Sertakan TTD Kepala Sekolah &amp; Stempel</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-1.5 pt-1">
+                            <label class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[10px] font-bold cursor-pointer flex items-center justify-center gap-1 transition-colors">
+                                <i class="fa-solid fa-signature text-indigo-600"></i> Upload TTD KS
+                                <input type="file" accept="image/*" onchange="handleSchoolAssetUpload(event, 'sign', true)" class="hidden">
+                            </label>
+                            <label class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[10px] font-bold cursor-pointer flex items-center justify-center gap-1 transition-colors">
+                                <i class="fa-solid fa-stamp text-rose-600"></i> Upload Stempel
+                                <input type="file" accept="image/*" onchange="handleSchoolAssetUpload(event, 'stamp', true)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Panel Foto Siswa (Mode Hybrid: IndexedDB Lokal + Sync Cloud Per Kelas) -->
+                    <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-extrabold uppercase text-rose-600 dark:text-rose-400"><i class="fa-solid fa-images mr-1"></i>Foto Siswa (Mode Hybrid)</span>
+                            <span id="pcard-photo-stat" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0/0 Foto</span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Unggah massal foto bernama <code>NISN.jpg</code> (otomatis terkompresi ~8 KB ke memori lokal browser). Gunakan tombol Cloud jika ingin sinkron ke perangkat lain.
+                        </p>
+                        <label class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5 shadow-sm transition-colors">
+                            <i class="fa-solid fa-upload"></i> Upload Foto Massal (Auto-Match NISN)
+                            <input type="file" id="pcard-bulk-photo-input" accept="image/*" multiple onchange="handleBulkStudentPhotoUpload(event)" class="hidden">
+                        </label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="btn-pcard-sync-up" onclick="syncStudentPhotosToCloud()" class="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors" title="Simpan foto kelas ini ke Firebase (1 dokumen/kelas, hemat kuota)">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Cloud
+                            </button>
+                            <button type="button" id="btn-pcard-sync-down" onclick="pullStudentPhotosFromCloud()" class="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors" title="Tarik foto siswa yang tersimpan di Cloud sekolah">
+                                <i class="fa-solid fa-cloud-arrow-down"></i> Tarik dari Cloud
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -3548,6 +3645,119 @@ const fallbackFirebaseConfig = {
             return localStorage.getItem(`quizgen_kop_img_${currentSchool?.schoolId || 'local'}`) || '';
         }
 
+        function getHeadmasterSignImage() {
+            if (currentSchool && currentSchool.headmasterSignImage) return currentSchool.headmasterSignImage;
+            return localStorage.getItem(`odheng_sign_img_${currentSchool?.schoolId || 'local'}`) || '';
+        }
+
+        function getSchoolStampImage() {
+            if (currentSchool && currentSchool.schoolStampImage) return currentSchool.schoolStampImage;
+            return localStorage.getItem(`odheng_stamp_img_${currentSchool?.schoolId || 'local'}`) || '';
+        }
+
+        function compressTransparentAsset(file, maxW, maxH) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        const scale = Math.min(1, maxW / w, maxH / h);
+                        w = Math.max(1, Math.round(w * scale));
+                        h = Math.max(1, Math.round(h * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.clearRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/png'));
+                    };
+                    img.onerror = () => reject(new Error('File gambar tidak valid.'));
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderSchoolAssetsUI() {
+            const signUrl = getHeadmasterSignImage();
+            const stampUrl = getSchoolStampImage();
+            const signBox = document.getElementById('sadm-sign-preview');
+            const stampBox = document.getElementById('sadm-stamp-preview');
+            const btnRmSign = document.getElementById('btn-rm-sign');
+            const btnRmStamp = document.getElementById('btn-rm-stamp');
+            if (signBox) {
+                signBox.innerHTML = signUrl ? `<img src="${signUrl}" class="max-h-14 object-contain">` : 'Belum ada TTD';
+                if (btnRmSign) btnRmSign.classList.toggle('hidden', !signUrl);
+            }
+            if (stampBox) {
+                stampBox.innerHTML = stampUrl ? `<img src="${stampUrl}" class="max-h-14 object-contain">` : 'Belum ada Stempel';
+                if (btnRmStamp) btnRmStamp.classList.toggle('hidden', !stampUrl);
+            }
+        }
+
+        async function handleSchoolAssetUpload(event, assetType, refreshCard = false) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const isSign = assetType === 'sign';
+            try {
+                const dataUrl = await compressTransparentAsset(file, isSign ? 300 : 180, isSign ? 120 : 180);
+                const kb = (new Blob([dataUrl]).size / 1024).toFixed(1);
+                const lsKey = `${isSign ? 'odheng_sign_img_' : 'odheng_stamp_img_'}${currentSchool?.schoolId || 'local'}`;
+                const field = isSign ? 'headmasterSignImage' : 'schoolStampImage';
+
+                try { localStorage.setItem(lsKey, dataUrl); } catch (e) {}
+                if (currentSchool) currentSchool[field] = dataUrl;
+
+                if (!isDemoMode && db && currentSchool?.schoolId) {
+                    await db.collection('schools').doc(currentSchool.schoolId).update({ [field]: dataUrl });
+                }
+                renderSchoolAssetsUI();
+                if (refreshCard) refreshParticipantCardPreview();
+                showToast(`${isSign ? 'TTD Kepala Sekolah' : 'Stempel Sekolah'} berhasil disimpan (${kb} KB)!`);
+            } catch (err) {
+                showToast('Gagal menyimpan gambar: ' + (err.message || err));
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        async function removeSchoolAsset(assetType) {
+            const isSign = assetType === 'sign';
+            const lsKey = `${isSign ? 'odheng_sign_img_' : 'odheng_stamp_img_'}${currentSchool?.schoolId || 'local'}`;
+            const field = isSign ? 'headmasterSignImage' : 'schoolStampImage';
+            localStorage.removeItem(lsKey);
+            if (currentSchool) currentSchool[field] = '';
+            if (!isDemoMode && db && currentSchool?.schoolId) {
+                try { await db.collection('schools').doc(currentSchool.schoolId).update({ [field]: '' }); } catch (e) {}
+            }
+            renderSchoolAssetsUI();
+            showToast(`${isSign ? 'TTD Kepala Sekolah' : 'Stempel Sekolah'} dihapus.`);
+        }
+
+        function buildHeadmasterSignAreaHTML(heightPx, forWord = false, enabled = true) {
+            const signUrl = enabled ? getHeadmasterSignImage() : '';
+            const stampUrl = enabled ? getSchoolStampImage() : '';
+            if (!signUrl && !stampUrl) {
+                return `<div style="height:${heightPx}px;">&nbsp;</div>`;
+            }
+            const signH = Math.max(24, heightPx);
+            const stampH = Math.max(28, Math.round(heightPx * 1.15));
+            if (forWord) {
+                // Layout ramah MS Word (tanpa position:absolute yang kadang bergeser di Word)
+                return `<div style="height:${signH}px;text-align:center;line-height:${signH}px;">
+                    ${stampUrl ? `<img src="${stampUrl}" height="${stampH}" style="height:${stampH}px;width:auto;vertical-align:middle;margin-right:-14px;">` : ''}
+                    ${signUrl ? `<img src="${signUrl}" height="${signH}" style="height:${signH}px;width:auto;vertical-align:middle;">` : ''}
+                </div>`;
+            }
+            return `<div style="position:relative;height:${signH}px;margin:2px auto;display:flex;align-items:center;justify-content:center;">
+                ${stampUrl ? `<img src="${stampUrl}" style="position:absolute;left:16%;height:${stampH}px;max-width:45%;object-fit:contain;opacity:0.85;mix-blend-mode:multiply;pointer-events:none;">` : ''}
+                ${signUrl ? `<img src="${signUrl}" style="position:relative;z-index:1;max-height:${signH}px;max-width:80%;object-fit:contain;mix-blend-mode:multiply;">` : ''}
+            </div>`;
+        }
+
         async function openAdminDocsModal(defaultTab = 'ba') {
             if (!analysisQuiz) { showToast('Buka salah satu ujian terlebih dahulu.'); return; }
             activeAdminDocTab = defaultTab === 'dh' ? 'dh' : 'ba';
@@ -3798,7 +4008,7 @@ const fallbackFirebaseConfig = {
                 <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:12px;page-break-inside:avoid;">
                     <tr>
                         <td style="width:50%;text-align:center;vertical-align:top;">
-                            ${headName ? `<div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:56px;">&nbsp;</div><div style="font-weight:700;text-decoration:underline;">${esc(headName)}</div>${headNip ? `<div style="font-size:10pt;margin-top:2px;">${formatNipLine(headNip, '. ')}</div>` : ''}` : '&nbsp;'}
+                            ${headName ? `<div>Mengetahui,</div><div>Kepala Sekolah</div>${buildHeadmasterSignAreaHTML(56, forWord, true)}<div style="font-weight:700;text-decoration:underline;">${esc(headName)}</div>${headNip ? `<div style="font-size:10pt;margin-top:2px;">${formatNipLine(headNip, '. ')}</div>` : ''}` : '&nbsp;'}
                         </td>
                         <td style="width:50%;text-align:center;vertical-align:top;">
                             <div>${dateLine}</div>
@@ -4487,7 +4697,7 @@ const fallbackFirebaseConfig = {
                     <td style="width:38%;text-align:center;vertical-align:top;font-size:10.5pt;">
                         <div>${dateLine}</div>
                         <div>Kepala Sekolah,</div>
-                        <div style="height:52px;">&nbsp;</div>
+                        ${buildHeadmasterSignAreaHTML(52, forWord, true)}
                         <div style="font-weight:700;text-decoration:underline;">${esc(sched.headName || '................................')}</div>
                         ${sched.headNip ? `<div style="font-size:9.5pt;margin-top:2px;">${formatNipLine(sched.headNip, '. ')}</div>` : ''}
                     </td>
@@ -4617,10 +4827,260 @@ const fallbackFirebaseConfig = {
             try { localStorage.setItem(getParticipantCardPrefsKey(), JSON.stringify(prefs)); } catch (e) {}
         }
 
+        // --- Penyimpanan Foto Siswa Mode Hybrid (IndexedDB Lokal + Cloud Per Kelas) ---
+        let studentPhotosCache = {}; // { [uid]: dataUrl }
+        let mcPendingPhotoDataUrl = null; // null = tidak diubah, '' = dihapus, 'data:...' = foto baru
+
+        const OdhengPhotoDB = {
+            dbPromise: null,
+            open() {
+                if (this.dbPromise) return this.dbPromise;
+                this.dbPromise = new Promise((resolve, reject) => {
+                    if (!window.indexedDB) { resolve(null); return; }
+                    const req = indexedDB.open('OdhengStudentPhotosDB', 1);
+                    req.onupgradeneeded = (e) => {
+                        const idb = e.target.result;
+                        if (!idb.objectStoreNames.contains('photos')) {
+                            const store = idb.createObjectStore('photos', { keyPath: 'key' });
+                            store.createIndex('schoolId', 'schoolId', { unique: false });
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                });
+                return this.dbPromise;
+            },
+            async getAllBySchool(schoolId) {
+                const idb = await this.open();
+                if (!idb || !schoolId) return {};
+                return new Promise((resolve) => {
+                    try {
+                        const tx = idb.transaction('photos', 'readonly');
+                        const idx = tx.objectStore('photos').index('schoolId');
+                        const req = idx.getAll(String(schoolId));
+                        req.onsuccess = () => {
+                            const map = {};
+                            (req.result || []).forEach(r => { if (r.uid && r.dataUrl) map[r.uid] = r.dataUrl; });
+                            resolve(map);
+                        };
+                        req.onerror = () => resolve({});
+                    } catch (e) { resolve({}); }
+                });
+            },
+            async putPhoto(schoolId, uid, dataUrl) {
+                if (!schoolId || !uid) return;
+                if (dataUrl) studentPhotosCache[uid] = dataUrl;
+                else delete studentPhotosCache[uid];
+                const idb = await this.open();
+                if (!idb) return;
+                return new Promise((resolve) => {
+                    try {
+                        const tx = idb.transaction('photos', 'readwrite');
+                        const store = tx.objectStore('photos');
+                        const key = `${schoolId}_${uid}`;
+                        if (dataUrl) store.put({ key, schoolId: String(schoolId), uid: String(uid), dataUrl, updatedAt: Date.now() });
+                        else store.delete(key);
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => resolve(false);
+                    } catch (e) { resolve(false); }
+                });
+            }
+        };
+
+        async function loadLocalSchoolPhotos() {
+            if (!currentSchool?.schoolId) return;
+            studentPhotosCache = await OdhengPhotoDB.getAllBySchool(currentSchool.schoolId);
+        }
+
+        function compressStudentPhotoTo2x3(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const targetW = 150, targetH = 200; // Rasio 3:4 / 2x3 cetak tajam (~6-10 KB)
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, targetW, targetH);
+
+                        const srcRatio = img.width / img.height;
+                        const dstRatio = targetW / targetH;
+                        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+                        if (srcRatio > dstRatio) {
+                            sw = img.height * dstRatio;
+                            sx = (img.width - sw) / 2;
+                        } else {
+                            sh = img.width / dstRatio;
+                            sy = Math.max(0, (img.height - sh) * 0.25); // Fokus agak ke atas (wajah)
+                        }
+                        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+                        resolve(canvas.toDataURL('image/jpeg', 0.72));
+                    };
+                    img.onerror = () => reject(new Error('File gambar tidak valid.'));
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca file.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderMcPhotoPreview(dataUrl) {
+            const box = document.getElementById('mc-photo-preview-box');
+            const clr = document.getElementById('mc-photo-clear-btn');
+            if (!box) return;
+            if (dataUrl) {
+                box.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+                if (clr) clr.classList.remove('hidden');
+            } else {
+                box.innerHTML = 'Foto 2×3';
+                if (clr) clr.classList.add('hidden');
+            }
+        }
+
+        async function handleSingleStudentPhotoSelect(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                const compressed = await compressStudentPhotoTo2x3(file);
+                mcPendingPhotoDataUrl = compressed;
+                renderMcPhotoPreview(compressed);
+                const kb = (new Blob([compressed]).size / 1024).toFixed(1);
+                showToast(`Foto siap disimpan (${kb} KB).`);
+            } catch (err) {
+                showToast(err.message || 'Gagal memproses foto.');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function clearSingleStudentPhoto() {
+            mcPendingPhotoDataUrl = '';
+            renderMcPhotoPreview('');
+        }
+
+        async function handleBulkStudentPhotoUpload(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length || !currentSchool?.schoolId) return;
+
+            const activeStudents = schoolUsersCache.filter(u => u.role === 'siswa' && u.status !== 'disabled' && u.status !== 'suspended');
+            const byNisn = new Map();
+            const byName = new Map();
+            activeStudents.forEach(s => {
+                const cleanNisn = String(s.nisn || '').replace(/\D/g, '');
+                if (cleanNisn) byNisn.set(cleanNisn, s);
+                const cleanName = String(s.name || '').trim().toLowerCase();
+                if (cleanName) byName.set(cleanName, s);
+            });
+
+            let matched = 0, unmatched = 0;
+            showToast(`Memproses ${files.length} file foto...`);
+
+            for (const f of files) {
+                const base = f.name.replace(/\.[^.]+$/, '').trim();
+                const digits = base.replace(/\D/g, '');
+                let stu = (digits && byNisn.get(digits)) || byName.get(base.toLowerCase()) || null;
+                if (!stu && digits.length >= 6) {
+                    stu = activeStudents.find(s => String(s.nisn || '').replace(/\D/g, '').endsWith(digits)) || null;
+                }
+                if (!stu) { unmatched++; continue; }
+                try {
+                    const dataUrl = await compressStudentPhotoTo2x3(f);
+                    await OdhengPhotoDB.putPhoto(currentSchool.schoolId, stu.uid, dataUrl);
+                    matched++;
+                } catch (e) { unmatched++; }
+            }
+
+            event.target.value = '';
+            refreshParticipantCardPreview();
+            showToast(`Selesai! ${matched} foto siswa cocok & tersimpan lokal${unmatched ? ` (${unmatched} file tidak cocok NISN/Nama)` : ''}.`);
+        }
+
+        async function syncStudentPhotosToCloud() {
+            if (isDemoMode || !db || !currentSchool?.schoolId) {
+                showToast('Sinkron Cloud tersedia pada mode online (Firebase terhubung).');
+                return;
+            }
+            const students = getFilteredCardStudents();
+            const withPhoto = students.filter(s => studentPhotosCache[s.uid]);
+            if (withPhoto.length === 0) {
+                showToast('Belum ada foto lokal pada filter kelas ini untuk disimpan ke Cloud.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-pcard-sync-up');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...'; }
+
+            try {
+                // Kelompokkan per kelas (1 dokumen Firestore per kelas, sangat hemat kuota!)
+                const byClass = {};
+                withPhoto.forEach(s => {
+                    const cls = s.className || 'Umum';
+                    if (!byClass[cls]) byClass[cls] = {};
+                    byClass[cls][s.uid] = studentPhotosCache[s.uid];
+                });
+
+                const batch = db.batch();
+                let docCount = 0;
+                for (const [cls, photosMap] of Object.entries(byClass)) {
+                    const safeCls = cls.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'Umum';
+                    const docId = `${currentSchool.schoolId}_${safeCls}`;
+                    batch.set(db.collection('student_photos').doc(docId), {
+                        schoolId: currentSchool.schoolId,
+                        className: cls,
+                        photos: photosMap,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    docCount++;
+                }
+                await batch.commit();
+                showToast(`Berhasil! ${withPhoto.length} foto tersimpan ke Cloud (${docCount} dokumen kelas).`);
+            } catch (err) {
+                const hint = (err.code === 'permission-denied' || String(err.message || '').includes('permissions'))
+                    ? 'Pastikan Firestore Rules mengizinkan akses koleksi student_photos.'
+                    : err.message;
+                showToast('Gagal simpan foto ke Cloud: ' + hint);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Cloud'; }
+            }
+        }
+
+        async function pullStudentPhotosFromCloud() {
+            if (isDemoMode || !db || !currentSchool?.schoolId) {
+                showToast('Tarik dari Cloud tersedia pada mode online.');
+                return;
+            }
+            const btn = document.getElementById('btn-pcard-sync-down');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat...'; }
+
+            try {
+                const snap = await db.collection('student_photos').where('schoolId', '==', currentSchool.schoolId).get();
+                let pulled = 0;
+                for (const doc of snap.docs) {
+                    const photos = doc.data()?.photos || {};
+                    for (const [uid, dataUrl] of Object.entries(photos)) {
+                        if (dataUrl && typeof dataUrl === 'string') {
+                            await OdhengPhotoDB.putPhoto(currentSchool.schoolId, uid, dataUrl);
+                            pulled++;
+                        }
+                    }
+                }
+                refreshParticipantCardPreview();
+                showToast(pulled > 0 ? `Berhasil menarik ${pulled} foto siswa dari Cloud!` : 'Belum ada foto siswa tersimpan di Cloud sekolah ini.');
+            } catch (err) {
+                showToast('Gagal menarik foto dari Cloud: ' + err.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Tarik dari Cloud'; }
+            }
+        }
+
         async function openParticipantCardModal() {
             if (!schoolUsersCache.length && currentSchool?.schoolId) {
                 await loadSchoolUsers();
             }
+            await loadLocalSchoolPhotos();
             const activeStudents = schoolUsersCache.filter(u => u.role === 'siswa' && u.status !== 'disabled' && u.status !== 'suspended');
             if (activeStudents.length === 0) {
                 showToast('Belum ada data siswa aktif di sekolah ini.');
@@ -4689,6 +5149,11 @@ const fallbackFirebaseConfig = {
             const students = getFilteredCardStudents();
             const badge = document.getElementById('pcard-count-badge');
             if (badge) badge.textContent = `${students.length} Peserta`;
+            const pStat = document.getElementById('pcard-photo-stat');
+            if (pStat) {
+                const withP = students.filter(s => !!studentPhotosCache[s.uid]).length;
+                pStat.textContent = `${withP}/${students.length} Foto`;
+            }
 
             const schoolName = currentSchool?.name || 'SATUAN PENDIDIKAN';
             const npsn = currentSchool?.schoolId || '-';
@@ -4752,12 +5217,14 @@ const fallbackFirebaseConfig = {
                         <table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:${isCompact ? '4px' : '6px'};font-size:${isCompact ? '7pt' : '7.6pt'};border-collapse:collapse;">
                             <tr>
                                 <td style="width:34%;vertical-align:bottom;">
-                                    ${showPhoto ? `<div style="width:${photoW};height:${photoH};border:1px solid #475569;text-align:center;line-height:${photoH};font-size:6.5pt;color:#64748b;">Foto 2×3</div>` : '&nbsp;'}
+                                    ${showPhoto ? (studentPhotosCache[st.uid]
+                                        ? `<img src="${studentPhotosCache[st.uid]}" ${forWord ? `width="${isCompact ? 44 : 54}" height="${isCompact ? 56 : 68}"` : ''} style="width:${photoW};height:${photoH};object-fit:cover;border:1px solid #475569;display:block;">`
+                                        : `<div style="width:${photoW};height:${photoH};border:1px solid #475569;text-align:center;line-height:${photoH};font-size:6.5pt;color:#64748b;">Foto 2×3</div>`) : '&nbsp;'}
                                 </td>
                                 <td style="width:66%;text-align:center;vertical-align:bottom;">
                                     <div>${dateLine}</div>
                                     <div>Kepala Sekolah,</div>
-                                    <div style="height:${ttdSpace};">&nbsp;</div>
+                                    ${buildHeadmasterSignAreaHTML(isCompact ? 28 : 38, forWord, document.getElementById('pcard-show-sign')?.checked !== false)}
                                     <div style="font-weight:700;text-decoration:underline;">${esc(headName)}</div>
                                     ${headNip ? `<div style="font-size:${isCompact ? '6.5pt' : '7pt'};">${formatNipLine(headNip, '. ')}</div>` : ''}
                                 </td>
@@ -4892,6 +5359,7 @@ const fallbackFirebaseConfig = {
             const reqExEl = document.getElementById('sadm-require-exambro');
             if (reqExEl) reqExEl.checked = !!(currentSchool && currentSchool.requireExamBro === true);
             renderSchoolClassesList();
+            renderSchoolAssetsUI();
             switchSchoolAdminTab('profile');
             await loadSchoolUsers();
         }
@@ -5444,6 +5912,12 @@ const fallbackFirebaseConfig = {
                 emailInput.placeholder = 'nama@guru.sd.belajar.id';
             }
 
+            mcPendingPhotoDataUrl = null;
+            if (isStu) {
+                loadLocalSchoolPhotos().then(() => {
+                    renderMcPhotoPreview(isEdit && existing ? (studentPhotosCache[existing.uid] || '') : '');
+                });
+            }
             if (isEdit && existing) {
                 document.getElementById('mc-name').value = existing.name || '';
                 document.getElementById('mc-nisn').value = existing.nisn || '';
@@ -5564,6 +6038,9 @@ const fallbackFirebaseConfig = {
                         const customSubjRaw = document.getElementById('mc-assigned-subjects-custom')?.value || '';
                         if (customSubjRaw.trim()) await syncCustomSubjectsToSchool(customSubjRaw);
                     }
+                    if (isStu && mcPendingPhotoDataUrl !== null && currentSchool?.schoolId) {
+                        await OdhengPhotoDB.putPhoto(currentSchool.schoolId, MemberCrudState.editUid, mcPendingPhotoDataUrl);
+                    }
                     showToast(`Data ${isStu ? 'siswa' : 'guru'} berhasil diperbarui!`);
                 } else {
                     if (isDemoMode) {
@@ -5615,12 +6092,21 @@ const fallbackFirebaseConfig = {
                             profileData.assignedSubjects = assignedSubjects;
                         }
                         await secDb.collection('users').doc(cred.user.uid).set(profileData);
+                        if (isStu && mcPendingPhotoDataUrl && currentSchool?.schoolId) {
+                            await OdhengPhotoDB.putPhoto(currentSchool.schoolId, cred.user.uid, mcPendingPhotoDataUrl);
+                        }
                         await secAuth.signOut();
                     }
                     if (!isStu) {
                         await syncHeadmasterToSchoolIfNeeded(name, nip, positions);
                         const customSubjRaw = document.getElementById('mc-assigned-subjects-custom')?.value || '';
                         if (customSubjRaw.trim()) await syncCustomSubjectsToSchool(customSubjRaw);
+                    }
+                    if (isStu && mcPendingPhotoDataUrl && currentSchool?.schoolId) {
+                        const createdUid = isDemoMode
+                            ? DemoStore.users[DemoStore.users.length - 1]?.uid
+                            : null;
+                        if (createdUid) await OdhengPhotoDB.putPhoto(currentSchool.schoolId, createdUid, mcPendingPhotoDataUrl);
                     }
                     showToast(`${isStu ? 'Siswa' : 'Guru'} "${name}" berhasil ditambahkan!`);
                 }
