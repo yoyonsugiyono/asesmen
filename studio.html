@@ -124,7 +124,7 @@
                 <button type="button" onclick="openExternalAIGenerator()" class="w-full flex items-center justify-center gap-2 p-3 rounded-xl odheng-btn-primary font-bold text-xs shadow-md transition-all mb-4">
                     <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Buat Soal di ODHÈNG AI
                 </button>
-                <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Tambah 11 Tipe Soal</h2>
+                <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Tambah 15 Tipe Soal</h2>
                 <div class="flex flex-col gap-1.5">
                     <button type="button" onclick="addQuestion('mcq')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 hover:border-blue-200 transition-all text-xs font-semibold">
                         <i class="fa-regular fa-circle-dot text-blue-500 w-4 text-center"></i> Pilihan Ganda
@@ -144,11 +144,20 @@
                     <button type="button" onclick="addQuestion('matching')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-pink-50 hover:text-pink-700 border border-slate-200 hover:border-pink-200 transition-all text-xs font-semibold">
                         <i class="fa-solid fa-code-compare text-pink-500 w-4 text-center"></i> Menjodohkan
                     </button>
+                    <button type="button" onclick="addQuestion('line_matching')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-sky-50 hover:text-sky-700 border border-slate-200 hover:border-sky-200 transition-all text-xs font-semibold">
+                        <i class="fa-solid fa-diagram-project text-sky-500 w-4 text-center"></i> Menarik Garis
+                    </button>
+                    <button type="button" onclick="addQuestion('hotspot')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 hover:border-rose-200 transition-all text-xs font-semibold">
+                        <i class="fa-solid fa-crosshairs text-rose-500 w-4 text-center"></i> Hotspot (Titik Panas)
+                    </button>
+                    <button type="button" onclick="addQuestion('highlight_text')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 hover:border-amber-200 transition-all text-xs font-semibold">
+                        <i class="fa-solid fa-highlighter text-amber-500 w-4 text-center"></i> Menyorot Teks
+                    </button>
                     <button type="button" onclick="addQuestion('essay')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-slate-50 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 hover:border-teal-200 transition-all text-xs font-semibold">
                         <i class="fa-solid fa-align-justify text-teal-500 w-4 text-center"></i> Uraian / Esai
                     </button>
                     <div class="pt-1.5 mt-1 border-t border-slate-100">
-                        <p class="text-[10px] font-bold text-indigo-500 uppercase tracking-wider mb-1.5 px-1">Drag &amp; Drop (4 Varian)</p>
+                        <p class="text-[10px] font-bold text-indigo-500 uppercase tracking-wider mb-1.5 px-1">Drag &amp; Drop (5 Varian)</p>
                         <div class="flex flex-col gap-1.5">
                             <button type="button" onclick="addQuestion('dnd')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-indigo-50/60 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200/70 transition-all text-xs font-semibold text-indigo-700">
                                 <i class="fa-solid fa-layer-group text-indigo-500 w-4 text-center"></i> D&amp;D: Mengelompokkan
@@ -161,6 +170,9 @@
                             </button>
                             <button type="button" onclick="addQuestion('dnd_jodoh')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-indigo-50/60 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200/70 transition-all text-xs font-semibold text-indigo-700">
                                 <i class="fa-solid fa-link text-indigo-500 w-4 text-center"></i> D&amp;D: Menjodohkan
+                            </button>
+                            <button type="button" onclick="addQuestion('dnd_gambar')" class="flex items-center gap-2.5 p-2 w-full text-left rounded-xl bg-indigo-50/60 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200/70 transition-all text-xs font-semibold text-indigo-700">
+                                <i class="fa-solid fa-map-pin text-indigo-500 w-4 text-center"></i> D&amp;D: Melabeli Gambar
                             </button>
                         </div>
                     </div>
@@ -1213,6 +1225,10 @@ const fallbackFirebaseConfig = {
                 dnd_urut: 'dnd_urut', urutkan: 'dnd_urut',
                 dnd_rumpang: 'dnd_rumpang',
                 dnd_jodoh: 'dnd_jodoh',
+                dnd_gambar: 'dnd_gambar', melabeli_gambar: 'dnd_gambar', drop_on_image: 'dnd_gambar',
+                hotspot: 'hotspot', titik_panas: 'hotspot', image_hotspot: 'hotspot',
+                line_matching: 'line_matching', menarik_garis: 'line_matching', tarik_garis: 'line_matching',
+                highlight_text: 'highlight_text', menyorot_teks: 'highlight_text', sorot_teks: 'highlight_text', select_text: 'highlight_text',
                 uraian: 'essay', essay: 'essay'
             };
             const type = typeMap[q.type] || 'mcq';
@@ -1260,9 +1276,29 @@ const fallbackFirebaseConfig = {
                     .map(it => ({ id: it.id || generateId(), text: typeof it === 'string' ? it : (it.text || '') }));
             } else if (type === 'dnd_rumpang') {
                 base.distractors = Array.isArray(q.distractors) ? q.distractors : (typeof q.distractors === 'string' ? q.distractors.split(',').map(x => x.trim()).filter(Boolean) : []);
-            } else if (type === 'dnd_jodoh') {
+            } else if (type === 'dnd_jodoh' || type === 'line_matching') {
                 base.pairs = (Array.isArray(q.pairs) && q.pairs.length > 0 ? q.pairs : [{ left: 'Premis 1', right: 'Pasangan 1' }])
                     .map(p => ({ id: p.id || generateId(), left: p.left || '', right: p.right || '', leftImageUrl: p.leftImageUrl || null }));
+            } else if (type === 'dnd_gambar') {
+                base.bgImageUrl = q.bgImageUrl || q.imageUrl || null;
+                base.hotspots = Array.isArray(q.hotspots)
+                    ? q.hotspots.map((h, hi) => ({ id: h.id || generateId(), x: Number(h.x) || 50, y: Number(h.y) || 50, label: h.label || `Bagian ${hi + 1}` }))
+                    : [];
+                base.distractors = Array.isArray(q.distractors) ? q.distractors : (typeof q.distractors === 'string' ? q.distractors.split(',').map(x => x.trim()).filter(Boolean) : []);
+            } else if (type === 'hotspot') {
+                base.bgImageUrl = q.bgImageUrl || q.imageUrl || null;
+                base.targetZones = Array.isArray(q.targetZones)
+                    ? q.targetZones.map((z, zi) => ({
+                        id: z.id || generateId(),
+                        x: Number(z.x) || 50,
+                        y: Number(z.y) || 50,
+                        r: Number(z.r) || 8,
+                        label: z.label || `Area Target ${zi + 1}`
+                    }))
+                    : [];
+            } else if (type === 'highlight_text') {
+                base.passageText = q.passageText || q.passage || '';
+                base.highlightMode = q.highlightMode === 'word' ? 'word' : 'sentence';
             }
             return base;
         }
@@ -1943,6 +1979,26 @@ const fallbackFirebaseConfig = {
                     { id: generateId(), left: 'Premis 1', right: 'Pasangan 1', leftImageUrl: null },
                     { id: generateId(), left: 'Premis 2', right: 'Pasangan 2', leftImageUrl: null }
                 ];
+            } else if (type === 'dnd_gambar') {
+                q.questionText = 'Tarik dan letakkan label yang tepat ke titik lokasi pada gambar berikut!';
+                q.bgImageUrl = null;
+                q.hotspots = [];
+                q.distractors = [];
+            } else if (type === 'hotspot') {
+                q.questionText = 'Klik langsung pada area/titik lokasi yang tepat pada gambar berikut!';
+                q.bgImageUrl = null;
+                q.targetZones = [];
+            } else if (type === 'line_matching') {
+                q.questionText = 'Tarik garis untuk menghubungkan titik di kolom kiri dengan pasangan yang tepat di kolom kanan!';
+                q.pairs = [
+                    { id: generateId(), left: 'Premis / Istilah 1', right: 'Pasangan / Arti 1', leftImageUrl: null },
+                    { id: generateId(), left: 'Premis / Istilah 2', right: 'Pasangan / Arti 2', leftImageUrl: null },
+                    { id: generateId(), left: 'Premis / Istilah 3', right: 'Pasangan / Arti 3', leftImageUrl: null }
+                ];
+            } else if (type === 'highlight_text') {
+                q.questionText = 'Klik untuk menyorot kalimat yang merupakan ide pokok pada paragraf berikut!';
+                q.highlightMode = 'sentence';
+                q.passageText = '[Membaca buku secara rutin dapat meningkatkan daya pikir dan memperkaya kosakata siswa.] Selain itu, kebiasaan membaca juga melatih konsentrasi belajar. Oleh karena itu, sekolah perlu menyediakan pojok baca yang nyaman di setiap kelas.';
             } else if (type === 'essay') {
                 q.questionText = 'Jelaskan analisis Anda mengenai topik berikut secara lengkap!';
             }
@@ -2049,6 +2105,82 @@ const fallbackFirebaseConfig = {
             if (q) q.distractors = val.split(',').map(s => s.trim()).filter(Boolean);
         }
 
+        function setDndGambarBg(qId) {
+            triggerImageUpload(u => {
+                const q = AppState.questions.find(x => x.id === qId);
+                if (q) { q.bgImageUrl = u; renderEditor(); showToast('Gambar latar berhasil diunggah! Klik langsung pada gambar untuk menambah titik label.'); }
+            });
+        }
+        function removeDndGambarBg(qId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (q) { q.bgImageUrl = null; renderEditor(); }
+        }
+        function addHotspotOnImageClick(event, qId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (!q) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = Math.max(2, Math.min(98, Number((((event.clientX - rect.left) / rect.width) * 100).toFixed(1))));
+            const y = Math.max(2, Math.min(98, Number((((event.clientY - rect.top) / rect.height) * 100).toFixed(1))));
+            if (!Array.isArray(q.hotspots)) q.hotspots = [];
+            q.hotspots.push({ id: generateId(), x, y, label: `Bagian ${q.hotspots.length + 1}` });
+            renderEditor();
+        }
+        function updateHotspotLabel(qId, hsId, val) {
+            const q = AppState.questions.find(x => x.id === qId);
+            const h = q?.hotspots?.find(x => x.id === hsId);
+            if (h) h.label = val;
+        }
+        function removeHotspot(qId, hsId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (q && Array.isArray(q.hotspots)) {
+                q.hotspots = q.hotspots.filter(x => x.id !== hsId);
+                renderEditor();
+            }
+        }
+        function clearAllHotspots(qId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (q) { q.hotspots = []; renderEditor(); }
+        }
+
+        function setHotspotBg(qId) {
+            triggerImageUpload(u => {
+                const q = AppState.questions.find(x => x.id === qId);
+                if (q) { q.bgImageUrl = u; renderEditor(); showToast('Gambar berhasil diunggah! Klik langsung pada area gambar untuk menandai zona target (Titik Panas).'); }
+            });
+        }
+        function removeHotspotBg(qId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (q) { q.bgImageUrl = null; renderEditor(); }
+        }
+        function addHotspotZoneOnClick(event, qId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (!q) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = Math.max(2, Math.min(98, Number((((event.clientX - rect.left) / rect.width) * 100).toFixed(1))));
+            const y = Math.max(2, Math.min(98, Number((((event.clientY - rect.top) / rect.height) * 100).toFixed(1))));
+            if (!Array.isArray(q.targetZones)) q.targetZones = [];
+            q.targetZones.push({ id: generateId(), x, y, r: 8, label: `Area Target ${q.targetZones.length + 1}` });
+            renderEditor();
+        }
+        function updateHotspotZone(qId, zId, field, val) {
+            const q = AppState.questions.find(x => x.id === qId);
+            const z = q?.targetZones?.find(x => x.id === zId);
+            if (z) z[field] = field === 'r' ? (Number(val) || 8) : val;
+        }
+        function removeHotspotZone(qId, zId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (q && Array.isArray(q.targetZones)) {
+                q.targetZones = q.targetZones.filter(x => x.id !== zId);
+                renderEditor();
+            }
+        }
+        function clearAllHotspotZones(qId) {
+            const q = AppState.questions.find(x => x.id === qId);
+            if (q) { q.targetZones = []; renderEditor(); }
+        }
+
         function renderEditor() {
             const list = document.getElementById('questions-list');
             const emptyState = document.getElementById('empty-state');
@@ -2066,6 +2198,10 @@ const fallbackFirebaseConfig = {
                 dnd_urut: ['D&D: Mengurutkan', 'bg-indigo-100 text-indigo-700'],
                 dnd_rumpang: ['D&D: Kalimat Rumpang', 'bg-indigo-100 text-indigo-700'],
                 dnd_jodoh: ['D&D: Menjodohkan', 'bg-indigo-100 text-indigo-700'],
+                dnd_gambar: ['D&D: Melabeli Gambar', 'bg-indigo-100 text-indigo-700'],
+                hotspot: ['Hotspot (Titik Panas)', 'bg-rose-100 text-rose-700'],
+                line_matching: ['Menarik Garis', 'bg-sky-100 text-sky-700'],
+                highlight_text: ['Menyorot Teks', 'bg-amber-100 text-amber-800'],
                 essay: ['Uraian / Esai', 'bg-teal-100 text-teal-700']
             };
 
@@ -2115,7 +2251,7 @@ const fallbackFirebaseConfig = {
                             <button type="button" onclick="openMathModal()" class="px-3 bg-white border border-orange-200 rounded-lg text-slate-600 hover:bg-orange-100"><i class="fa-solid fa-square-root-variable"></i></button>
                         </div>
                     </div>`;
-                } else if (q.type === 'matching' || q.type === 'dnd_jodoh') {
+                } else if (q.type === 'matching' || q.type === 'dnd_jodoh' || q.type === 'line_matching') {
                     answerSection = `<div class="space-y-2">` + (q.pairs || []).map(p => `
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                             <div class="flex-1 space-y-1.5">
@@ -2204,6 +2340,117 @@ const fallbackFirebaseConfig = {
                         <label class="block text-xs font-bold text-indigo-900">Kata Pengecoh Tambahan (Opsional, pisahkan koma):</label>
                         <input type="text" onchange="updateDndDistractors('${q.id}',this.value)" value="${escapeHtml(distStr)}" class="w-full border border-indigo-200 rounded-lg px-3 py-2 text-xs bg-white outline-none focus:border-indigo-500" placeholder="Contoh: respirasi, angin, hujan (akan diacak bersama kata kunci [jawaban])">
                         <p class="text-[11px] text-indigo-700/80"><i class="fa-solid fa-circle-info mr-1"></i> Gunakan tanda kurung siku <b>[jawaban]</b> pada teks pertanyaan di atas sebagai slot drop kata.</p>
+                    </div>`;
+                } else if (q.type === 'dnd_gambar') {
+                    const hsList = Array.isArray(q.hotspots) ? q.hotspots : [];
+                    const distStr = Array.isArray(q.distractors) ? q.distractors.join(', ') : '';
+                    const imgCanvas = q.bgImageUrl
+                        ? `<div class="space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-200">
+                                    <span><i class="fa-solid fa-crosshairs mr-1"></i> <b>Klik langsung pada gambar</b> di bawah untuk menandai titik lokasi label (1, 2, 3, ...).</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="setDndGambarBg('${q.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 font-bold text-indigo-700">Ganti Gambar</button>
+                                        ${hsList.length ? `<button type="button" onclick="clearAllHotspots('${q.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-red-200 hover:bg-red-50 font-bold text-red-600">Reset Titik</button>` : ''}
+                                        <button type="button" onclick="removeDndGambarBg('${q.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 font-bold text-red-600" title="Hapus Gambar"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                </div>
+                                <div class="relative inline-block w-full max-w-xl border-2 border-indigo-300 rounded-xl overflow-hidden bg-slate-100 select-none">
+                                    <img src="${q.bgImageUrl}" onclick="addHotspotOnImageClick(event, '${q.id}')" class="w-full h-auto block cursor-crosshair" alt="Gambar Latar">
+                                    ${hsList.map((h, hi) => `
+                                        <div style="left:${h.x}%;top:${h.y}%;transform:translate(-50%,-50%);" class="absolute z-10 pointer-events-none flex items-center gap-1 bg-rose-600 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow-md border-2 border-white whitespace-nowrap">
+                                            <span>${hi + 1}</span>
+                                            <span class="max-w-[90px] truncate font-semibold opacity-95">${escapeHtml(h.label)}</span>
+                                        </div>`).join('')}
+                                </div>
+                           </div>`
+                        : `<button type="button" onclick="setDndGambarBg('${q.id}')" class="w-full py-8 px-4 rounded-xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50 text-indigo-700 flex flex-col items-center justify-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-image text-2xl"></i>
+                                <span class="text-xs font-extrabold">Unggah Gambar Latar (Anatomi / Peta / Diagram)</span>
+                                <span class="text-[11px] text-slate-500">Otomatis dikompresi (&lt;200 KB) agar hemat kuota Firebase</span>
+                           </button>`;
+
+                    const hsInputs = hsList.length
+                        ? `<div class="space-y-1.5 mt-3">` + hsList.map((h, hi) => `
+                            <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                                <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${hi + 1}</span>
+                                <input type="text" onchange="updateHotspotLabel('${q.id}','${h.id}',this.value); renderEditor();" value="${escapeHtml(h.label)}" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white outline-none focus:border-indigo-500" placeholder="Teks label kunci untuk titik #${hi + 1}">
+                                <span class="text-[10px] font-mono text-slate-400 hidden sm:inline">(${h.x}%, ${h.y}%)</span>
+                                <button type="button" onclick="removeHotspot('${q.id}','${h.id}')" class="text-slate-400 hover:text-red-500 p-1" title="Hapus titik"><i class="fa-solid fa-trash text-xs"></i></button>
+                            </div>`).join('') + `</div>`
+                        : (q.bgImageUrl ? `<p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2"><i class="fa-solid fa-hand-pointer mr-1"></i> Belum ada titik lokasi. Klik pada gambar di atas untuk menandai titik jawaban.</p>` : '');
+
+                    answerSection = `<div class="space-y-3">
+                        ${imgCanvas}
+                        ${hsInputs}
+                        <div class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-200 space-y-1">
+                            <label class="block text-xs font-bold text-indigo-900">Label Pengecoh Tambahan (Opsional, pisahkan koma):</label>
+                            <input type="text" onchange="updateDndDistractors('${q.id}',this.value)" value="${escapeHtml(distStr)}" class="w-full border border-indigo-200 rounded-lg px-3 py-1.5 text-xs bg-white outline-none focus:border-indigo-500" placeholder="Contoh: Bunga, Buah (akan diacak bersama label kunci)">
+                        </div>
+                    </div>`;
+                } else if (q.type === 'hotspot') {
+                    const zones = Array.isArray(q.targetZones) ? q.targetZones : [];
+                    const imgCanvas = q.bgImageUrl
+                        ? `<div class="space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-rose-900 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200">
+                                    <span><i class="fa-solid fa-crosshairs mr-1"></i> <b>Klik pada gambar</b> untuk menandai zona target jawaban benar. Siswa cukup mengklik area tersebut saat ujian (1 titik atau lebih).</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="setHotspotBg('${q.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-100 font-bold text-rose-700">Ganti Gambar</button>
+                                        ${zones.length ? `<button type="button" onclick="clearAllHotspotZones('${q.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-red-200 hover:bg-red-50 font-bold text-red-600">Reset Zona</button>` : ''}
+                                        <button type="button" onclick="removeHotspotBg('${q.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 font-bold text-red-600" title="Hapus Gambar"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                </div>
+                                <div class="relative inline-block w-full max-w-xl border-2 border-rose-300 rounded-xl overflow-hidden bg-slate-100 select-none">
+                                    <img src="${q.bgImageUrl}" onclick="addHotspotZoneOnClick(event, '${q.id}')" class="w-full h-auto block cursor-crosshair" alt="Gambar Hotspot">
+                                    ${zones.map((z, zi) => {
+                                        const r = Number(z.r) || 8;
+                                        return `<div style="left:${z.x}%;top:${z.y}%;width:${r * 2}%;height:${r * 2}%;transform:translate(-50%,-50%);" class="absolute z-10 pointer-events-none rounded-full border-2 border-dashed border-rose-600 bg-rose-500/25 flex items-center justify-center shadow-sm">
+                                            <span class="w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center border border-white shadow">${zi + 1}</span>
+                                        </div>`;
+                                    }).join('')}
+                                </div>
+                           </div>`
+                        : `<button type="button" onclick="setHotspotBg('${q.id}')" class="w-full py-8 px-4 rounded-xl border-2 border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 hover:bg-rose-50 text-rose-700 flex flex-col items-center justify-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-crosshairs text-2xl"></i>
+                                <span class="text-xs font-extrabold">Unggah Gambar Soal Hotspot (Anatomi / Peta / Mesin / Temukan Kesalahan)</span>
+                                <span class="text-[11px] text-slate-500">Otomatis dikompresi (&lt;200 KB) • Siswa cukup klik area pada gambar tanpa menyeret</span>
+                           </button>`;
+
+                    const zoneInputs = zones.length
+                        ? `<div class="space-y-1.5 mt-3">` + zones.map((z, zi) => {
+                            const r = Number(z.r) || 8;
+                            return `<div class="flex flex-wrap items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                                <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${zi + 1}</span>
+                                <input type="text" onchange="updateHotspotZone('${q.id}','${z.id}','label',this.value)" value="${escapeHtml(z.label)}" class="flex-1 min-w-[140px] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white outline-none focus:border-rose-500" placeholder="Keterangan area target #${zi + 1} (untuk kisi-kisi)">
+                                <select onchange="updateHotspotZone('${q.id}','${z.id}','r',this.value); renderEditor();" class="border border-rose-200 rounded-lg px-2 py-1.5 text-xs font-bold text-rose-800 bg-rose-50 outline-none" title="Ukuran area toleransi klik">
+                                    <option value="5" ${r === 5 ? 'selected' : ''}>Zona Kecil (5%)</option>
+                                    <option value="8" ${r === 8 ? 'selected' : ''}>Zona Sedang (8%)</option>
+                                    <option value="12" ${r === 12 ? 'selected' : ''}>Zona Besar (12%)</option>
+                                    <option value="16" ${r === 16 ? 'selected' : ''}>Zona Luas (16%)</option>
+                                </select>
+                                <span class="text-[10px] font-mono text-slate-400 hidden sm:inline">(${z.x}%, ${z.y}%)</span>
+                                <button type="button" onclick="removeHotspotZone('${q.id}','${z.id}')" class="text-slate-400 hover:text-red-500 p-1" title="Hapus zona"><i class="fa-solid fa-trash text-xs"></i></button>
+                            </div>`;
+                        }).join('') + `</div>`
+                        : (q.bgImageUrl ? `<p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2"><i class="fa-solid fa-hand-pointer mr-1"></i> Belum ada zona target. Klik langsung pada gambar di atas untuk menandai area jawaban benar.</p>` : '');
+
+                    answerSection = `<div class="space-y-3">${imgCanvas}${zoneInputs}</div>`;
+                } else if (q.type === 'highlight_text') {
+                    const hMode = q.highlightMode === 'word' ? 'word' : 'sentence';
+                    const pTxt = q.passageText || '';
+                    const foundKeys = [...pTxt.matchAll(/\[([^\]]+)\]/g)].map(m => m[1].trim()).filter(Boolean);
+                    answerSection = `<div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-amber-900"><i class="fa-solid fa-highlighter mr-1"></i> Teks Bacaan / Paragraf (Beri tanda kurung siku <b>[ ... ]</b> pada kunci jawaban):</label>
+                            <select onchange="updateQMeta('${q.id}','highlightMode',this.value); renderEditor();" class="border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-900 bg-white outline-none">
+                                <option value="sentence" ${hMode === 'sentence' ? 'selected' : ''}>Mode Sorot: Per Kalimat (Ide Pokok / Bukti)</option>
+                                <option value="word" ${hMode === 'word' ? 'selected' : ''}>Mode Sorot: Per Kata / Frasa (Majas / Ejaan)</option>
+                            </select>
+                        </div>
+                        <textarea rows="4" onchange="updateQMeta('${q.id}','passageText',this.value); renderEditor();" class="w-full border border-amber-300 rounded-xl p-3 text-sm bg-white outline-none focus:border-amber-500 leading-relaxed" placeholder="Contoh: [Kalimat ide pokok.] Kalimat penjelas pertama. Kalimat penjelas kedua.">${escapeHtml(pTxt)}</textarea>
+                        <div class="text-[11px] text-amber-800/90 flex flex-wrap items-center gap-1.5">
+                            <span class="font-bold">Kunci Terdeteksi (${foundKeys.length}):</span>
+                            ${foundKeys.length ? foundKeys.map(k => `<span class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-950 font-semibold">${escapeHtml(k)}</span>`).join('') : '<span class="italic text-red-600">Belum ada teks di dalam kurung siku [ ... ]</span>'}
+                        </div>
                     </div>`;
                 }
 
@@ -2722,7 +2969,7 @@ const fallbackFirebaseConfig = {
     <script>
         const QuizData = ${safeData};
         const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        let curIdx = 0;
+        let curIdx = 0; const hsClicks = {}; const lmPairs = {}; const lmSel = {}; const lmRightMap = {}; const LM_COLORS = ['#2563eb','#059669','#d97706','#dc2626','#7c3aed','#0891b2','#db2777']; const htSel = {}; const htTokensMap = {};
         let timerInterval = null;
 
         function shuffle(arr) { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
@@ -2801,6 +3048,25 @@ const fallbackFirebaseConfig = {
                 } else if (q.type === 'dnd_jodoh') {
                     const rCards = shuffle((q.pairs||[]).map((p, pi) => ({ id: q.id + '_r_' + pi, text: p.right })));
                     body = \`<div class="bg-slate-100 p-3 rounded-xl border mb-3"><p class="text-xs font-bold text-slate-600 mb-2">Tarik kartu jawaban ke pasangan yang sesuai:</p><div class="flex flex-wrap gap-2 drop-zone bg-white rounded-lg p-2" ondrop="dropSingle(event)" ondragover="allowDrop(event)">\${rCards.map(rc => \`<div draggable="true" ondragstart="dragStart(event,'\${rc.id}')" id="drag_\${rc.id}" data-right-val="\${esc(rc.text)}" class="drag-item bg-pink-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">\${esc(rc.text)}</div>\`).join('')}</div></div><div class="space-y-2.5">\${(q.pairs||[]).map(p => \`<div class="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="flex-1 text-sm font-semibold flex items-center gap-2">\${p.leftImageUrl?\`<img src="\${p.leftImageUrl}" class="h-10 rounded">\`:''}<span>\${esc(p.left)}</span></div><div class="flex-1 min-h-[42px] p-1.5 rounded-xl border-2 border-dashed border-pink-300 bg-white drop-zone flex items-center" data-pair-id="\${p.id}" ondrop="dropSingle(event)" ondragover="allowDrop(event)"><div class="slot-holder flex-1"></div></div></div>\`).join('')}</div>\`;
+                } else if (q.type === 'dnd_gambar') {
+                    const hs = Array.isArray(q.hotspots) ? q.hotspots : [];
+                    const chips = shuffle([...hs.map(h => h.label), ...(Array.isArray(q.distractors)?q.distractors:[])]);
+                    body = \`<div class="bg-slate-100 p-3 rounded-xl border mb-3"><p class="text-xs font-bold text-slate-600 mb-2">Tarik label berikut ke titik nomor pada gambar:</p><div class="flex flex-wrap gap-2 drop-zone bg-white rounded-lg p-2" ondrop="dropSingle(event)" ondragover="allowDrop(event)">\${chips.map((ch, ci) => \`<div draggable="true" ondragstart="dragStart(event,'\${q.id}_gh_\${ci}')" id="drag_\${q.id}_gh_\${ci}" data-chip-val="\${esc(ch)}" class="drag-item bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow">\${esc(ch)}</div>\`).join('')}</div></div>\${q.bgImageUrl ? \`<div class="relative inline-block w-full max-w-2xl border-2 border-slate-300 rounded-xl overflow-hidden bg-slate-100"><img src="\${q.bgImageUrl}" class="w-full h-auto block">\${hs.map((h, hi) => \`<div style="left:\${h.x}%;top:\${h.y}%;transform:translate(-50%,-50%);" data-hs-id="\${h.id}" data-correct="\${esc((h.label||'').toLowerCase().trim())}" ondrop="dropSingle(event)" ondragover="allowDrop(event)" class="drop-zone absolute z-10 min-w-[74px] min-h-[28px] px-1.5 py-0.5 rounded-full border-2 border-dashed border-rose-500 bg-white/95 shadow-md flex items-center justify-center gap-1"><span class="w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">\${hi+1}</span><span class="slot-holder inline-flex items-center"></span></div>\`).join('')}</div>\` : '<p class="text-xs text-slate-400 italic">Gambar latar belum diunggah.</p>'}\`;
+                } else if (q.type === 'hotspot') {
+                    const zones = Array.isArray(q.targetZones) ? q.targetZones : [];
+                    const maxP = Math.max(1, zones.length);
+                    body = q.bgImageUrl
+                        ? \`<div class="space-y-2"><div class="flex items-center justify-between text-xs bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 rounded-xl"><span class="font-bold"><i class="fa-solid fa-crosshairs mr-1"></i> Klik langsung pada gambar (\${maxP === 1 ? 'pilih 1 titik' : 'pilih maks. ' + maxP + ' titik'})</span><button type="button" onclick="clearHsClicks('\${q.id}')" class="text-[11px] font-bold underline">Reset Pilihan</button></div><div class="relative inline-block w-full max-w-2xl border-2 border-slate-300 rounded-xl overflow-hidden bg-slate-100 select-none"><img src="\${q.bgImageUrl}" onclick="clickHsImg(event,'\${q.id}',\${maxP})" class="w-full h-auto block cursor-crosshair"><div id="hs_pins_\${q.id}"></div></div></div>\`
+                        : '<p class="text-xs text-slate-400 italic">Gambar latar belum diunggah.</p>';
+                } else if (q.type === 'line_matching') {
+                    const rCards = shuffle((q.pairs||[]).map((p, pi) => ({ id: q.id + '_lmr_' + pi, text: p.right })));
+                    lmRightMap[q.id] = rCards;
+                    body = \`<div class="space-y-2"><div class="flex items-center justify-between text-xs bg-sky-50 border border-sky-200 text-sky-800 px-3 py-2 rounded-xl"><span class="font-bold"><i class="fa-solid fa-diagram-project mr-1"></i> Tarik garis dari titik kiri ke titik kanan (atau klik kiri lalu klik kanan)</span><button type="button" onclick="lmReset('\${q.id}')" class="text-[11px] font-bold underline">Reset Garis</button></div><div id="lm_wrap_\${q.id}" class="relative p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 select-none"><svg id="lm_svg_\${q.id}" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg><div class="grid grid-cols-2 gap-8 sm:gap-16 relative z-20"><div class="space-y-3">\${(q.pairs||[]).map((p, pi) => \`<div data-lm-left-card="\${p.id}" onpointerdown="lmStartDrag(event,'\${q.id}','\${p.id}')" onclick="lmClickLeft('\${q.id}','\${p.id}')" class="relative flex items-center justify-between gap-2 p-2.5 pr-4 rounded-xl bg-white border-2 border-slate-200 hover:border-sky-400 cursor-pointer shadow-sm transition-all"><div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">\${p.leftImageUrl?\`<img src="\${p.leftImageUrl}" class="h-9 rounded border">\`:''}<span>\${esc(p.left)}</span></div><span data-lm-left-dot="\${p.id}" class="w-4 h-4 rounded-full border-2 border-white shadow shrink-0 -mr-6" style="background:\${LM_COLORS[pi % LM_COLORS.length]}"></span></div>\`).join('')}</div><div class="space-y-3">\${rCards.map(rc => \`<div data-lm-right-card="\${rc.id}" onclick="lmClickRight('\${q.id}','\${rc.id}')" class="relative flex items-center gap-2 p-2.5 pl-4 rounded-xl bg-white border-2 border-slate-200 hover:border-sky-400 cursor-pointer shadow-sm transition-all"><span data-lm-right-dot="\${rc.id}" class="w-4 h-4 rounded-full bg-slate-400 border-2 border-white shadow shrink-0 -ml-6"></span><span class="text-xs sm:text-sm font-semibold">\${esc(rc.text)}</span></div>\`).join('')}</div></div></div></div>\`;
+                } else if (q.type === 'highlight_text') {
+                    const toks = parseHt(q.passageText || '', q.highlightMode === 'word' ? 'word' : 'sentence');
+                    htTokensMap[q.id] = toks;
+                    const maxSel = Math.max(1, toks.filter(t => t.isCorrect).length);
+                    body = \`<div class="space-y-2.5"><div class="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 rounded-xl"><span class="font-bold"><i class="fa-solid fa-highlighter mr-1"></i> Klik untuk menyorot \${q.highlightMode === 'word' ? 'kata/frasa' : 'kalimat'} yang tepat (maks. \${maxSel} pilihan)</span><button type="button" onclick="htReset('\${q.id}')" class="text-[11px] font-bold underline">Reset Sorotan</button></div><div id="ht_box_\${q.id}" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-base leading-loose select-none">\${toks.map(t => \`<span data-ht-id="\${t.id}" onclick="htToggle('\${q.id}','\${t.id}',\${maxSel})" class="inline cursor-pointer px-1 py-0.5 rounded hover:bg-amber-100 transition-colors">\${esc(t.text)}</span> \`).join('')}</div></div>\`;
                 }
                 return \`<div id="q-card-\${q.id}" class="hidden"><div class="flex items-center justify-between mb-3"><span class="text-xs font-extrabold text-indigo-600 uppercase">Soal Nomor \${i+1}</span><span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">\${q.weight||10} Poin</span></div>\${(q.type!=='cloze'&&q.type!=='dnd_rumpang')?\`<p class="text-base font-semibold text-slate-800 mb-4 whitespace-pre-line">\${esc(q.questionText)}</p>\`:''}\${q.imageUrl?\`<img src="\${q.imageUrl}" class="max-h-60 rounded-xl border mb-4">\`:''}\${body}</div>\`;
             }).join('');
@@ -2822,6 +3088,10 @@ const fallbackFirebaseConfig = {
                 else if (q.type === 'dnd_urut') { const slots = document.querySelectorAll(\`#q-card-\${q.id} [data-slot]\`); ans = slots.length > 0 && Array.from(slots).every(sl => sl.querySelector('.drag-item')); }
                 else if (q.type === 'dnd_rumpang') { const slots = document.querySelectorAll(\`#q-card-\${q.id} [data-blank-idx]\`); ans = slots.length > 0 && Array.from(slots).every(sl => sl.querySelector('.drag-item')); }
                 else if (q.type === 'dnd_jodoh') { const slots = document.querySelectorAll(\`#q-card-\${q.id} [data-pair-id]\`); ans = slots.length > 0 && Array.from(slots).every(sl => sl.querySelector('.drag-item')); }
+                else if (q.type === 'dnd_gambar') { const slots = document.querySelectorAll(\`#q-card-\${q.id} [data-hs-id]\`); ans = slots.length > 0 && Array.from(slots).every(sl => sl.querySelector('.drag-item')); }
+                else if (q.type === 'hotspot') { ans = Array.isArray(hsClicks[q.id]) && hsClicks[q.id].length > 0; }
+                else if (q.type === 'line_matching') { const mp = lmPairs[q.id] || {}; ans = (q.pairs||[]).length > 0 && (q.pairs||[]).every(p => mp[p.id]); }
+                else if (q.type === 'highlight_text') { ans = Array.isArray(htSel[q.id]) && htSel[q.id].length > 0; }
 
                 if (i === curIdx) btn.className = "h-10 rounded-xl font-extrabold text-xs flex items-center justify-center bg-indigo-600 text-white shadow-md scale-105";
                 else if (ans) btn.className = "h-10 rounded-xl font-bold text-xs flex items-center justify-center bg-emerald-500 text-white shadow-sm";
@@ -2837,7 +3107,7 @@ const fallbackFirebaseConfig = {
             const last = idx === QuizData.questions.length - 1;
             document.getElementById('btn-next').classList.toggle('hidden', last);
             document.getElementById('btn-submit').classList.toggle('hidden', !last);
-            updateNav();
+            updateNav(); const cq = QuizData.questions[idx]; if (cq && cq.type === 'line_matching') setTimeout(() => lmDraw(cq.id), 40);
         }
         function changeQ(step) { const n = curIdx + step; if (n >= 0 && n < QuizData.questions.length) goQ(n); }
         document.addEventListener('change', e => { if (e.target.closest('#q-container')) updateNav(); });
@@ -2846,6 +3116,119 @@ const fallbackFirebaseConfig = {
         function allowDrop(ev) { ev.preventDefault(); ev.currentTarget.classList.add('dragover'); }
         function dragStart(ev, id) { ev.dataTransfer.setData("text", "drag_" + id); }
         function drop(ev) { ev.preventDefault(); ev.currentTarget.classList.remove('dragover'); const el = document.getElementById(ev.dataTransfer.getData("text")); if (el) { (ev.currentTarget.querySelector('.flex-col') || ev.currentTarget).appendChild(el); updateNav(); } }
+        function renderHsPins(qId) { const box = document.getElementById('hs_pins_' + qId); if (!box) return; const arr = hsClicks[qId] || []; box.innerHTML = arr.map((pt, pi) => `<div onclick="event.stopPropagation(); removeHsClick('${qId}',${pi})" style="left:${pt.x}%;top:${pt.y}%;transform:translate(-50%,-50%);" class="absolute z-20 w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-extrabold border-2 border-white shadow-lg flex items-center justify-center cursor-pointer" title="Klik untuk hapus">${pi+1}</div>`).join(''); updateNav(); }
+        function clickHsImg(ev, qId, maxP) { const rect = ev.currentTarget.getBoundingClientRect(); const x = Number((((ev.clientX - rect.left)/rect.width)*100).toFixed(1)); const y = Number((((ev.clientY - rect.top)/rect.height)*100).toFixed(1)); if (!hsClicks[qId]) hsClicks[qId] = []; if (maxP === 1) hsClicks[qId] = [{x,y}]; else { if (hsClicks[qId].length >= maxP) hsClicks[qId].shift(); hsClicks[qId].push({x,y}); } renderHsPins(qId); }
+        function removeHsClick(qId, idx) { if (hsClicks[qId]) { hsClicks[qId].splice(idx, 1); renderHsPins(qId); } }
+        function clearHsClicks(qId) { hsClicks[qId] = []; renderHsPins(qId); }
+        let lmDrag = null;
+        function lmDraw(qId) {
+            const wrap = document.getElementById('lm_wrap_' + qId);
+            const svg = document.getElementById('lm_svg_' + qId);
+            if (!wrap || !svg) return;
+            const wr = wrap.getBoundingClientRect();
+            const map = lmPairs[qId] || {};
+            const q = QuizData.questions.find(x => x.id === qId);
+            const pairs = q?.pairs || [];
+            let paths = '';
+            pairs.forEach((p, pi) => {
+                const rId = map[p.id];
+                const lCard = wrap.querySelector(`[data-lm-left-card="${p.id}"]`);
+                if (lCard) lCard.style.borderColor = lmSel[qId] === p.id ? '#f59e0b' : (rId ? LM_COLORS[pi % LM_COLORS.length] : '#e2e8f0');
+                if (!rId) return;
+                const lDot = wrap.querySelector(`[data-lm-left-dot="${p.id}"]`);
+                const rDot = wrap.querySelector(`[data-lm-right-dot="${rId}"]`);
+                if (!lDot || !rDot) return;
+                const lr = lDot.getBoundingClientRect(), rr = rDot.getBoundingClientRect();
+                const x1 = lr.left + lr.width/2 - wr.left, y1 = lr.top + lr.height/2 - wr.top;
+                const x2 = rr.left + rr.width/2 - wr.left, y2 = rr.top + rr.height/2 - wr.top;
+                const cx = (x1 + x2) / 2;
+                const col = LM_COLORS[pi % LM_COLORS.length];
+                paths += `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="3.2" stroke-linecap="round"/>`;
+                rDot.style.background = col;
+            });
+            wrap.querySelectorAll('[data-lm-right-dot]').forEach(dot => {
+                const rid = dot.getAttribute('data-lm-right-dot');
+                if (!Object.values(map).includes(rid)) dot.style.background = '#94a3b8';
+            });
+            if (lmDrag && lmDrag.qId === qId) {
+                const cx = (lmDrag.x1 + lmDrag.x2) / 2;
+                paths += `<path d="M ${lmDrag.x1} ${lmDrag.y1} C ${cx} ${lmDrag.y1}, ${cx} ${lmDrag.y2}, ${lmDrag.x2} ${lmDrag.y2}" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round"/>`;
+            }
+            svg.innerHTML = paths;
+        }
+        function lmConnect(qId, leftId, rightId) {
+            if (!lmPairs[qId]) lmPairs[qId] = {};
+            Object.keys(lmPairs[qId]).forEach(k => { if (lmPairs[qId][k] === rightId) delete lmPairs[qId][k]; });
+            lmPairs[qId][leftId] = rightId;
+            lmSel[qId] = null;
+            lmDraw(qId); updateNav();
+        }
+        function lmClickLeft(qId, leftId) {
+            if (lmSel[qId] === leftId) lmSel[qId] = null;
+            else lmSel[qId] = leftId;
+            lmDraw(qId);
+        }
+        function lmClickRight(qId, rightId) {
+            if (lmSel[qId]) { lmConnect(qId, lmSel[qId], rightId); return; }
+            if (lmPairs[qId]) { Object.keys(lmPairs[qId]).forEach(k => { if (lmPairs[qId][k] === rightId) delete lmPairs[qId][k]; }); lmDraw(qId); updateNav(); }
+        }
+        function lmReset(qId) { lmPairs[qId] = {}; lmSel[qId] = null; lmDraw(qId); updateNav(); }
+        function lmStartDrag(ev, qId, leftId) {
+            const wrap = document.getElementById('lm_wrap_' + qId);
+            const dot = wrap?.querySelector(`[data-lm-left-dot="${leftId}"]`);
+            if (!wrap || !dot) return;
+            const wr = wrap.getBoundingClientRect(), dr = dot.getBoundingClientRect();
+            const sx = dr.left + dr.width/2 - wr.left, sy = dr.top + dr.height/2 - wr.top;
+            lmDrag = { qId, leftId, x1: sx, y1: sy, x2: sx, y2: sy, moved: false };
+            const onMove = (e) => {
+                if (!lmDrag) return;
+                const r = wrap.getBoundingClientRect();
+                lmDrag.x2 = e.clientX - r.left; lmDrag.y2 = e.clientY - r.top;
+                if (Math.hypot(lmDrag.x2 - lmDrag.x1, lmDrag.y2 - lmDrag.y1) > 10) lmDrag.moved = true;
+                lmDraw(qId);
+            };
+            const onUp = (e) => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                const d = lmDrag; lmDrag = null;
+                if (d && d.moved) {
+                    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-lm-right-card]');
+                    if (el) lmConnect(qId, leftId, el.getAttribute('data-lm-right-card'));
+                    else lmDraw(qId);
+                } else { lmDraw(qId); }
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+        }
+        window.addEventListener('resize', () => { const cq = QuizData.questions[curIdx]; if (cq && cq.type === 'line_matching') lmDraw(cq.id); });
+        function parseHt(passage, mode) {
+            const toks = [], rx = /\[([^\]]+)\]/g; let last = 0, m;
+            const pushP = (str) => {
+                if (!str) return;
+                if (mode === 'sentence') { (str.match(/[^.!?\n]+[.!?]*[\s\n]*/g) || [str]).forEach(p => { const t = p.trim(); if (t) toks.push({ text: t, isCorrect: false }); }); }
+                else { str.split(/\s+/).forEach(w => { const t = w.trim(); if (t) toks.push({ text: t, isCorrect: false }); }); }
+            };
+            while ((m = rx.exec(passage || '')) !== null) { if (m.index > last) pushP(passage.slice(last, m.index)); const t = m[1].trim(); if (t) toks.push({ text: t, isCorrect: true }); last = rx.lastIndex; }
+            if (last < (passage || '').length) pushP(passage.slice(last));
+            return toks.map((t, i) => ({ id: 'ht_' + i, ...t }));
+        }
+        function htSyncUI(qId) {
+            const box = document.getElementById('ht_box_' + qId); if (!box) return;
+            const sel = htSel[qId] || [];
+            box.querySelectorAll('[data-ht-id]').forEach(el => {
+                const on = sel.includes(el.getAttribute('data-ht-id'));
+                el.className = on ? 'inline cursor-pointer px-1 py-0.5 rounded bg-amber-300 text-slate-900 font-bold shadow-sm transition-colors' : 'inline cursor-pointer px-1 py-0.5 rounded hover:bg-amber-100 transition-colors';
+            });
+            updateNav();
+        }
+        function htToggle(qId, tokId, maxSel) {
+            if (!htSel[qId]) htSel[qId] = [];
+            const idx = htSel[qId].indexOf(tokId);
+            if (idx >= 0) htSel[qId].splice(idx, 1);
+            else { if (maxSel === 1) htSel[qId] = [tokId]; else { if (htSel[qId].length >= maxSel) htSel[qId].shift(); htSel[qId].push(tokId); } }
+            htSyncUI(qId);
+        }
+        function htReset(qId) { htSel[qId] = []; htSyncUI(qId); }
         function dropSingle(ev) { ev.preventDefault(); ev.currentTarget.classList.remove('dragover'); const el = document.getElementById(ev.dataTransfer.getData("text")); if (!el) return; const holder = ev.currentTarget.querySelector('.slot-holder') || ev.currentTarget; if (ev.currentTarget.querySelector('.slot-holder') && holder.querySelector('.drag-item')) { const pool = ev.currentTarget.closest('[id^="q-card-"]')?.querySelector('.bg-white.rounded-lg'); if (pool) pool.appendChild(holder.querySelector('.drag-item')); } holder.appendChild(el); updateNav(); }
 
         function submitQuiz() {
@@ -2864,6 +3247,10 @@ const fallbackFirebaseConfig = {
                 else if (q.type === 'dnd_urut') { let ok = 0; (q.items||[]).forEach((it, idx) => { const sl = document.querySelector(\`#q-card-\${q.id} [data-slot="\${idx}"] .drag-item\`); if (sl && sl.getAttribute('data-item-id') === it.id) ok++; }); if ((q.items||[]).length) score += (ok / q.items.length) * w; }
                 else if (q.type === 'dnd_rumpang') { const slots = document.querySelectorAll(\`#q-card-\${q.id} [data-blank-idx]\`); let ok = 0; slots.forEach(sl => { const ch = sl.querySelector('.drag-item'); if (ch && (ch.getAttribute('data-chip-val')||'').toLowerCase().trim() === sl.getAttribute('data-correct')) ok++; }); if (slots.length) score += (ok / slots.length) * w; }
                 else if (q.type === 'dnd_jodoh') { let ok = 0; (q.pairs||[]).forEach(p => { const ch = document.querySelector(\`#q-card-\${q.id} [data-pair-id="\${p.id}"] .drag-item\`); if (ch && ch.getAttribute('data-right-val') === p.right) ok++; }); if ((q.pairs||[]).length) score += (ok / q.pairs.length) * w; }
+                else if (q.type === 'dnd_gambar') { const slots = document.querySelectorAll(\`#q-card-\${q.id} [data-hs-id]\`); let ok = 0; slots.forEach(sl => { const ch = sl.querySelector('.drag-item'); if (ch && (ch.getAttribute('data-chip-val')||'').toLowerCase().trim() === sl.getAttribute('data-correct')) ok++; }); if (slots.length) score += (ok / slots.length) * w; }
+                else if (q.type === 'hotspot') { const zones = Array.isArray(q.targetZones) ? q.targetZones : []; const clicks = Array.isArray(hsClicks[q.id]) ? hsClicks[q.id] : []; const used = new Set(); let ok = 0; zones.forEach(z => { const ci = clicks.findIndex((c, idx) => !used.has(idx) && Math.hypot(c.x - Number(z.x), c.y - Number(z.y)) <= (Number(z.r) || 8)); if (ci >= 0) { used.add(ci); ok++; } }); if (zones.length) score += (ok / zones.length) * w; }
+                else if (q.type === 'line_matching') { const mp = lmPairs[q.id] || {}; const rcs = lmRightMap[q.id] || []; let ok = 0; (q.pairs||[]).forEach(p => { const rc = rcs.find(x => x.id === mp[p.id]); if (rc && rc.text === p.right) ok++; }); if ((q.pairs||[]).length) score += (ok / q.pairs.length) * w; }
+                else if (q.type === 'highlight_text') { const toks = htTokensMap[q.id] || []; const corr = toks.filter(t => t.isCorrect).map(t => t.id); const sel = htSel[q.id] || []; const ok = sel.filter(id => corr.includes(id)).length; if (corr.length) score += (ok / corr.length) * w; }
             });
             const finalVal = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
             document.getElementById('final-score').textContent = finalVal;
@@ -2909,6 +3296,10 @@ const fallbackFirebaseConfig = {
                 short: 'Isian Singkat', cloze: 'Kalimat Rumpang', matching: 'Menjodohkan',
                 dnd: 'D&D: Mengelompokkan', dnd_urut: 'D&D: Mengurutkan',
                 dnd_rumpang: 'D&D: Kalimat Rumpang', dnd_jodoh: 'D&D: Menjodohkan',
+                dnd_gambar: 'D&D: Melabeli Gambar',
+                hotspot: 'Hotspot (Titik Panas)',
+                line_matching: 'Menarik Garis',
+                highlight_text: 'Menyorot Teks',
                 essay: 'Uraian / Esai'
             }[t] || t;
         }
@@ -2917,9 +3308,12 @@ const fallbackFirebaseConfig = {
             if (q.type === 'pgk_kategori') return (q.statements || []).map((s, i) => `${i + 1}) <b>${escapeHtml(s.correctLabel)}</b>`).join('; ') || '-';
             if (q.type === 'short') return escapeHtml(q.correctAnswer || '-');
             if (q.type === 'cloze' || q.type === 'dnd_rumpang') return [...(q.questionText || '').matchAll(/\[(.*?)\]/g)].map((m, i) => `${i + 1}) ${escapeHtml(m[1])}`).join('; ') || '-';
-            if (q.type === 'matching' || q.type === 'dnd_jodoh') return (q.pairs || []).map(p => `${escapeHtml(p.left)} &rarr; <b>${escapeHtml(p.right)}</b>`).join('<br>') || '-';
+            if (q.type === 'matching' || q.type === 'dnd_jodoh' || q.type === 'line_matching') return (q.pairs || []).map(p => `${escapeHtml(p.left)} &rarr; <b>${escapeHtml(p.right)}</b>`).join('<br>') || '-';
             if (q.type === 'dnd') return (q.items || []).map(it => `${escapeHtml(it.text)} &rarr; <b>${escapeHtml(it.category)}</b>`).join('<br>') || '-';
             if (q.type === 'dnd_urut') return (q.items || []).map((it, i) => `${i + 1}. ${escapeHtml(it.text)}`).join('<br>') || '-';
+            if (q.type === 'dnd_gambar') return (q.hotspots || []).map((h, i) => `${i + 1}) <b>${escapeHtml(h.label)}</b>`).join('; ') || '-';
+            if (q.type === 'hotspot') return (q.targetZones || []).map((z, i) => `${i + 1}) <b>${escapeHtml(z.label)}</b> (${z.x}%, ${z.y}%)`).join('; ') || '-';
+            if (q.type === 'highlight_text') return [...(q.passageText || '').matchAll(/\[([^\]]+)\]/g)].map((m, i) => `${i + 1}) <b>${escapeHtml(m[1])}</b>`).join('; ') || '-';
             return '<i>Lihat Rubrik</i>';
         }
 
@@ -2981,7 +3375,7 @@ const fallbackFirebaseConfig = {
         function closeKisiKisiModal() { const m = document.getElementById('kisi-modal'); m.classList.add('hidden'); m.classList.remove('flex'); document.getElementById('kisi-iframe').srcdoc = ''; }
         function printKisiKisi() { const f = document.getElementById('kisi-iframe'); if (f?.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } }
 
-        const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+        const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
         const PRINT_SEC = {
             mcq: ['PILIHAN GANDA', 'Berilah tanda silang (X) pada huruf A, B, C, D, atau E untuk jawaban yang paling tepat!'],
             cmcq: ['PILIHAN GANDA KOMPLEKS', 'Berilah tanda centang (✓) pada kotak di depan jawaban-jawaban yang benar!'],
@@ -2993,6 +3387,10 @@ const fallbackFirebaseConfig = {
             dnd_jodoh: ['MENJODOHKAN KARTU', 'Pasangkan pernyataan Kolom A dengan jawaban yang tepat pada Kolom B!'],
             dnd: ['KLASIFIKASI / PENGELOMPOKAN', 'Kelompokkan item berikut ke dalam tabel kategori yang tepat!'],
             dnd_urut: ['MENGURUTKAN', 'Urutkan pernyataan berikut dengan menuliskan nomor urut (1, 2, 3, ...) pada kolom yang tersedia!'],
+            dnd_gambar: ['MELABELI GAMBAR / LOKASI', 'Tuliskan label yang tepat untuk setiap nomor titik pada gambar berikut berdasarkan pilihan label yang tersedia!'],
+            hotspot: ['HOTSPOT (TITIK PANAS)', 'Berilah tanda silang (X) atau lingkari area/titik lokasi yang tepat langsung pada gambar berikut!'],
+            line_matching: ['MENARIK GARIS', 'Tariklah garis lurus untuk menghubungkan titik di kolom kiri dengan titik pasangan yang tepat di kolom kanan!'],
+            highlight_text: ['MENYOROT / MENANDAI TEKS', 'Garis bawahi atau lingkari kata/kalimat yang tepat pada paragraf bacaan berikut!'],
             essay: ['URAIAN / ESAI', 'Jawablah pertanyaan berikut dengan jelas dan lengkap!']
         };
 
@@ -3044,6 +3442,34 @@ const fallbackFirebaseConfig = {
                     const shuf = shuffleArrayLocal(q.items || []);
                     body = `<table class="mtbl"><thead><tr><th style="width:14%;text-align:center;">No. Urut</th><th>Pernyataan / Tahapan</th></tr></thead><tbody>` + shuf.map(it => `<tr><td style="text-align:center;">( .... )</td><td>${escapeHtml(it.text)}</td></tr>`).join('') + `</tbody></table>`;
                     if (showKey) keyNote = 'Urutan Benar: ' + (q.items || []).map((it, i) => `${i + 1}) ${escapeHtml(it.text)}`).join(' → ');
+                } else if (q.type === 'dnd_gambar') {
+                    const hs = Array.isArray(q.hotspots) ? q.hotspots : [];
+                    const allLabels = shuffleArrayLocal([...hs.map(h => h.label), ...(Array.isArray(q.distractors) ? q.distractors : [])]);
+                    const imgPart = q.bgImageUrl
+                        ? `<div style="position:relative;display:inline-block;max-width:100%;margin:5px 0;border:1px solid #444;"><img src="${q.bgImageUrl}" style="max-width:100%;max-height:240px;display:block;">${hs.map((h, hi) => `<div style="position:absolute;left:${h.x}%;top:${h.y}%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#111;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:18px;border:1.5px solid #fff;">${hi + 1}</div>`).join('')}</div>`
+                        : '';
+                    const bankPart = allLabels.length ? `<div style="border:1px dashed #444;padding:4px 8px;margin:4px 0;font-size:9.8pt;"><b>Pilihan Label:</b> ${allLabels.map(w => `<span style="display:inline-block;border:1px solid #555;padding:1px 5px;margin:2px;">${escapeHtml(w)}</span>`).join('')}</div>` : '';
+                    const ansPart = hs.length ? `<div style="margin-top:5px;font-size:10pt;display:flex;flex-wrap:wrap;gap:8px 18px;">${hs.map((_, hi) => `<span><b>${hi + 1}.</b> ..............................</span>`).join('')}</div>` : '';
+                    body = `${imgPart}${bankPart}${ansPart}`;
+                    if (showKey) keyNote = 'Kunci: ' + hs.map((h, hi) => `${hi + 1}) ${escapeHtml(h.label)}`).join('; ');
+                } else if (q.type === 'hotspot') {
+                    const zones = Array.isArray(q.targetZones) ? q.targetZones : [];
+                    body = q.bgImageUrl
+                        ? `<div style="position:relative;display:inline-block;max-width:100%;margin:5px 0;border:1px solid #444;"><img src="${q.bgImageUrl}" style="max-width:100%;max-height:240px;display:block;">${showKey ? zones.map((z, zi) => { const r = Number(z.r) || 8; return `<div style="position:absolute;left:${z.x}%;top:${z.y}%;width:${r*2}%;height:${r*2}%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #dc2626;background:rgba(220,38,38,0.18);display:flex;align-items:center;justify-content:center;font-size:8.5pt;font-weight:700;color:#991b1b;">${zi + 1}</div>`; }).join('') : ''}</div>`
+                        : '';
+                    if (showKey) keyNote = 'Kunci Area Target: ' + zones.map((z, zi) => `${zi + 1}) ${escapeHtml(z.label)}`).join('; ');
+                } else if (q.type === 'line_matching') {
+                    const sr = shuffleArrayLocal((q.pairs || []).map(p => p.right));
+                    body = `<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:10.5pt;">` + (q.pairs || []).map((p, pi) => `<tr><td style="width:38%;border:1px solid #444;padding:5px 7px;">${pi + 1}. ${escapeHtml(p.left)}${p.leftImageUrl ? `<br><img src="${p.leftImageUrl}" class="opt-img">` : ''}</td><td style="width:4%;text-align:center;font-size:14pt;">&#9679;</td><td style="width:16%;"></td><td style="width:4%;text-align:center;font-size:14pt;">&#9679;</td><td style="width:38%;border:1px solid #444;padding:5px 7px;"><b>${LETTERS[pi]}.</b> ${escapeHtml(sr[pi] || '')}</td></tr>`).join('') + `</table>`;
+                    if (showKey) keyNote = 'Kunci: ' + (q.pairs || []).map((p, pi) => `${pi + 1}→${LETTERS[sr.indexOf(p.right)] || p.right}`).join(', ');
+                } else if (q.type === 'highlight_text') {
+                    const ks = [];
+                    const rendered = escapeHtml(q.passageText || '').replace(/\[([^\]]+)\]/g, (_, p1) => {
+                        ks.push(p1);
+                        return showKey ? `<span style="background:#fef08a;font-weight:700;padding:0 2px;">${p1}</span>` : p1;
+                    });
+                    body = `<div style="border:1px solid #444;background:#fafafa;padding:7px 10px;margin-top:5px;text-align:justify;line-height:1.6;">${rendered.replace(/\n/g, '<br>')}</div>`;
+                    if (showKey) keyNote = 'Kunci Sorotan: ' + ks.map((k, i) => `(${i + 1}) ${escapeHtml(k)}`).join('; ');
                 } else if (q.type === 'essay') {
                     body = `<div class="elines"><div></div><div></div><div></div><div></div></div>`;
                     if (showKey) keyNote = 'Rubrik: ' + escapeHtml(q.explanation || 'Lihat kisi-kisi');
@@ -3054,7 +3480,7 @@ const fallbackFirebaseConfig = {
             let sections = '';
             if (groupByType) {
                 let sIdx = 0;
-                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'essay'].forEach(tk => {
+                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'line_matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'dnd_gambar', 'hotspot', 'highlight_text', 'essay'].forEach(tk => {
                     const gq = qs.filter(q => q.type === tk);
                     if (!gq.length) return;
                     const [stitle, sinst] = PRINT_SEC[tk];
@@ -3246,6 +3672,31 @@ const fallbackFirebaseConfig = {
                     body = `<table class="mtbl"><thead><tr><th style="width:16%;text-align:center;">No. Urut</th><th>Pernyataan / Tahapan</th></tr></thead><tbody>` +
                         shuf.map(it => `<tr><td style="text-align:center;">( .... )</td><td>${formatMathForWord(it.text)}</td></tr>`).join('') + `</tbody></table>`;
                     if (showKey) keyNote = 'Urutan Benar: ' + (q.items || []).map((it, i) => `${i + 1}) ${escapeHtml(it.text)}`).join(' → ');
+                } else if (q.type === 'dnd_gambar') {
+                    const hs = Array.isArray(q.hotspots) ? q.hotspots : [];
+                    const allLabels = shuffleArrayLocal([...hs.map(h => h.label), ...(Array.isArray(q.distractors) ? q.distractors : [])]);
+                    const imgPart = q.bgImageUrl ? `<p style="margin:4pt 0;"><img src="${q.bgImageUrl}" width="${qImgMaxW}" style="max-width:${qImgMaxW}px;height:auto;border:0.5pt solid #444;"></p>` : '';
+                    const bankPart = allLabels.length ? `<p style="border:1pt dashed #444;padding:4pt 6pt;margin:2pt 0 5pt 0;font-size:10pt;"><b>Pilihan Label:</b> ${allLabels.map(w => `[ ${escapeHtml(w)} ]`).join(' &nbsp; ')}</p>` : '';
+                    const ansPart = hs.length ? `<table class="mtbl"><thead><tr><th style="width:18%;text-align:center;">Nomor Titik</th><th>Label Jawaban</th></tr></thead><tbody>` + hs.map((_, hi) => `<tr><td style="text-align:center;font-weight:bold;">Titik ${hi + 1}</td><td>......................................................</td></tr>`).join('') + `</tbody></table>` : '';
+                    body = `${imgPart}${bankPart}${ansPart}`;
+                    if (showKey) keyNote = 'Kunci: ' + hs.map((h, hi) => `${hi + 1}) ${escapeHtml(h.label)}`).join('; ');
+                } else if (q.type === 'hotspot') {
+                    const zones = Array.isArray(q.targetZones) ? q.targetZones : [];
+                    body = q.bgImageUrl ? `<p style="margin:4pt 0;"><img src="${q.bgImageUrl}" width="${qImgMaxW}" style="max-width:${qImgMaxW}px;height:auto;border:0.5pt solid #444;"></p><p style="font-size:9.5pt;font-style:italic;margin:2pt 0;">(Lingkari atau beri tanda silang pada ${Math.max(1, zones.length)} titik lokasi yang tepat pada gambar di atas)</p>` : '';
+                    if (showKey) keyNote = 'Kunci Area Target: ' + zones.map((z, zi) => `${zi + 1}) ${escapeHtml(z.label)}`).join('; ');
+                } else if (q.type === 'line_matching') {
+                    const sr = shuffleArrayLocal((q.pairs || []).map(p => p.right));
+                    body = `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin-top:5pt;font-size:10pt;">` +
+                        (q.pairs || []).map((p, pi) => `<tr><td style="width:38%;border:0.75pt solid #444;padding:4pt 6pt;">${pi + 1}. ${formatMathForWord(p.left)}${p.leftImageUrl ? `<br><img src="${p.leftImageUrl}" width="100" style="max-width:100px;height:auto;margin-top:2pt;">` : ''}</td><td style="width:4%;text-align:center;font-size:13pt;">&#9679;</td><td style="width:16%;">&nbsp;</td><td style="width:4%;text-align:center;font-size:13pt;">&#9679;</td><td style="width:38%;border:0.75pt solid #444;padding:4pt 6pt;"><b>${LETTERS[pi]}.</b> ${formatMathForWord(sr[pi] || '')}</td></tr>`).join('') + `</table>`;
+                    if (showKey) keyNote = 'Kunci: ' + (q.pairs || []).map((p, pi) => `${pi + 1}→${LETTERS[sr.indexOf(p.right)] || escapeHtml(p.right)}`).join(', ');
+                } else if (q.type === 'highlight_text') {
+                    const ks = [];
+                    const rendered = formatMathForWord(q.passageText || '').replace(/\[([^\]]+)\]/g, (_, p1) => {
+                        ks.push(p1);
+                        return showKey ? `<span style="background:#fef08a;font-weight:bold;">${p1}</span>` : p1;
+                    });
+                    body = `<p style="border:0.75pt solid #444;background:#fafafa;padding:5pt 8pt;margin:4pt 0;text-align:justify;line-height:145%;">${rendered.replace(/\n/g, '<br>')}</p>`;
+                    if (showKey) keyNote = 'Kunci Sorotan: ' + ks.map((k, i) => `(${i + 1}) ${k}`).join('; ');
                 } else if (q.type === 'essay') {
                     body = `<table cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:4pt;">
                         <tr><td style="border-bottom:1pt dotted #444;height:20pt;">&nbsp;</td></tr>
@@ -3277,7 +3728,7 @@ const fallbackFirebaseConfig = {
             let sectionsHtml = '';
             if (groupByType) {
                 let sIdx = 0;
-                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'essay'].forEach(tk => {
+                ['mcq', 'cmcq', 'pgk_kategori', 'short', 'cloze', 'dnd_rumpang', 'matching', 'line_matching', 'dnd_jodoh', 'dnd', 'dnd_urut', 'dnd_gambar', 'hotspot', 'highlight_text', 'essay'].forEach(tk => {
                     const gq = qs.filter(q => q.type === tk);
                     if (!gq.length) return;
                     const [stitle, sinst] = PRINT_SEC[tk];
