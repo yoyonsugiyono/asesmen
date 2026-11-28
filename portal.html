@@ -6161,8 +6161,8 @@ const fallbackFirebaseConfig = {
             const npsn = currentSchool?.schoolId || 'NPSN';
             document.getElementById('imp-modal-title').innerHTML = `<i class="fa-solid fa-file-excel text-emerald-600"></i> Import Massal Akun ${isStu ? 'Siswa' : 'Guru'} via Excel`;
             document.getElementById('imp-template-hint').textContent = isStu
-                ? `Kolom: Nama Lengkap, NISN, Email (boleh kosong jika pakai NISN otomatis), Password (min. 6 karakter), dan Kelas.`
-                : 'Kolom: Nama Lengkap, NIP/NIPPPK (Opsional), Jabatan (Opsional, pisahkan koma jika rangkap, misal: Kepala Sekolah, Guru Kelas), Email, Password (min. 6 karakter), dan Role ("guru" atau "admin_sekolah").';
+                ? `Kolom: Nama Lengkap, NISN, Email (boleh kosong), Password (boleh kosong = otomatis acak 6 karakter), dan Kelas.`
+                : 'Kolom: Nama Lengkap, NIP/NIPPPK (Opsional), Jabatan (Opsional, pisahkan koma jika rangkap, misal: Kepala Sekolah, Guru Kelas), Email, Password (boleh kosong = otomatis acak 6 karakter), dan Role ("guru" atau "admin_sekolah").';
             document.getElementById('imp-nisn-auto-box').classList.toggle('hidden', !isStu);
             document.getElementById('imp-nisn-auto-desc').innerHTML = `Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN &amp; Sandi</b> di <code>index.html</code>.`;
             document.getElementById('imp-col-extra').textContent = isStu ? 'Kelas' : 'Role';
@@ -6291,7 +6291,15 @@ const fallbackFirebaseConfig = {
                 if (isStu && useNisnAuto && !email && nisn) {
                     email = buildNisnEmail(nisn, npsn);
                 }
-                const password = getVal(r, ['password', 'kata sandi', 'sandi', 'pass']);
+                let password = getVal(r, ['password', 'kata sandi', 'sandi', 'pass']);
+                let autoPassword = false;
+                if (!password) {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    let gen = '';
+                    for (let k = 0; k < 6; k++) gen += chars[Math.floor(Math.random() * chars.length)];
+                    password = gen;
+                    autoPassword = true;
+                }
                 let extra = isStu
                     ? getVal(r, ['kelas', 'rombel', 'class', 'classname'])
                     : (getVal(r, ['role', 'peran']).toLowerCase() || 'guru');
@@ -6317,7 +6325,7 @@ const fallbackFirebaseConfig = {
                 if (email) seenEmails.add(email);
                 return {
                     rowNum: idx + 2,
-                    name, nisn, nip, positions, assignedClasses, assignedSubjects, email, password, extra,
+                    name, nisn, nip, positions, assignedClasses, assignedSubjects, email, password, autoPassword, extra,
                     valid: errs.length === 0,
                     reason: errs.join(', '),
                     status: errs.length === 0 ? 'ready' : 'invalid',
