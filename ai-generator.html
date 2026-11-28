@@ -27,8 +27,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
-    <!-- PDF.js for Client-Side PDF Text Extraction -->
+    <!-- PDF.js, Mammoth.js (Word .docx), & SheetJS (Excel .xlsx/.xls/.csv) for Client-Side Extraction -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <!-- LZ-String Compression for Firebase Quota Efficiency -->
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -244,7 +246,7 @@
                                     <i class="fa-solid fa-robot mr-1"></i> AI
                                 </button>
                                 <button type="button" id="ref-tab-pdf" onclick="setRefTab('pdf')" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">
-                                    <i class="fa-solid fa-file-pdf mr-1"></i> PDF
+                                    <i class="fa-solid fa-file-arrow-up mr-1"></i> Dokumen
                                 </button>
                                 <button type="button" id="ref-tab-text" onclick="setRefTab('text')" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">
                                     <i class="fa-solid fa-align-left mr-1"></i> Teks
@@ -256,13 +258,17 @@
                                 <i class="fa-solid fa-circle-info mr-1"></i> AI akan menyusun soal berkualitas tinggi secara mandiri berdasarkan silabus Kurikulum Merdeka sesuai Fase, Mapel, dan Topik Anda.
                             </div>
 
-                            <!-- Tab Panel: PDF -->
+                            <!-- Tab Panel: Dokumen (PDF, Word, Excel) -->
                             <div id="ref-panel-pdf" class="hidden space-y-2">
                                 <label class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-500 cursor-pointer bg-slate-50 dark:bg-slate-800/50 transition-colors text-center">
-                                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-600 mb-1.5"></i>
-                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Klik untuk Unggah File PDF Materi</span>
-                                    <span class="text-[11px] text-slate-400 mt-0.5">Teks diekstrak langsung di browser (pdf.js) • Maks. 10 MB</span>
-                                    <input type="file" id="cfg-pdf-input" accept="application/pdf" class="hidden" onchange="handlePdfExtract(event)">
+                                    <div class="flex items-center gap-2 text-lg mb-1.5">
+                                        <i class="fa-solid fa-file-pdf text-rose-500" title="PDF"></i>
+                                        <i class="fa-solid fa-file-word text-blue-600" title="Word (.docx)"></i>
+                                        <i class="fa-solid fa-file-excel text-emerald-600" title="Excel (.xlsx / .xls / .csv)"></i>
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Klik untuk Unggah File PDF, Word, atau Excel</span>
+                                    <span class="text-[11px] text-slate-400 mt-0.5">Mendukung <b>.pdf</b>, <b>.docx</b>, <b>.xlsx</b>, <b>.xls</b>, <b>.csv</b> • Ekstraksi di browser • Maks. 10 MB</span>
+                                    <input type="file" id="cfg-pdf-input" accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="hidden" onchange="handlePdfExtract(event)">
                                 </label>
                                 <div id="pdf-extract-status" class="hidden text-xs p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></div>
                             </div>
@@ -1001,7 +1007,19 @@ const fallbackFirebaseConfig = {
             });
         }
 
-        // Client-Side PDF Text Extraction using pdf.js
+        function clearExtractedDoc() {
+            AppState.pdfText = '';
+            AppState.pdfFileName = '';
+            const inp = document.getElementById('cfg-pdf-input');
+            if (inp) inp.value = '';
+            const statusEl = document.getElementById('pdf-extract-status');
+            if (statusEl) {
+                statusEl.innerHTML = '';
+                statusEl.classList.add('hidden');
+            }
+        }
+
+        // Client-Side Document Text Extraction: PDF (pdf.js), Word .docx (mammoth.js), Excel .xlsx/.xls/.csv (SheetJS)
         async function handlePdfExtract(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1009,36 +1027,84 @@ const fallbackFirebaseConfig = {
             statusEl.classList.remove('hidden');
 
             if (file.size > 10 * 1024 * 1024) {
-                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-xmark-circle mr-1"></i> Ukuran PDF melebihi 10 MB.</span>`;
+                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-xmark-circle mr-1"></i> Ukuran file melebihi 10 MB.</span>`;
+                event.target.value = '';
                 return;
             }
 
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
             statusEl.innerHTML = `<span class="text-blue-600 dark:text-blue-400 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengekstrak teks dari ${escapeHtml(file.name)}...</span>`;
 
             try {
-                if (typeof pdfjsLib !== 'undefined') {
+                let extracted = '';
+                let metaInfo = '';
+                let iconHtml = '<i class="fa-solid fa-file-lines text-emerald-600 mr-1"></i>';
+
+                if (ext === 'pdf') {
+                    if (typeof pdfjsLib === 'undefined') throw new Error("Library pdf.js tidak tersedia.");
                     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                     const buffer = await file.arrayBuffer();
                     const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-                    let extracted = '';
                     const maxPages = Math.min(pdf.numPages, 20);
                     for (let p = 1; p <= maxPages; p++) {
                         const page = await pdf.getPage(p);
                         const content = await page.getTextContent();
                         extracted += content.items.map(i => i.str).join(' ') + '\n';
                     }
-                    AppState.pdfText = extracted.trim().slice(0, 14000);
-                    AppState.pdfFileName = file.name;
-                    if (!AppState.pdfText) {
-                        statusEl.innerHTML = `<span class="text-amber-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> PDF berupa hasil scan gambar tanpa teks. Gunakan tab "Teks" untuk menempel materi.</span>`;
-                    } else {
-                        statusEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold"><i class="fa-solid fa-check-circle mr-1"></i> ${escapeHtml(file.name)} (${pdf.numPages} hal, ${AppState.pdfText.length} karakter) siap digunakan!</span>`;
+                    metaInfo = `${pdf.numPages} hal`;
+                    iconHtml = '<i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i>';
+                } else if (ext === 'docx') {
+                    if (typeof mammoth === 'undefined') throw new Error("Library mammoth.js (Word) tidak tersedia.");
+                    const buffer = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+                    extracted = result.value || '';
+                    metaInfo = 'Word DOCX';
+                    iconHtml = '<i class="fa-solid fa-file-word text-blue-600 mr-1"></i>';
+                } else if (ext === 'doc') {
+                    throw new Error("Format Word lama (.doc) belum didukung di browser. Silakan simpan ulang (Save As) sebagai .docx di Microsoft Word lalu unggah kembali.");
+                } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
+                    if (typeof XLSX === 'undefined') throw new Error("Library SheetJS (Excel) tidak tersedia.");
+                    const buffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(buffer, { type: 'array' });
+                    const maxSheets = Math.min(workbook.SheetNames.length, 5);
+                    const parts = [];
+                    for (let s = 0; s < maxSheets; s++) {
+                        const sName = workbook.SheetNames[s];
+                        const sheet = workbook.Sheets[sName];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        const nonEmpty = rows
+                            .map(r => r.map(c => String(c ?? '').trim()).filter(Boolean).join(' | '))
+                            .filter(Boolean);
+                        if (nonEmpty.length) {
+                            parts.push(`[Sheet: ${sName}]\n` + nonEmpty.join('\n'));
+                        }
                     }
+                    extracted = parts.join('\n\n');
+                    metaInfo = `${workbook.SheetNames.length} sheet`;
+                    iconHtml = '<i class="fa-solid fa-file-excel text-emerald-600 mr-1"></i>';
                 } else {
-                    throw new Error("Library pdf.js tidak tersedia.");
+                    throw new Error("Format file tidak didukung. Gunakan PDF (.pdf), Word (.docx), atau Excel (.xlsx, .xls, .csv).");
+                }
+
+                AppState.pdfText = extracted.trim().slice(0, 14000);
+                AppState.pdfFileName = file.name;
+
+                if (!AppState.pdfText) {
+                    const emptyHint = ext === 'pdf'
+                        ? 'PDF berupa hasil scan gambar tanpa teks. Gunakan tab "Teks" untuk menempel materi.'
+                        : 'Dokumen tidak memiliki teks yang dapat dibaca.';
+                    statusEl.innerHTML = `<span class="text-amber-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> ${emptyHint}</span>`;
+                } else {
+                    statusEl.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-emerald-700 dark:text-emerald-400 font-bold truncate">${iconHtml}${escapeHtml(file.name)} <span class="font-normal text-slate-500 dark:text-slate-400">(${metaInfo}, ${AppState.pdfText.length} karakter)</span></span>
+                            <button type="button" onclick="clearExtractedDoc()" class="shrink-0 text-[11px] font-bold text-red-500 hover:text-red-600 px-1.5 py-0.5 rounded hover:bg-red-50 dark:hover:bg-red-950/40" title="Hapus file"><i class="fa-solid fa-xmark"></i></button>
+                        </div>`;
                 }
             } catch (err) {
-                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Gagal membaca PDF: ${escapeHtml(err.message)}</span>`;
+                AppState.pdfText = '';
+                AppState.pdfFileName = '';
+                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Gagal membaca file: ${escapeHtml(err.message)}</span>`;
             }
         }
 
@@ -1663,7 +1729,7 @@ Total: ${total} soal.`;
                 return;
             }
             if (cfg.refSource === 'pdf' && !cfg.refText) {
-                showErrorBanner("Unggah file PDF referensi yang memiliki teks terlebih dahulu.");
+                showErrorBanner("Unggah file referensi (PDF, Word .docx, atau Excel .xlsx/.csv) yang memiliki teks terlebih dahulu.");
                 return;
             }
             if (cfg.refSource === 'text' && !cfg.refText) {
