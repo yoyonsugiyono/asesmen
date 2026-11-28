@@ -4810,44 +4810,27 @@ const fallbackFirebaseConfig = {
                 const loc = `file:///C:/odheng/pcard_${imgIdx}.${ext}`;
                 seenImages.set(full, loc);
                 const cleanB64 = b64.replace(/\s+/g, '');
-                const wrapped = cleanB64.match(/.{1,76}/g)?.join('
-') || cleanB64;
+                const wrapped = cleanB64.match(/.{1,76}/g)?.join('\r\n') || cleanB64;
                 imageParts.push(
-                    `--${boundary}
-` +
-                    `Content-Location: ${loc}
-` +
-                    `Content-Transfer-Encoding: base64
-` +
-                    `Content-Type: ${mime}
-
-` +
-                    `${wrapped}
-`
+                    `--${boundary}\r\n` +
+                    `Content-Location: ${loc}\r\n` +
+                    `Content-Transfer-Encoding: base64\r\n` +
+                    `Content-Type: ${mime}\r\n\r\n` +
+                    `${wrapped}\r\n`
                 );
                 return `src="${loc}"`;
             });
 
             const mhtml =
-                `MIME-Version: 1.0
-` +
-                `Content-Type: multipart/related; boundary="${boundary}"
-
-` +
-                `--${boundary}
-` +
-                `Content-Location: file:///C:/odheng/document.htm
-` +
-                `Content-Transfer-Encoding: 8bit
-` +
-                `Content-Type: text/html; charset="utf-8"
-
-` +
-                `${processedHtml}
-` +
+                `MIME-Version: 1.0\r\n` +
+                `Content-Type: multipart/related; boundary="${boundary}"\r\n\r\n` +
+                `--${boundary}\r\n` +
+                `Content-Location: file:///C:/odheng/document.htm\r\n` +
+                `Content-Transfer-Encoding: 8bit\r\n` +
+                `Content-Type: text/html; charset="utf-8"\r\n\r\n` +
+                `${processedHtml}\r\n` +
                 imageParts.join('') +
-                `--${boundary}--
-`;
+                `--${boundary}--\r\n`;
 
             const blob = new Blob([mhtml], { type: 'application/msword;charset=utf-8' });
             const url = URL.createObjectURL(blob);
