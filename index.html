@@ -811,6 +811,8 @@ const fallbackFirebaseConfig = {
                 hotspot: 'hotspot', titik_panas: 'hotspot', image_hotspot: 'hotspot',
                 line_matching: 'line_matching', menarik_garis: 'line_matching', tarik_garis: 'line_matching',
                 highlight_text: 'highlight_text', menyorot_teks: 'highlight_text', sorot_teks: 'highlight_text', select_text: 'highlight_text',
+                draw_sketch: 'draw_sketch', menggambar: 'draw_sketch', anotasi: 'draw_sketch', sketch: 'draw_sketch', draw: 'draw_sketch',
+                audio_response: 'audio_response', respon_audio: 'audio_response', rekam_suara: 'audio_response', audio: 'audio_response',
                 essay: 'uraian', uraian: 'uraian'
             };
             return m[raw] || 'pg';
@@ -826,6 +828,8 @@ const fallbackFirebaseConfig = {
                 hotspot: 'Hotspot (Titik Panas)',
                 line_matching: 'Menarik Garis',
                 highlight_text: 'Menyorot Teks',
+                draw_sketch: 'Menggambar / Anotasi',
+                audio_response: 'Respon Audio',
                 uraian: 'Uraian / Esai'
             }[normalizeQType(t)] || t;
         }
@@ -1816,7 +1820,8 @@ const fallbackFirebaseConfig = {
             if (q._normType === 'dnd_rumpang') return (q._blankKeys || []).length > 0 && (q._blankKeys || []).every((_, bi) => a[bi]);
             if (q._normType === 'dnd_jodoh' || q._normType === 'line_matching') return (q.pairs || []).length > 0 && (q.pairs || []).every(p => a[p.id]);
             if (q._normType === 'dnd_gambar') return (q._hotspots || []).length > 0 && (q._hotspots || []).every(h => a[h.id]);
-            if (q._normType === 'hotspot' || q._normType === 'highlight_text') return Array.isArray(a) && a.length > 0;
+            if (q._normType === 'hotspot' || q._normType === 'highlight_text' || q._normType === 'draw_sketch') return Array.isArray(a) && a.length > 0;
+            if (q._normType === 'audio_response') return !!(a && typeof a === 'object' && a.dataUrl);
             return false;
         }
 
@@ -1835,6 +1840,9 @@ const fallbackFirebaseConfig = {
         }
 
         function renderCBTQuestion(idx) {
+            if (typeof cbtStopActiveAudio === 'function' && cbtAudioState.recording && cbtAudioState.qId !== cbtQuestions[idx]?.id) {
+                cbtStopActiveAudio();
+            }
             cbtIndex = idx;
             const q = cbtQuestions[idx];
             const area = document.getElementById('cbt-question-area');
@@ -2153,6 +2161,85 @@ const fallbackFirebaseConfig = {
                             return `<span onclick="cbtToggleHighlight('${q.id}', '${esc(t.id)}', ${maxSel})" class="inline cursor-pointer px-1 py-0.5 rounded transition-all ${on ? 'bg-amber-300 dark:bg-amber-400 text-slate-950 font-bold shadow-sm ring-1 ring-amber-500' : 'hover:bg-amber-100 dark:hover:bg-amber-900/50'}">${esc(t.text)}</span> `;
                         }).join('') : '<span class="text-xs text-slate-400 italic">Teks bacaan belum tersedia.</span>'}
                     </div>`;
+            } else if (q._normType === 'draw_sketch') {
+                const bgMode = q.canvasBg || 'blank';
+                const strokes = Array.isArray(saved) ? saved : [];
+                const curCol = cbtDrawTool.color || '#111827';
+                const curSize = cbtDrawTool.size || 3;
+                let bgStyle = 'background:#ffffff;';
+                if (bgMode === 'grid' || bgMode === 'cartesian') {
+                    bgStyle = 'background-color:#ffffff;background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px),linear-gradient(to bottom,#e2e8f0 1px,transparent 1px);background-size:20px 20px;';
+                }
+                const colors = [
+                    ['#111827', 'Hitam', 'bg-slate-900'],
+                    ['#2563eb', 'Biru', 'bg-blue-600'],
+                    ['#dc2626', 'Merah', 'bg-red-600'],
+                    ['#059669', 'Hijau', 'bg-emerald-600']
+                ];
+                bodyHtml = `
+                    <div class="space-y-2.5">
+                        <div class="p-2.5 rounded-xl bg-violet-50/90 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                ${colors.map(([hex, name, cls]) => `<button type="button" onclick="cbtSetDrawColor('${q.id}','${hex}')" title="Pena ${name}" class="w-7 h-7 rounded-full ${cls} border-2 ${curCol === hex ? 'border-amber-400 ring-2 ring-amber-300 scale-110' : 'border-white dark:border-slate-800'} shadow transition-all"></button>`).join('')}
+                                <span class="w-px h-5 bg-violet-200 dark:bg-violet-800 mx-0.5"></span>
+                                <button type="button" onclick="cbtSetDrawSize('${q.id}', 3)" class="px-2 py-1 rounded-lg border text-[11px] font-bold ${curSize === 3 && curCol !== 'eraser' ? 'bg-violet-600 text-white border-violet-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'}">Tipis</button>
+                                <button type="button" onclick="cbtSetDrawSize('${q.id}', 6)" class="px-2 py-1 rounded-lg border text-[11px] font-bold ${curSize === 6 && curCol !== 'eraser' ? 'bg-violet-600 text-white border-violet-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'}">Tebal</button>
+                                <button type="button" onclick="cbtSetDrawColor('${q.id}','eraser')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold ${curCol === 'eraser' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'}"><i class="fa-solid fa-eraser mr-1"></i>Hapus</button>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="cbtDrawUndo('${q.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] hover:bg-slate-100"><i class="fa-solid fa-rotate-left mr-1"></i>Undo</button>
+                                <button type="button" onclick="cbtDrawClear('${q.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 font-bold text-[11px] hover:bg-red-100"><i class="fa-solid fa-trash mr-1"></i>Bersihkan</button>
+                            </div>
+                        </div>
+                        <div class="relative w-full h-72 sm:h-80 rounded-xl border-2 border-slate-300 dark:border-slate-700 overflow-hidden touch-none select-none shadow-inner" style="${bgStyle}">
+                            ${bgMode === 'cartesian' ? '<div class="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 bg-slate-700/80"></div><div class="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 bg-slate-700/80"></div><span class="pointer-events-none absolute right-2 top-1/2 -mt-5 text-[11px] font-extrabold text-slate-600">X</span><span class="pointer-events-none absolute left-1/2 ml-1.5 top-1 text-[11px] font-extrabold text-slate-600">Y</span>' : ''}
+                            ${bgMode === 'image' && q.bgImageUrl ? `<img src="${q.bgImageUrl}" class="pointer-events-none absolute inset-0 w-full h-full object-contain" alt="Latar Anotasi">` : ''}
+                            <canvas id="cbt-draw-cv-${q.id}" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+                        </div>
+                        <p class="text-[11px] text-slate-400 flex items-center justify-between">
+                            <span><i class="fa-solid fa-hand-pointer mr-1"></i>Gunakan mouse, jari, atau stylus untuk menggambar langsung di kanvas.</span>
+                            <span id="cbt-draw-cnt-${q.id}" class="font-bold text-violet-600 dark:text-violet-400">${strokes.length} goresan</span>
+                        </p>
+                    </div>`;
+            } else if (q._normType === 'audio_response') {
+                const maxDur = Number(q.maxDuration) || 60;
+                const isRecHere = cbtAudioState.recording && cbtAudioState.qId === q.id;
+                const recObj = (saved && typeof saved === 'object' && saved.dataUrl) ? saved : null;
+                const elapsed = isRecHere ? cbtAudioState.seconds : (recObj ? (Number(recObj.duration) || 0) : 0);
+                bodyHtml = `
+                    <div class="p-4 sm:p-5 rounded-2xl bg-fuchsia-50/70 dark:bg-fuchsia-950/30 border border-fuchsia-200 dark:border-fuchsia-800 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-xs font-extrabold text-fuchsia-900 dark:text-fuchsia-200">
+                                <span class="w-8 h-8 rounded-xl ${isRecHere ? 'bg-red-600 animate-pulse' : 'bg-fuchsia-600'} text-white flex items-center justify-center shadow-sm">
+                                    <i class="fa-solid fa-microphone"></i>
+                                </span>
+                                <div>
+                                    <div>${isRecHere ? 'Sedang Merekam Suara...' : (recObj ? 'Rekaman Tersimpan' : 'Siap Merekam Jawaban Suara')}</div>
+                                    <div class="text-[11px] font-medium text-fuchsia-700/80 dark:text-fuchsia-300/80">Batas maksimal durasi: ${maxDur} detik</div>
+                                </div>
+                            </div>
+                            <span id="cbt-aud-timer-${q.id}" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-fuchsia-200 dark:border-fuchsia-800 font-mono text-sm font-black ${isRecHere ? 'text-red-600' : 'text-fuchsia-700 dark:text-fuchsia-300'}">
+                                ${cbtFmtSec(elapsed)} / ${cbtFmtSec(maxDur)}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            ${isRecHere
+                                ? `<button type="button" onclick="cbtStopActiveAudio()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-2 transition-colors"><i class="fa-solid fa-stop"></i> Hentikan &amp; Simpan Rekaman</button>`
+                                : `<button type="button" onclick="cbtStartAudioRecord('${q.id}', ${maxDur})" class="px-5 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-2 transition-colors"><i class="fa-solid fa-microphone"></i> ${recObj ? 'Rekam Ulang' : 'Mulai Rekam Suara'}</button>`}
+                            ${recObj && !isRecHere
+                                ? `<button type="button" onclick="cbtClearAudioAnswer('${q.id}')" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 text-xs font-bold transition-colors"><i class="fa-solid fa-trash mr-1"></i> Hapus Rekaman</button>`
+                                : ''}
+                        </div>
+                        <div id="cbt-aud-err-${q.id}" class="hidden p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 font-semibold"></div>
+                        ${recObj ? `
+                        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-fuchsia-200 dark:border-fuchsia-800 space-y-1.5">
+                            <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center justify-between">
+                                <span><i class="fa-solid fa-circle-check mr-1"></i> Putar ulang rekaman Anda sebelum mengumpulkan:</span>
+                                <span class="font-mono text-slate-400">${recObj.sizeKB || '-'} KB</span>
+                            </div>
+                            <audio controls src="${recObj.dataUrl}" class="w-full h-10"></audio>
+                        </div>` : ''}
+                    </div>`;
             } else if (q._normType === 'uraian') {
                 bodyHtml = `<textarea rows="6" oninput="setCBTAnswer('${q.id}', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 text-sm outline-none focus:border-indigo-500 resize-y" placeholder="Tuliskan jawaban uraian Anda secara lengkap dan jelas...">${esc(saved || '')}</textarea>`;
             }
@@ -2180,6 +2267,9 @@ const fallbackFirebaseConfig = {
             if (q._normType === 'line_matching') {
                 requestAnimationFrame(() => cbtLmDraw(q.id));
                 setTimeout(() => cbtLmDraw(q.id), 140);
+            }
+            if (q._normType === 'draw_sketch') {
+                requestAnimationFrame(() => cbtInitDrawCanvas(q.id));
             }
         }
 
@@ -2448,6 +2538,201 @@ const fallbackFirebaseConfig = {
             saveCbtDraft();
             renderCBTQuestion(cbtIndex);
         }
+        const cbtDrawTool = { color: '#111827', size: 3 };
+        function cbtSetDrawColor(qId, col) {
+            cbtDrawTool.color = col;
+            renderCBTQuestion(cbtIndex);
+        }
+        function cbtSetDrawSize(qId, sz) {
+            cbtDrawTool.size = sz;
+            if (cbtDrawTool.color === 'eraser') cbtDrawTool.color = '#111827';
+            renderCBTQuestion(cbtIndex);
+        }
+        function cbtRenderDrawStrokes(qId) {
+            const cv = document.getElementById('cbt-draw-cv-' + qId);
+            if (!cv) return;
+            const ctx = cv.getContext('2d');
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            const strokes = Array.isArray(cbtAnswers[qId]) ? cbtAnswers[qId] : [];
+            strokes.forEach(st => {
+                if (!st.pts || st.pts.length < 2) return;
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                if (st.c === 'eraser') {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.lineWidth = 20;
+                } else {
+                    ctx.strokeStyle = st.c || '#111827';
+                    ctx.lineWidth = st.w || 3;
+                }
+                ctx.beginPath();
+                st.pts.forEach((p, i) => {
+                    const x = (p[0] / 1000) * cv.width;
+                    const y = (p[1] / 1000) * cv.height;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+                ctx.restore();
+            });
+            const cntEl = document.getElementById('cbt-draw-cnt-' + qId);
+            if (cntEl) cntEl.textContent = `${strokes.length} goresan`;
+        }
+        function cbtInitDrawCanvas(qId) {
+            const cv = document.getElementById('cbt-draw-cv-' + qId);
+            if (!cv) return;
+            const rect = cv.getBoundingClientRect();
+            if (rect.width && rect.height) {
+                cv.width = rect.width;
+                cv.height = rect.height;
+            }
+            cbtRenderDrawStrokes(qId);
+            if (cv.dataset.bound === '1') return;
+            cv.dataset.bound = '1';
+
+            let drawing = false;
+            let curStroke = null;
+            const getNormPt = (e) => {
+                const b = cv.getBoundingClientRect();
+                const x = Math.max(0, Math.min(1000, Math.round(((e.clientX - b.left) / b.width) * 1000)));
+                const y = Math.max(0, Math.min(1000, Math.round(((e.clientY - b.top) / b.height) * 1000)));
+                return [x, y];
+            };
+            cv.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                drawing = true;
+                try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+                const p = getNormPt(e);
+                curStroke = { c: cbtDrawTool.color || '#111827', w: cbtDrawTool.size || 3, pts: [p, p] };
+                if (!Array.isArray(cbtAnswers[qId])) cbtAnswers[qId] = [];
+                cbtAnswers[qId].push(curStroke);
+                cbtRenderDrawStrokes(qId);
+            });
+            cv.addEventListener('pointermove', (e) => {
+                if (!drawing || !curStroke) return;
+                const p = getNormPt(e);
+                const last = curStroke.pts[curStroke.pts.length - 1];
+                if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 4) {
+                    curStroke.pts.push(p);
+                    cbtRenderDrawStrokes(qId);
+                }
+            });
+            const finishStroke = () => {
+                if (!drawing) return;
+                drawing = false;
+                curStroke = null;
+                saveCbtDraft();
+                renderCBTNav();
+            };
+            cv.addEventListener('pointerup', finishStroke);
+            cv.addEventListener('pointercancel', finishStroke);
+        }
+        function cbtDrawUndo(qId) {
+            if (!Array.isArray(cbtAnswers[qId]) || !cbtAnswers[qId].length) return;
+            cbtAnswers[qId].pop();
+            saveCbtDraft();
+            cbtRenderDrawStrokes(qId);
+            renderCBTNav();
+        }
+        function cbtDrawClear(qId) {
+            cbtAnswers[qId] = [];
+            saveCbtDraft();
+            cbtRenderDrawStrokes(qId);
+            renderCBTNav();
+        }
+        const cbtAudioState = { recording: false, qId: null, recorder: null, stream: null, timerId: null, seconds: 0 };
+        function cbtFmtSec(sec) {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        }
+        function cbtStopActiveAudio() {
+            clearInterval(cbtAudioState.timerId);
+            cbtAudioState.timerId = null;
+            if (cbtAudioState.recorder && cbtAudioState.recorder.state === 'recording') {
+                try { cbtAudioState.recorder.stop(); } catch (_) {}
+            } else {
+                if (cbtAudioState.stream) {
+                    try { cbtAudioState.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+                }
+                cbtAudioState.recording = false;
+                cbtAudioState.qId = null;
+                cbtAudioState.recorder = null;
+                cbtAudioState.stream = null;
+            }
+        }
+        async function cbtStartAudioRecord(qId, maxDur) {
+            if (cbtAudioState.recording) cbtStopActiveAudio();
+            const errEl = document.getElementById('cbt-aud-err-' + qId);
+            const showErr = (msg) => {
+                if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+                else showToast(msg);
+            };
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                showErr('Browser atau perangkat ini tidak mendukung perekaman audio (MediaRecorder).');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const preferredMimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+                const mime = preferredMimes.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || '';
+                const opts = mime ? { mimeType: mime, audioBitsPerSecond: 20000 } : { audioBitsPerSecond: 20000 };
+                const recorder = new MediaRecorder(stream, opts);
+                const chunks = [];
+
+                cbtAudioState.recording = true;
+                cbtAudioState.qId = qId;
+                cbtAudioState.recorder = recorder;
+                cbtAudioState.stream = stream;
+                cbtAudioState.seconds = 0;
+
+                recorder.ondataavailable = (ev) => {
+                    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+                };
+                recorder.onstop = () => {
+                    clearInterval(cbtAudioState.timerId);
+                    cbtAudioState.timerId = null;
+                    try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+                    const finalSec = Math.max(1, cbtAudioState.seconds);
+                    cbtAudioState.recording = false;
+                    cbtAudioState.qId = null;
+                    cbtAudioState.recorder = null;
+                    cbtAudioState.stream = null;
+
+                    const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const dataUrl = reader.result;
+                        const sizeKB = (blob.size / 1024).toFixed(1);
+                        cbtAnswers[qId] = { dataUrl, duration: finalSec, mimeType: mime || 'audio/webm', sizeKB };
+                        saveCbtDraft();
+                        if (cbtQuestions[cbtIndex]?.id === qId) renderCBTQuestion(cbtIndex);
+                        else renderCBTNav();
+                        showToast(`Rekaman audio disimpan (${finalSec} dtk, ${sizeKB} KB).`);
+                    };
+                    reader.readAsDataURL(blob);
+                };
+
+                recorder.start();
+                renderCBTQuestion(cbtIndex);
+                cbtAudioState.timerId = setInterval(() => {
+                    cbtAudioState.seconds++;
+                    const tmEl = document.getElementById('cbt-aud-timer-' + qId);
+                    if (tmEl) tmEl.textContent = `${cbtFmtSec(cbtAudioState.seconds)} / ${cbtFmtSec(maxDur)}`;
+                    if (cbtAudioState.seconds >= maxDur) {
+                        cbtStopActiveAudio();
+                        showToast('Batas durasi rekaman tercapai. Rekaman otomatis disimpan.');
+                    }
+                }, 1000);
+            } catch (err) {
+                showErr('Izin mikrofon ditolak atau tidak tersedia pada perangkat/ExamBro ini.');
+            }
+        }
+        function cbtClearAudioAnswer(qId) {
+            delete cbtAnswers[qId];
+            saveCbtDraft();
+            renderCBTQuestion(cbtIndex);
+        }
         function cbtLmStartDrag(ev, qId, leftId) {
             const wrap = document.getElementById('cbt-lm-wrap-' + qId);
             const dot = wrap?.querySelector(`[data-lm-left-dot="${leftId}"]`);
@@ -2484,6 +2769,7 @@ const fallbackFirebaseConfig = {
         window.addEventListener('resize', () => {
             const cq = cbtQuestions[cbtIndex];
             if (cq && cq._normType === 'line_matching') cbtLmDraw(cq.id);
+            if (cq && cq._normType === 'draw_sketch') cbtInitDrawCanvas(cq.id);
         });
 
         function confirmSubmitExam() {
@@ -2495,6 +2781,7 @@ const fallbackFirebaseConfig = {
         }
 
         async function finalizeCBTExam() {
+            if (typeof cbtStopActiveAudio === 'function' && cbtAudioState.recording) cbtStopActiveAudio();
             clearInterval(cbtTimerId);
             const finalViolationCount = GuardState.violationCount;
             const finalViolationLogs = [...GuardState.logs];
@@ -2509,7 +2796,7 @@ const fallbackFirebaseConfig = {
                 const w = Number(q.weight) || 10;
                 totalMax += w;
                 const ans = cbtAnswers[q.id];
-                let earned = 0, selectedOrigOptIdx = null, answerText = '';
+                let earned = 0, selectedOrigOptIdx = null, answerText = '', drawingData = null, audioData = null, audioDuration = 0;
 
                 if (q._normType === 'pg') {
                     const chosen = (q._displayOptions || []).find(o => o.id === ans);
@@ -2623,6 +2910,23 @@ const fallbackFirebaseConfig = {
                     const ok = sel.filter(id => correctIds.includes(id)).length;
                     answerText = toks.filter(t => sel.includes(t.id)).map(t => t.text).join(' | ') || '-';
                     if (correctIds.length) earned = Number(((ok / correctIds.length) * w).toFixed(2));
+                } else if (q._normType === 'draw_sketch') {
+                    needsEssayGrading = true;
+                    const strokes = Array.isArray(ans) ? ans : [];
+                    drawingData = strokes;
+                    answerText = strokes.length ? `[Gambar: ${strokes.length} goresan]` : '(Kosong)';
+                    earned = 0;
+                } else if (q._normType === 'audio_response') {
+                    needsEssayGrading = true;
+                    const recObj = (ans && typeof ans === 'object' && ans.dataUrl) ? ans : null;
+                    if (recObj) {
+                        audioData = recObj.dataUrl;
+                        audioDuration = Number(recObj.duration) || 0;
+                        answerText = `[Rekaman Audio: ${audioDuration} detik]`;
+                    } else {
+                        answerText = '(Tidak merekam)';
+                    }
+                    earned = 0;
                 } else if (q._normType === 'uraian') {
                     needsEssayGrading = true;
                     answerText = String(ans || '').trim();
@@ -2630,11 +2934,14 @@ const fallbackFirebaseConfig = {
                 }
 
                 totalEarned += earned;
-                details.push({
+                const detObj = {
                     qId: q.id, origIndex: q._origIndex, type: q._normType,
                     maxScore: w, score: earned, selectedOrigOptIdx, answerText,
                     bloom: q.bloom || '', solo: q.solo || ''
-                });
+                };
+                if (drawingData) detObj.drawingData = drawingData;
+                if (audioData) { detObj.audioData = audioData; detObj.audioDuration = audioDuration; }
+                details.push(detObj);
             });
 
             const finalScore = totalMax > 0 ? Math.round((totalEarned / totalMax) * 100) : 0;
