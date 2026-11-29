@@ -121,8 +121,11 @@
         <!-- Sidebar -->
         <aside id="editor-sidebar" class="fixed lg:static inset-y-0 left-0 w-64 bg-white border-r border-slate-200 flex flex-col overflow-y-auto shrink-0 shadow-lg lg:shadow-sm z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
             <div class="p-4 border-b border-slate-100">
-                <button type="button" onclick="openExternalAIGenerator()" class="w-full flex items-center justify-center gap-2 p-3 rounded-xl odheng-btn-primary font-bold text-xs shadow-md transition-all mb-4">
+                <button type="button" onclick="openExternalAIGenerator()" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl odheng-btn-primary font-bold text-xs shadow-md transition-all mb-2">
                     <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Buat Soal di ODHÈNG AI
+                </button>
+                <button type="button" onclick="openExternalAIGenerator('import')" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm transition-all mb-4">
+                    <i class="fa-solid fa-file-word text-amber-200"></i> Impor &amp; Analisis Word
                 </button>
                 <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Tambah 17 Tipe Soal</h2>
                 <div class="flex flex-col gap-1.5">
@@ -1195,7 +1198,7 @@ const fallbackFirebaseConfig = {
             }
         }
 
-        function openExternalAIGenerator() {
+        function openExternalAIGenerator(mode = '') {
             const id = AppState.identity || getDefaultIdentity();
             const syncPayload = {
                 schoolName: id.schoolName || '',
@@ -1222,7 +1225,7 @@ const fallbackFirebaseConfig = {
             } catch (e) {
                 console.warn("Gagal menyimpan sync identitas/sesi:", e.message);
             }
-            window.location.href = 'ai-generator.html';
+            window.location.href = mode === 'import' ? 'ai-generator.html?mode=import' : 'ai-generator.html';
         }
 
         function normalizeIncomingAIQuestion(q) {
