@@ -132,8 +132,83 @@
     <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- ==================== PANEL KIRI (4 KOLOM): KONFIGURASI 1 s.d. 12 ==================== -->
+            <!-- ==================== PANEL KIRI (4 KOLOM): KONFIGURASI / IMPOR & ANALISIS ==================== -->
             <section class="lg:col-span-4 space-y-5">
+
+                <!-- Mode Switcher: Buat Soal AI vs Impor & Analisis Soal Word/PDF -->
+                <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-2 gap-1.5">
+                    <button type="button" id="mode-btn-generate" onclick="switchAiWorkspaceMode('generate')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all bg-emerald-600 text-white shadow-sm flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal AI
+                    </button>
+                    <button type="button" id="mode-btn-import" onclick="switchAiWorkspaceMode('import')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-file-word text-blue-600 dark:text-blue-400"></i> Impor &amp; Analisis Word
+                    </button>
+                </div>
+
+                <!-- ==================== PANEL IMPOR & ANALISIS SOAL (WORD / PDF / TEKS) ==================== -->
+                <div id="panel-import-analyzer" class="hidden space-y-4 fade-in">
+                    <div class="rounded-2xl text-white p-5 shadow-md border border-sky-400/30" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0369a1 100%);">
+                        <h2 class="font-extrabold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass-chart text-amber-300"></i> Baca &amp; Analisis Naskah Soal
+                        </h2>
+                        <p class="text-xs text-sky-100/90 mt-1 leading-relaxed">
+                            Sudah punya naskah soal di <b>Microsoft Word (.docx)</b>, <b>PDF</b>, atau teks biasa? Unggah atau tempel di bawah — AI akan membaca setiap butir soal, mengklasifikasikannya ke <b>17 kategori tipe soal ODHÈNG</b>, serta melengkapi Taksonomi Bloom, SOLO, indikator, dan kunci jawaban.
+                        </p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                        <!-- Upload Word / PDF / TXT -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">1. Unggah File Soal (Word .docx / PDF / TXT)</label>
+                            <label class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-sky-300 dark:border-sky-800 hover:border-sky-500 cursor-pointer bg-sky-50/50 dark:bg-sky-950/30 transition-colors text-center">
+                                <div class="flex items-center gap-2.5 text-xl mb-1.5">
+                                    <i class="fa-solid fa-file-word text-blue-600" title="Word (.docx)"></i>
+                                    <i class="fa-solid fa-file-pdf text-rose-500" title="PDF (.pdf)"></i>
+                                    <i class="fa-solid fa-file-lines text-slate-500" title="Teks (.txt)"></i>
+                                </div>
+                                <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">Klik untuk pilih file soal (.docx, .pdf, .txt)</span>
+                                <span class="text-[10px] text-slate-400 mt-0.5">Maks. 10 MB • Diekstrak langsung di browser</span>
+                                <input type="file" id="imp-soal-file" accept=".docx,.pdf,.txt" onchange="handleImportExamFile(event)" class="hidden">
+                            </label>
+                            <div id="imp-soal-file-status" class="hidden mt-2 text-xs"></div>
+                        </div>
+
+                        <!-- Textarea Naskah Soal -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">2. Naskah Soal yang Akan Dianalisis</label>
+                                <button type="button" onclick="fillSampleImportExam()" class="text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline">Isi Contoh Soal</button>
+                            </div>
+                            <textarea id="imp-soal-text" rows="9" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs leading-relaxed outline-none focus:border-sky-500 resize-y font-mono" placeholder="Hasil ekstraksi Word/PDF akan tampil di sini, atau Anda dapat langsung menempel (Ctrl+V) naskah soal beserta opsi/kuncinya..."></textarea>
+                            <div class="flex items-center justify-between mt-1 text-[10px] text-slate-400">
+                                <span id="imp-soal-char-count">0 karakter</span>
+                                <button type="button" onclick="clearImportExamText()" class="text-red-500 hover:underline font-semibold">Bersihkan Teks</button>
+                            </div>
+                        </div>
+
+                        <!-- Opsi Analisis -->
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+                            <label class="flex items-start gap-2 cursor-pointer">
+                                <input type="checkbox" id="imp-opt-autofill-key" checked class="mt-0.5 w-4 h-4 accent-sky-600 rounded">
+                                <span class="text-slate-700 dark:text-slate-300 font-medium">Lengkapi <b>Kunci Jawaban &amp; Pembahasan</b> otomatis jika belum tertulis di naskah</span>
+                            </label>
+                            <label class="flex items-start gap-2 cursor-pointer">
+                                <input type="checkbox" id="imp-opt-bloom-solo" checked class="mt-0.5 w-4 h-4 accent-sky-600 rounded">
+                                <span class="text-slate-700 dark:text-slate-300 font-medium">Analisis <b>Taksonomi Bloom (C1–C6), SOLO, Kesulitan &amp; Indikator Kisi-Kisi</b></span>
+                            </label>
+                        </div>
+
+                        <button type="button" id="btn-analyze-import" onclick="analyzeImportedQuestions()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 disabled:opacity-60 text-white font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i> BACA &amp; ANALISIS KATEGORI SOAL
+                        </button>
+                        <p class="text-[10px] text-slate-400 text-center leading-relaxed">
+                            Soal hasil analisis langsung muncul di panel kanan lengkap dengan kategori ODHÈNG-nya dan siap dikirim ke <b>ODHÈNG Studio</b>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Wrapper Mode Generate (Asli) -->
+                <div id="panel-generate-wrapper" class="space-y-5">
 
                 <!-- Kartu Uji Coba Cepat -->
                 <div class="rounded-2xl text-white p-5 shadow-md border border-amber-500/30" style="background: linear-gradient(135deg, #0f172a 0%, #631318 65%, #8b1e24 100%);">
@@ -366,6 +441,7 @@
                         </div>
                     </div>
                 </div>
+                </div>
             </section>
 
             <!-- ==================== PANEL KANAN (8 KOLOM): FORMAT & PRATINJAU ==================== -->
@@ -456,6 +532,9 @@
                                     <b>Mode Simulasi Cerdas Aktif:</b> Koneksi API Gemini sedang tidak tersedia/offline, sehingga sistem menghasilkan paket soal simulasi terstruktur agar seluruh fitur pratinjau, transfer ke ODHÈNG Studio, dan Firebase tetap dapat diuji.
                                 </div>
                             </div>
+
+                            <!-- Ringkasan Hasil Analisis Impor Soal -->
+                            <div id="import-analysis-summary" class="hidden p-4 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 space-y-2.5 text-xs"></div>
 
                             <!-- Quiz Header Summary -->
                             <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
@@ -1232,7 +1311,7 @@ const fallbackFirebaseConfig = {
 
         // Enforce Key at Index 0 (Opsi A) for pg & pg_kompleks
         function normalizeQuestionObject(q, optionCount) {
-            const validTypes = ['pg', 'pg_kompleks', 'pgk_kategori', 'isian', 'rumpang', 'menjodohkan', 'line_matching', 'highlight_text', 'draw_sketch', 'audio_response', 'drag_drop', 'dnd_urut', 'dnd_rumpang', 'dnd_jodoh', 'uraian'];
+            const validTypes = ['pg', 'pg_kompleks', 'pgk_kategori', 'isian', 'rumpang', 'menjodohkan', 'line_matching', 'highlight_text', 'draw_sketch', 'audio_response', 'drag_drop', 'dnd_urut', 'dnd_rumpang', 'dnd_jodoh', 'dnd_gambar', 'hotspot', 'uraian'];
             const type = validTypes.includes(q.type) ? q.type : 'pg';
             const out = {
                 id: q.id || genId(),
@@ -1243,7 +1322,8 @@ const fallbackFirebaseConfig = {
                 difficulty: q.difficulty || 'Sedang',
                 weight: Number(q.weight) || (type === 'uraian' ? 20 : (type === 'pg' ? 10 : 15)),
                 indicator: q.indicator || 'Peserta didik mampu memahami dan menerapkan konsep materi sesuai tujuan pembelajaran.',
-                explanation: q.explanation || 'Pembahasan merujuk pada konsep utama materi pembelajaran.'
+                explanation: q.explanation || 'Pembahasan merujuk pada konsep utama materi pembelajaran.',
+                analysisNote: q.analysisNote || ''
             };
 
             if (type === 'pg' || type === 'pg_kompleks') {
@@ -1838,6 +1918,7 @@ Total: ${total} soal.`;
 
             setLoadingUI(true, `Menyusun ${total} Soal ${cfg.subject}...`, `Menerapkan ${cfg.bloomLevels.join(', ') || 'Bloom'} & ${cfg.soloLevels.join(', ') || 'SOLO'} dengan kunci PG di Opsi A.`);
             document.getElementById('fallback-notice').classList.add('hidden');
+            document.getElementById('import-analysis-summary')?.classList.add('hidden');
 
             try {
                 const payload = buildGeminiPayload(cfg);
@@ -1947,6 +2028,8 @@ Total: ${total} soal.`;
                 dnd_urut: { label: 'D&D: Mengurutkan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
                 dnd_rumpang: { label: 'D&D: Kalimat Rumpang', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
                 dnd_jodoh: { label: 'D&D: Menjodohkan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
+                dnd_gambar: { label: 'D&D: Melabeli Gambar', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' },
+                hotspot: { label: 'Hotspot (Titik Panas)', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' },
                 uraian: { label: 'Uraian / Essay', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300' }
             };
             return map[type] || { label: type, cls: 'bg-slate-100 text-slate-700' };
@@ -2059,6 +2142,8 @@ Total: ${total} soal.`;
                         </div>
                     </div>
 
+                    ${q.analysisNote ? `<div class="mb-2.5 p-2.5 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-[11px] text-sky-900 dark:text-sky-200"><i class="fa-solid fa-magnifying-glass-chart text-sky-600 mr-1.5"></i><b>Analisis Kategori ODHÈNG:</b> ${escapeHtml(q.analysisNote)}</div>` : ''}
+
                     <!-- Indikator Soal -->
                     <div class="mb-2.5 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800">
                         <b class="text-slate-700 dark:text-slate-300">Indikator Kisi-Kisi:</b> ${escapeHtml(q.indicator)}
@@ -2140,6 +2225,8 @@ Total: ${total} soal.`;
                 dnd_urut: 'dnd_urut',
                 dnd_rumpang: 'dnd_rumpang',
                 dnd_jodoh: 'dnd_jodoh',
+                dnd_gambar: 'dnd_gambar',
+                hotspot: 'hotspot',
                 uraian: 'essay'
             };
 
@@ -2410,6 +2497,488 @@ Total: ${total} soal.`;
             }
         }
 
+
+        // =========================================================================
+        // 13. MODE IMPOR & ANALISIS NASKAH SOAL (WORD .DOCX / PDF / TEKS)
+        // =========================================================================
+        let activeWorkspaceMode = 'generate';
+
+        function switchAiWorkspaceMode(mode) {
+            activeWorkspaceMode = mode === 'import' ? 'import' : 'generate';
+            const btnGen = document.getElementById('mode-btn-generate');
+            const btnImp = document.getElementById('mode-btn-import');
+            const panelGen = document.getElementById('panel-generate-wrapper');
+            const panelImp = document.getElementById('panel-import-analyzer');
+
+            if (activeWorkspaceMode === 'import') {
+                btnImp.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all bg-sky-600 text-white shadow-sm flex items-center justify-center gap-1.5';
+                btnGen.className = 'py-2.5 px-3 rounded-xl text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5';
+                panelGen.classList.add('hidden');
+                panelImp.classList.remove('hidden');
+            } else {
+                btnGen.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all bg-emerald-600 text-white shadow-sm flex items-center justify-center gap-1.5';
+                btnImp.className = 'py-2.5 px-3 rounded-xl text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5';
+                panelImp.classList.add('hidden');
+                panelGen.classList.remove('hidden');
+            }
+        }
+
+        function updateImportCharCount() {
+            const ta = document.getElementById('imp-soal-text');
+            const el = document.getElementById('imp-soal-char-count');
+            if (ta && el) el.textContent = `${ta.value.length.toLocaleString('id-ID')} karakter`;
+        }
+
+        function clearImportExamText() {
+            const ta = document.getElementById('imp-soal-text');
+            if (ta) ta.value = '';
+            const st = document.getElementById('imp-soal-file-status');
+            if (st) { st.classList.add('hidden'); st.innerHTML = ''; }
+            const fi = document.getElementById('imp-soal-file');
+            if (fi) fi.value = '';
+            updateImportCharCount();
+        }
+
+        function fillSampleImportExam() {
+            const sample = `1. Di sebuah ekosistem sawah terdapat padi, belalang, katak, dan ular. Makhluk hidup yang berperan sebagai produsen adalah...
+A. Belalang
+B. Padi
+C. Katak
+D. Ular
+Kunci: B
+
+2. Pilihlah DUA pernyataan yang merupakan komponen biotik!
+A. Ikan nila
+B. Batu sungai
+C. Tumbuhan teratai
+D. Air jernih
+Kunci: A, C
+
+3. Tentukan Benar atau Salah untuk setiap pernyataan berikut:
+a. Tumbuhan membuat makanan sendiri melalui fotosintesis. (Benar)
+b. Cahaya matahari termasuk komponen biotik. (Salah)
+
+4. Proses pembuatan makanan pada tumbuhan hijau dengan bantuan cahaya matahari disebut ........
+
+5. Pasangkan jenis simbiosis berikut dengan contohnya:
+- Mutualisme = Lebah dan bunga
+- Parasitisme = Benalu dan pohon mangga
+- Komensalisme = Anggrek dan pohon inang
+
+6. Jelaskan dampak yang terjadi pada ekosistem sawah apabila populasi ular menurun drastis akibat perburuan liar!`;
+            const ta = document.getElementById('imp-soal-text');
+            if (ta) {
+                ta.value = sample;
+                updateImportCharCount();
+                showToast('Contoh 6 soal berbagai tipe dimasukkan! Klik "Baca & Analisis Kategori Soal".');
+            }
+        }
+
+        async function handleImportExamFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const statusEl = document.getElementById('imp-soal-file-status');
+            statusEl.classList.remove('hidden');
+
+            if (file.size > 10 * 1024 * 1024) {
+                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-xmark-circle mr-1"></i> Ukuran file melebihi 10 MB.</span>`;
+                event.target.value = '';
+                return;
+            }
+
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+            statusEl.innerHTML = `<span class="text-sky-600 dark:text-sky-400 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Membaca naskah soal dari ${escapeHtml(file.name)}...</span>`;
+
+            try {
+                let extracted = '';
+                if (ext === 'docx') {
+                    if (typeof mammoth === 'undefined') throw new Error('Library mammoth.js belum siap.');
+                    const buf = await file.arrayBuffer();
+                    const res = await mammoth.extractRawText({ arrayBuffer: buf });
+                    extracted = res.value || '';
+                } else if (ext === 'pdf') {
+                    if (typeof pdfjsLib === 'undefined') throw new Error('Library pdf.js belum siap.');
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    const buf = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                    const maxP = Math.min(pdf.numPages, 25);
+                    for (let p = 1; p <= maxP; p++) {
+                        const page = await pdf.getPage(p);
+                        const content = await page.getTextContent();
+                        extracted += content.items.map(i => i.str).join(' ') + '\n';
+                    }
+                } else if (ext === 'txt') {
+                    extracted = await file.text();
+                } else if (ext === 'doc') {
+                    throw new Error('Format Word lama (.doc) tidak bisa dibaca langsung di browser. Simpan ulang sebagai .docx (Word Document) terlebih dahulu.');
+                } else {
+                    throw new Error('Format file tidak didukung. Gunakan .docx, .pdf, atau .txt.');
+                }
+
+                extracted = extracted.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+                if (!extracted) throw new Error('Tidak ada teks soal yang terbaca dari file ini (jika PDF hasil scan gambar, ubah ke teks dulu).');
+
+                const ta = document.getElementById('imp-soal-text');
+                ta.value = extracted;
+                updateImportCharCount();
+                statusEl.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> Berhasil membaca <b>${escapeHtml(file.name)}</b> (${extracted.length.toLocaleString('id-ID')} karakter). Siap dianalisis!</div>`;
+                showToast(`File ${file.name} berhasil dibaca!`);
+            } catch (err) {
+                statusEl.innerHTML = `<span class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> ${escapeHtml(err.message)}</span>`;
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function buildImportAnalyzerPayload(rawExamText, autoKey, autoBloom) {
+            const clipped = rawExamText.slice(0, 26000);
+            const systemInstruction = `Anda adalah Analis Asesmen & Parser Naskah Soal profesional untuk ekosistem CBT ODHÈNG (Kurikulum Merdeka).
+Tugas Anda adalah MEMBACA naskah soal yang sudah dibuat guru (dari Word/PDF/teks), MEMPERTAHANKAN redaksi soal asli guru, dan MENGANALISIS setiap butir soal masuk ke kategori tipe soal ODHÈNG yang paling tepat.
+
+Daftar 17 Kategori Tipe Soal ODHÈNG yang valid (gunakan field "type" persis seperti di bawah):
+1. "pg": Pilihan Ganda biasa (1 jawaban benar, opsi A-D/E).
+2. "pg_kompleks": Pilihan Ganda Kompleks (lebih dari 1 jawaban benar, misal pilih 2/3 pernyataan benar).
+3. "pgk_kategori": Tabel pernyataan dengan 2 label (Benar/Salah, Setuju/Tidak Setuju, Fakta/Opini, Sesuai/Tidak Sesuai).
+4. "isian": Isian Singkat (jawaban 1 kata/frasa/angka, atau kalimat dengan titik-titik .... di akhir).
+5. "rumpang": Kalimat Rumpang / melengkapi bagian kosong di dalam kalimat menggunakan tanda [jawaban].
+6. "menjodohkan": Menjodohkan premis Kolom A dengan pasangan Kolom B.
+7. "line_matching": Menarik garis penghubung antara titik kiri dan kanan (jika instruksi secara khusus meminta tarik garis).
+8. "drag_drop": Mengelompokkan / klasifikasi item ke beberapa kategori.
+9. "dnd_urut": Mengurutkan langkah / kronologi / bilangan dari awal ke akhir.
+10. "dnd_rumpang": Kalimat rumpang dengan bank kata pilihan / pengecoh.
+11. "dnd_jodoh": Menjodohkan kartu seret-lepas.
+12. "dnd_gambar": Melabeli bagian gambar/diagram/peta (butuh gambar di Studio).
+13. "hotspot": Menunjuk/mengklik titik lokasi tertentu pada gambar (butuh gambar di Studio).
+14. "highlight_text": Menyorot/menandai kata atau kalimat tertentu pada paragraf bacaan (gunakan [kata/kalimat kunci] pada field "passageText").
+15. "draw_sketch": Soal meminta siswa menggambar grafik, sketsa, bidang koordinat, atau mencoret/anotasi gambar.
+16. "audio_response": Soal meminta siswa menjawab secara lisan / membaca puisi / pelafalan / rekaman suara.
+17. "uraian": Soal Uraian / Esai terbuka yang membutuhkan penjelasan deskriptif.
+
+ATURAN WAJIB:
+- Jangan mengarang soal baru! Ekstrak seluruh soal yang ada di naskah (maksimal 30 butir pertama jika sangat panjang).
+- Untuk "pg" dan "pg_kompleks", WAJIB letakkan opsi jawaban BENAR di urutan paling atas (indeks 0 / Posisi A) sesuai standar ODHÈNG.
+- ${autoKey ? 'Jika kunci jawaban atau pembahasan belum tercantum di naskah, tentukan kunci jawaban yang paling tepat dan tuliskan pembahasan/rubriknya.' : 'Gunakan kunci jawaban yang tertera di naskah bila ada.'}
+- ${autoBloom ? 'Analisis Taksonomi Bloom (C1-Ingat s.d. C6-Cipta), Taksonomi SOLO (Unistruktural/Multistruktural/Relasional/Abstrak Diperluas), Tingkat Kesulitan (Mudah/Sedang/Sulit), dan Indikator Soal untuk kisi-kisi.' : 'Isi bloom, solo, difficulty, indicator secara ringkas.'}
+- Sertakan field "analysisNote" (1 kalimat singkat bahasa Indonesia) yang menjelaskan MENGAPA soal tersebut masuk ke kategori tipe soal ODHÈNG tersebut.
+- Kembalikan HANYA JSON murni valid tanpa markdown backticks.`;
+
+            const userPrompt = `Analisis naskah soal berikut dan ubah menjadi format JSON terstruktur ODHÈNG:
+
+--- NASKAH SOAL ---
+${clipped}
+--- AKHIR NASKAH ---
+
+Struktur JSON yang WAJIB dikembalikan:
+{
+  "title": "Judul paket soal hasil deteksi naskah",
+  "detectedSubject": "Nama mata pelajaran yang terdeteksi dari soal",
+  "questions": [
+    {
+      "type": "pg | pg_kompleks | pgk_kategori | isian | rumpang | menjodohkan | line_matching | highlight_text | draw_sketch | audio_response | drag_drop | dnd_urut | dnd_rumpang | dnd_jodoh | dnd_gambar | hotspot | uraian",
+      "question": "Teks pertanyaan asli dari naskah",
+      "options": [{"text": "Opsi benar (Posisi A)", "isCorrect": true}, {"text": "Opsi pengecoh", "isCorrect": false}],
+      "labels": ["Benar", "Salah"],
+      "statements": [{"text": "Pernyataan", "correctLabel": "Benar"}],
+      "pairs": [{"left": "Premis", "right": "Pasangan"}],
+      "categories": ["Kategori 1", "Kategori 2"],
+      "items": [{"text": "Item", "category": "Kategori 1"}],
+      "distractors": ["pengecoh"],
+      "passageText": "Paragraf dengan [kalimat kunci] (khusus highlight_text)",
+      "highlightMode": "sentence",
+      "canvasBg": "blank | grid | cartesian | image",
+      "maxDuration": 60,
+      "answer": "Kunci jawaban ringkas",
+      "bloom": "C1-Ingat | C2-Paham | C3-Terap | C4-Analisis | C5-Evaluasi | C6-Cipta",
+      "solo": "Unistruktural | Multistruktural | Relasional | Abstrak Diperluas",
+      "difficulty": "Mudah | Sedang | Sulit",
+      "weight": 10,
+      "indicator": "Indikator soal untuk kisi-kisi",
+      "explanation": "Pembahasan / rubrik penilaian",
+      "analysisNote": "Alasan singkat mengapa masuk kategori tipe soal ODHÈNG ini"
+    }
+  ]
+}`;
+
+            return {
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+                generationConfig: {
+                    temperature: 0.2,
+                    responseMimeType: 'application/json'
+                }
+            };
+        }
+
+        function parseImportedQuestionsLocally(rawText) {
+            const blocks = rawText
+                .replace(/\r\n/g, '\n')
+                .split(/(?=^\s*\d+[\.\)]\s+)/m)
+                .map(b => b.trim())
+                .filter(b => /^\d+[\.\)]\s+/.test(b));
+
+            if (blocks.length === 0) {
+                return [{
+                    type: 'uraian',
+                    question: rawText.trim(),
+                    bloom: 'C2-Paham',
+                    solo: 'Multistruktural',
+                    difficulty: 'Sedang',
+                    weight: 20,
+                    indicator: 'Menjawab soal hasil impor naskah.',
+                    explanation: 'Dinilai berdasarkan rubrik guru.',
+                    analysisNote: 'Terdeteksi sebagai Uraian / Esai (tidak ditemukan penomoran opsi A-E).'
+                }];
+            }
+
+            return blocks.slice(0, 30).map((blk, idx) => {
+                const cleanBlk = blk.replace(/^\d+[\.\)]\s+/, '').trim();
+                const keyMatch = cleanBlk.match(/(?:kunci|jawaban)\s*[:\-]\s*([A-Ea-e](?:\s*,\s*[A-Ea-e])*|[^\n]+)/i);
+                const bodyNoKey = cleanBlk.replace(/(?:^|\n)\s*(?:kunci|jawaban)\s*[:\-][^\n]*/gi, '').trim();
+
+                const optMatches = [...bodyNoKey.matchAll(/(?:^|\n)\s*([A-Ea-e])[\.\)]\s*([^\n]+)/g)];
+                if (optMatches.length >= 2) {
+                    const firstOptIdx = bodyNoKey.search(/(?:^|\n)\s*[A-Ea-e][\.\)]\s*/);
+                    const qTxt = firstOptIdx > 0 ? bodyNoKey.slice(0, firstOptIdx).trim() : bodyNoKey;
+                    const keyLetters = keyMatch ? keyMatch[1].toUpperCase().split(/[^A-E]+/).filter(Boolean) : [];
+                    const isComplex = keyLetters.length > 1 || /pilihlah\s+(?:dua|tiga|lebih\s+dari\s+satu|beberapa)/i.test(qTxt);
+                    const options = optMatches.map((m, oi) => ({
+                        text: m[2].trim(),
+                        isCorrect: keyLetters.length ? keyLetters.includes(m[1].toUpperCase()) : oi === 0
+                    }));
+                    return {
+                        type: isComplex ? 'pg_kompleks' : 'pg',
+                        question: qTxt,
+                        options,
+                        bloom: 'C2-Paham',
+                        solo: 'Multistruktural',
+                        difficulty: 'Sedang',
+                        weight: 10,
+                        indicator: `Menjawab butir soal nomor ${idx + 1} hasil impor.`,
+                        explanation: keyMatch ? `Kunci terdeteksi dari naskah: ${keyMatch[1].trim()}` : 'Periksa kembali kunci jawaban di Posisi A pada ODHÈNG Studio.',
+                        analysisNote: isComplex
+                            ? 'Terdeteksi memiliki opsi A–E dengan lebih dari satu jawaban benar → diklasifikasikan sebagai PG Kompleks.'
+                            : `Terdeteksi memiliki ${options.length} opsi pilihan (A–${LETTERS[options.length - 1]}) → diklasifikasikan sebagai Pilihan Ganda.`
+                    };
+                }
+
+                if (/benar\s*(?:\/|atau)\s*salah|setuju\s*(?:\/|atau)\s*tidak\s*setuju/i.test(bodyNoKey)) {
+                    const lines = bodyNoKey.split('\n').map(l => l.trim()).filter(Boolean);
+                    const qTxt = lines[0] || bodyNoKey;
+                    const stmts = lines.slice(1).map(l => ({
+                        text: l.replace(/^[a-z0-9\-\•]+[\.\)]?\s*/i, '').replace(/\((?:benar|salah)\)/gi, '').trim(),
+                        correctLabel: /\(salah\)/i.test(l) ? 'Salah' : 'Benar'
+                    })).filter(s => s.text);
+                    return {
+                        type: 'pgk_kategori',
+                        question: qTxt,
+                        labels: ['Benar', 'Salah'],
+                        statements: stmts.length ? stmts : [{ text: bodyNoKey, correctLabel: 'Benar' }],
+                        bloom: 'C2-Paham',
+                        solo: 'Multistruktural',
+                        difficulty: 'Sedang',
+                        weight: 15,
+                        indicator: `Menilai pernyataan benar/salah pada butir ${idx + 1}.`,
+                        explanation: 'Analisis pernyataan berdasarkan konsep materi.',
+                        analysisNote: 'Terdeteksi pola pernyataan Benar/Salah → diklasifikasikan sebagai PGK Kategori.'
+                    };
+                }
+
+                if (/pasangkan|jodohkan/i.test(bodyNoKey)) {
+                    const lines = bodyNoKey.split('\n').map(l => l.trim()).filter(Boolean);
+                    const pairs = lines.slice(1).map(l => {
+                        const parts = l.replace(/^[\-\•\d\.\)]+\s*/, '').split(/\s*(?:=|->|→|:)\s*/);
+                        return parts.length >= 2 ? { left: parts[0].trim(), right: parts.slice(1).join(' ').trim() } : null;
+                    }).filter(Boolean);
+                    if (pairs.length >= 2) {
+                        return {
+                            type: 'menjodohkan',
+                            question: lines[0],
+                            pairs,
+                            bloom: 'C2-Paham',
+                            solo: 'Relasional',
+                            difficulty: 'Sedang',
+                            weight: 15,
+                            indicator: `Menjodohkan pasangan konsep pada butir ${idx + 1}.`,
+                            explanation: 'Pasangkan premis kiri dengan pasangan kanan yang sesuai.',
+                            analysisNote: 'Terdeteksi instruksi memasangkan dengan pasangan premis-jawaban → diklasifikasikan sebagai Menjodohkan.'
+                        };
+                    }
+                }
+
+                if (/\[[^\]]+\]/.test(bodyNoKey)) {
+                    return {
+                        type: 'rumpang',
+                        question: bodyNoKey,
+                        bloom: 'C2-Paham',
+                        solo: 'Unistruktural',
+                        difficulty: 'Mudah',
+                        weight: 10,
+                        indicator: `Melengkapi kalimat rumpang butir ${idx + 1}.`,
+                        explanation: 'Kata kunci berada di dalam kurung siku [jawaban].',
+                        analysisNote: 'Terdeteksi format kurung siku [jawaban] → diklasifikasikan sebagai Kalimat Rumpang.'
+                    };
+                }
+
+                if (/\.{4,}|_{4,}/.test(bodyNoKey)) {
+                    return {
+                        type: 'isian',
+                        question: bodyNoKey,
+                        answer: keyMatch ? keyMatch[1].trim() : 'Isi kunci jawaban di Studio',
+                        bloom: 'C1-Ingat',
+                        solo: 'Unistruktural',
+                        difficulty: 'Mudah',
+                        weight: 10,
+                        indicator: `Mengisi jawaban singkat butir ${idx + 1}.`,
+                        explanation: 'Jawaban berupa kata atau frasa singkat.',
+                        analysisNote: 'Terdeteksi pola isian titik-titik (....) tanpa opsi pilihan → diklasifikasikan sebagai Isian Singkat.'
+                    };
+                }
+
+                if (/gambarlah|buatlah\s+sketsa|buatlah\s+grafik|koordinat\s+kartesius/i.test(bodyNoKey)) {
+                    return {
+                        type: 'draw_sketch',
+                        question: bodyNoKey,
+                        canvasBg: /kartesius|grafik/i.test(bodyNoKey) ? 'cartesian' : 'blank',
+                        bloom: 'C6-Cipta',
+                        solo: 'Relasional',
+                        difficulty: 'Sulit',
+                        weight: 20,
+                        indicator: `Membuat gambar/sketsa pada butir ${idx + 1}.`,
+                        explanation: 'Dinilai manual oleh guru melalui kanvas di ODHÈNG Portal.',
+                        analysisNote: 'Terdeteksi instruksi menggambar/sketsa/grafik → diklasifikasikan sebagai Menggambar / Anotasi.'
+                    };
+                }
+
+                if (/rekamlah|bacalah\s+dengan\s+nyaring|ucapkan|pelafalan|jawaban\s+lisan/i.test(bodyNoKey)) {
+                    return {
+                        type: 'audio_response',
+                        question: bodyNoKey,
+                        maxDuration: 60,
+                        bloom: 'C3-Terap',
+                        solo: 'Multistruktural',
+                        difficulty: 'Sedang',
+                        weight: 20,
+                        indicator: `Menyampaikan jawaban lisan pada butir ${idx + 1}.`,
+                        explanation: 'Dinilai manual oleh guru melalui pemutar audio di ODHÈNG Portal.',
+                        analysisNote: 'Terdeteksi instruksi jawaban lisan/rekaman suara → diklasifikasikan sebagai Respon Audio.'
+                    };
+                }
+
+                return {
+                    type: 'uraian',
+                    question: bodyNoKey,
+                    bloom: /jelaskan|analisis|mengapa|bagaimana/i.test(bodyNoKey) ? 'C4-Analisis' : 'C2-Paham',
+                    solo: 'Relasional',
+                    difficulty: 'Sedang',
+                    weight: 20,
+                    indicator: `Menguraikan jawaban secara tertulis pada butir ${idx + 1}.`,
+                    explanation: keyMatch ? keyMatch[1].trim() : 'Dinilai manual menggunakan rubrik penskoran guru.',
+                    analysisNote: 'Tidak memiliki opsi pilihan maupun pola isian singkat → diklasifikasikan sebagai Uraian / Esai.'
+                };
+            });
+        }
+
+        function renderImportAnalysisSummary(questions, usedFallback = false, detectedSubject = '') {
+            const box = document.getElementById('import-analysis-summary');
+            if (!box || !questions.length) return;
+
+            const typeCounts = {};
+            const bloomCounts = {};
+            questions.forEach(q => {
+                typeCounts[q.type] = (typeCounts[q.type] || 0) + 1;
+                const b = q.bloom || 'Lainnya';
+                bloomCounts[b] = (bloomCounts[b] || 0) + 1;
+            });
+
+            const typeBadges = Object.entries(typeCounts).map(([t, cnt]) => {
+                const info = getTypeBadgeInfo(t);
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${info.cls}">${escapeHtml(info.label)}: <b>${cnt}</b></span>`;
+            }).join('');
+
+            const bloomBadges = Object.entries(bloomCounts).map(([b, cnt]) =>
+                `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-800 text-[10px] font-bold text-slate-700 dark:text-slate-300">${escapeHtml(b)}: ${cnt}</span>`
+            ).join('');
+
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-extrabold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-magnifying-glass-chart text-sky-600"></i>
+                        Hasil Analisis Naskah Soal: ${questions.length} Butir Terbaca${detectedSubject ? ` • Mapel: ${escapeHtml(detectedSubject)}` : ''}
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${usedFallback ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
+                        ${usedFallback ? 'Parser Lokal (Offline)' : 'Analisis AI Gemini'}
+                    </span>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300 mb-1.5">Distribusi Kategori Tipe Soal ODHÈNG:</div>
+                    <div class="flex flex-wrap gap-1.5">${typeBadges}</div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300 mb-1">Sebaran Level Kognitif (Bloom):</div>
+                    <div class="flex flex-wrap gap-1.5">${bloomBadges}</div>
+                </div>`;
+            box.classList.remove('hidden');
+        }
+
+        async function analyzeImportedQuestions() {
+            hideErrorBanner();
+            const rawText = (document.getElementById('imp-soal-text')?.value || '').trim();
+            if (rawText.length < 15) {
+                showErrorBanner('Unggah file Word (.docx) / PDF atau tempelkan teks naskah soal terlebih dahulu.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-analyze-import');
+            const autoKey = document.getElementById('imp-opt-autofill-key')?.checked !== false;
+            const autoBloom = document.getElementById('imp-opt-bloom-solo')?.checked !== false;
+
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Membaca &amp; Menganalisis...'; }
+            setLoadingUI(true, 'ODHÈNG AI sedang membaca naskah & mengklasifikasikan setiap butir ke 17 kategori soal...');
+            document.getElementById('fallback-notice').classList.add('hidden');
+            document.getElementById('import-analysis-summary')?.classList.add('hidden');
+
+            let parsedTitle = 'Paket Soal Hasil Impor & Analisis';
+            let detectedSubject = '';
+            let rawQuestions = [];
+            let usedFallback = false;
+
+            try {
+                const payload = buildImportAnalyzerPayload(rawText, autoKey, autoBloom);
+                const apiResp = await fetchGeminiWithBackoff(payload, 2);
+                const rawJsonText = apiResp?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) throw new Error('Respons AI kosong.');
+
+                const cleaned = rawJsonText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                const parsed = JSON.parse(cleaned);
+                if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+                    throw new Error('AI tidak menemukan butir soal pada naskah tersebut.');
+                }
+                parsedTitle = parsed.title || parsedTitle;
+                detectedSubject = parsed.detectedSubject || '';
+                rawQuestions = parsed.questions;
+            } catch (err) {
+                console.warn('AI Analyzer fallback ke parser lokal:', err.message);
+                usedFallback = true;
+                rawQuestions = parseImportedQuestionsLocally(rawText);
+            }
+
+            const normalized = rawQuestions.map(q => normalizeQuestionObject(q, 5));
+            AppState.generatedQuiz = {
+                title: parsedTitle,
+                description: `Hasil pembacaan & klasifikasi otomatis ${normalized.length} butir soal ke kategori ODHÈNG.`,
+                questions: normalized,
+                usedFallback
+            };
+
+            setLoadingUI(false);
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart"></i> BACA &amp; ANALISIS KATEGORI SOAL'; }
+
+            renderPreviewList();
+            renderImportAnalysisSummary(normalized, usedFallback, detectedSubject);
+            syncGeneratedToLocalStorage();
+            showToast(`Berhasil membaca & mengklasifikasikan ${normalized.length} butir soal!`);
+        }
+
         window.onload = function () {
             initDarkMode();
             populateGrades('Fase C (SD)', 'Kelas 5');
@@ -2417,6 +2986,12 @@ Total: ${total} soal.`;
             loadSyncedIdentityFromEditor();
             renderFormatCards();
             initFirebaseSession();
+            const impTa = document.getElementById('imp-soal-text');
+            if (impTa) impTa.addEventListener('input', updateImportCharCount);
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('mode') === 'import') {
+                switchAiWorkspaceMode('import');
+            }
         };
     </script>
 </body>
