@@ -806,6 +806,8 @@ const fallbackFirebaseConfig = {
             { key: 'dnd_urut', label: 'D&D: Mengurutkan', desc: 'Tarik kartu sesuai urutan', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-arrow-down-1-9' },
             { key: 'dnd_rumpang', label: 'D&D: Kalimat Rumpang', desc: 'Tarik kata ke bagian kosong', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-puzzle-piece' },
             { key: 'dnd_jodoh', label: 'D&D: Menjodohkan', desc: 'Tarik kartu pasangan', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-link' },
+            { key: 'dnd_gambar', label: 'D&D: Melabeli Gambar', desc: 'Kerangka label (upload gambar di Studio)', defaultCount: 0, checked: false, color: 'indigo', icon: 'fa-solid fa-map-pin' },
+            { key: 'hotspot', label: 'Hotspot (Titik Panas)', desc: 'Kerangka area klik (upload gambar di Studio)', defaultCount: 0, checked: false, color: 'rose', icon: 'fa-solid fa-crosshairs' },
             { key: 'uraian', label: 'Uraian / Essay', desc: 'Deskripsi / analisis bebas', defaultCount: 1, checked: true, color: 'teal', icon: 'fa-solid fa-align-justify' }
         ];
 
@@ -818,7 +820,7 @@ const fallbackFirebaseConfig = {
             difficulty: 'Sedang',
             optionCount: 4,
             syncedIdentity: null,
-            counts: { pg: 3, pg_kompleks: 1, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, draw_sketch: 0, audio_response: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 1 },
+            counts: { pg: 3, pg_kompleks: 1, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, draw_sketch: 0, audio_response: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, dnd_gambar: 0, hotspot: 0, uraian: 1 },
             generatedQuiz: {
                 title: '',
                 description: '',
@@ -1279,7 +1281,7 @@ const fallbackFirebaseConfig = {
                 cb.checked = ['Unistruktural', 'Multistruktural', 'Relasional'].includes(cb.value);
             });
 
-            AppState.counts = { pg: 2, pg_kompleks: 1, pgk_kategori: 1, isian: 1, rumpang: 0, menjodohkan: 0, line_matching: 1, highlight_text: 1, draw_sketch: 1, audio_response: 1, drag_drop: 1, dnd_urut: 1, dnd_rumpang: 1, dnd_jodoh: 1, uraian: 1 };
+            AppState.counts = { pg: 2, pg_kompleks: 1, pgk_kategori: 1, isian: 1, rumpang: 0, menjodohkan: 0, line_matching: 1, highlight_text: 1, draw_sketch: 1, audio_response: 1, drag_drop: 1, dnd_urut: 1, dnd_rumpang: 1, dnd_jodoh: 1, dnd_gambar: 1, hotspot: 1, uraian: 1 };
             renderFormatCards();
             hideErrorBanner();
             showToast("Data simulasi Kurikulum Merdeka berhasil diisi!");
@@ -1402,6 +1404,32 @@ const fallbackFirebaseConfig = {
                 const md = Number(q.maxDuration);
                 out.maxDuration = [30, 60, 90, 120].includes(md) ? md : 60;
                 out.answer = q.answer || 'Dinilai manual oleh Guru menggunakan rubrik lisan/audio di pembahasan.';
+            } else if (type === 'dnd_gambar') {
+                const rawHs = Array.isArray(q.hotspots) && q.hotspots.length > 0
+                    ? q.hotspots
+                    : (Array.isArray(q.items) && q.items.length > 0 ? q.items.map(it => ({ label: typeof it === 'string' ? it : (it.text || it.label || 'Bagian') })) : [{ label: 'Bagian 1' }, { label: 'Bagian 2' }, { label: 'Bagian 3' }]);
+                out.hotspots = rawHs.map((h, idx) => ({
+                    id: h.id || genId(),
+                    x: Number(h.x) || Math.min(85, 20 + ((idx * 22) % 66)),
+                    y: Number(h.y) || Math.min(80, 28 + Math.floor(idx / 3) * 28),
+                    label: typeof h === 'string' ? h : (h.label || h.text || `Bagian ${idx + 1}`)
+                }));
+                out.distractors = Array.isArray(q.distractors) ? q.distractors.filter(Boolean) : [];
+                out.imageHint = q.imageHint || '';
+                out.answer = out.hotspots.map((h, i) => `${i + 1}) ${h.label}`).join('; ');
+            } else if (type === 'hotspot') {
+                const rawZ = Array.isArray(q.targetZones) && q.targetZones.length > 0
+                    ? q.targetZones
+                    : [{ label: 'Area Target 1', r: 8 }];
+                out.targetZones = rawZ.map((z, idx) => ({
+                    id: z.id || genId(),
+                    x: Number(z.x) || Math.min(80, 30 + ((idx * 25) % 55)),
+                    y: Number(z.y) || Math.min(78, 35 + Math.floor(idx / 2) * 25),
+                    r: Number(z.r) || 8,
+                    label: typeof z === 'string' ? z : (z.label || `Area Target ${idx + 1}`)
+                }));
+                out.imageHint = q.imageHint || '';
+                out.answer = out.targetZones.map((z, i) => `${i + 1}) ${z.label}`).join('; ');
             } else if (type === 'uraian') {
                 out.answer = q.answer || 'Lihat rubrik penilaian di pembahasan.';
             }
@@ -1495,9 +1523,11 @@ ATURAN WAJIB:
 12. Untuk tipe "highlight_text" (Menyorot Teks): tuliskan perintah soal di "question", isi "highlightMode" dengan "sentence" (untuk ide pokok/bukti kalimat) atau "word" (untuk majas/kesalahan ejaan/kata kunci), dan isi "passageText" berupa paragraf bacaan dengan 1-2 bagian kunci jawaban diapit tanda kurung siku [ ... ] (contoh: "[Kalimat ide pokok.] Kalimat penjelas...").
 13. Untuk tipe "draw_sketch" (Menggambar / Anotasi): buat perintah menggambar grafik, diagram, atau sketsa konsep di "question", isi "canvasBg" dengan "cartesian" (untuk grafik fungsi), "grid" (untuk bangun datar/diagram), atau "blank" (untuk sketsa bebas), serta sertakan rubrik penilaian di "explanation".
 14. Untuk tipe "audio_response" (Respon Audio / Lisan): buat tugas pelafalan, membaca puisi/teks, atau penjelasan lisan langkah berpikir di "question", isi "maxDuration" dengan 30, 60, atau 90 (detik), dan sertakan rubrik penilaian lisan di "explanation".
-15. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
-14. Jika soal mengandung rumus matematika/IPA, gunakan format LaTeX dengan tanda $...$ (inline) atau $$...$$ (blok).
-15. Setiap soal WAJIB memiliki: "type", "question", "bloom", "solo", "difficulty", "weight" (angka bobot poin), "indicator" (dimulai dengan "Peserta didik mampu..."), dan "explanation".`;
+15. Untuk tipe "dnd_gambar" (D&D Melabeli Gambar — Kerangka Teks): buat perintah soal melabeli bagian gambar/diagram/peta di "question", isi "imageHint" dengan saran gambar yang perlu diunggah guru di Studio (misal: "Diagram bagian-bagian bunga sempurna"), isi "hotspots" berisi 3-5 objek { "label": "Nama Bagian" }, serta isi "distractors" berisi 1-2 label pengecoh.
+16. Untuk tipe "hotspot" (Titik Panas — Kerangka Teks): buat perintah soal mengklik lokasi/bagian tertentu pada gambar di "question", isi "imageHint" dengan saran gambar yang perlu diunggah guru di Studio, dan isi "targetZones" berisi 1-3 objek { "label": "Nama Area Target Benar", "r": 8 }.
+17. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
+18. Jika soal mengandung rumus matematika/IPA, gunakan format LaTeX dengan tanda $...$ (inline) atau $$...$$ (blok).
+19. Setiap soal WAJIB memiliki: "type", "question", "bloom", "solo", "difficulty", "weight" (angka bobot poin), "indicator" (dimulai dengan "Peserta didik mampu..."), dan "explanation".`;
 
             const userPrompt = `Buatkan paket soal asesmen dengan spesifikasi:
 - Jenis Ujian: ${cfg.examType}
@@ -1524,6 +1554,8 @@ Distribusi jumlah soal WAJIB TEPAT:
 - dnd_urut: ${counts.dnd_urut || 0}
 - dnd_rumpang: ${counts.dnd_rumpang || 0}
 - dnd_jodoh: ${counts.dnd_jodoh || 0}
+- dnd_gambar: ${counts.dnd_gambar || 0}
+- hotspot: ${counts.hotspot || 0}
 - uraian: ${counts.uraian || 0}
 Total: ${total} soal.`;
 
@@ -1588,6 +1620,23 @@ Total: ${total} soal.`;
                                                 type: "OBJECT",
                                                 properties: { text: { type: "STRING" }, category: { type: "STRING" } },
                                                 required: ["text"]
+                                            }
+                                        },
+                                        imageHint: { type: "STRING" },
+                                        hotspots: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: { label: { type: "STRING" } },
+                                                required: ["label"]
+                                            }
+                                        },
+                                        targetZones: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: { label: { type: "STRING" }, r: { type: "INTEGER" } },
+                                                required: ["label"]
                                             }
                                         }
                                     },
@@ -1864,6 +1913,45 @@ Total: ${total} soal.`;
                 }, cfg.optionCount));
             }
 
+            for (let i = 0; i < (counts.dnd_gambar || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'dnd_gambar',
+                    question: `Perhatikan gambar diagram mengenai ${topicShort} berikut! Tarik dan letakkan setiap label pada titik nomor bagian yang tepat!`,
+                    imageHint: `Unggah gambar diagram/bagan/ilustrasi terkait ${topicShort} di ODHÈNG Studio lalu klik gambar untuk menyesuaikan posisi titik 1–3.`,
+                    hotspots: [
+                        { label: `Bagian Utama 1 (${topicShort})` },
+                        { label: `Bagian Utama 2 (${topicShort})` },
+                        { label: `Bagian Pendukung (${topicShort})` }
+                    ],
+                    distractors: ['Label Pengecoh 1', 'Label Pengecoh 2'],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu melabeli bagian-bagian penting pada gambar/diagram terkait ${topicShort}.`,
+                    explanation: `Setiap label dipasangkan pada titik koordinat bagian gambar yang sesuai pada materi ${topicShort}.`
+                }, cfg.optionCount));
+            }
+
+            for (let i = 0; i < (counts.hotspot || 0); i++) {
+                seq++;
+                list.push(normalizeQuestionObject({
+                    type: 'hotspot',
+                    question: `Amati gambar ilustrasi ${topicShort} berikut, lalu klik langsung pada area/titik lokasi bagian yang diminta!`,
+                    imageHint: `Unggah gambar ilustrasi/peta/anatomi terkait ${topicShort} di ODHÈNG Studio lalu klik gambar untuk menempatkan zona target.`,
+                    targetZones: [
+                        { label: `Area Target Utama (${topicShort})`, r: 8 }
+                    ],
+                    bloom: pick(blooms),
+                    solo: pick(solos),
+                    difficulty: pick(diffPool),
+                    weight: 15,
+                    indicator: `Peserta didik mampu menunjukkan lokasi/bagian yang tepat pada gambar terkait ${topicShort}.`,
+                    explanation: `Siswa mengklik langsung zona target yang ditandai guru pada gambar di ODHÈNG Studio.`
+                }, cfg.optionCount));
+            }
+
             for (let i = 0; i < (counts.uraian || 0); i++) {
                 seq++;
                 list.push(normalizeQuestionObject({
@@ -1976,7 +2064,7 @@ Total: ${total} soal.`;
             const targetQ = AppState.generatedQuiz.questions[index];
             if (!targetQ) return;
             const cfg = collectConfig();
-            const singleCounts = { pg: 0, pg_kompleks: 0, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, draw_sketch: 0, audio_response: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, uraian: 0 };
+            const singleCounts = { pg: 0, pg_kompleks: 0, pgk_kategori: 0, isian: 0, rumpang: 0, menjodohkan: 0, line_matching: 0, highlight_text: 0, draw_sketch: 0, audio_response: 0, drag_drop: 0, dnd_urut: 0, dnd_rumpang: 0, dnd_jodoh: 0, dnd_gambar: 0, hotspot: 0, uraian: 0 };
             singleCounts[targetQ.type] = 1;
 
             const btn = document.getElementById(`btn-regen-${index}`);
@@ -2118,6 +2206,22 @@ Total: ${total} soal.`;
                     bodyHtml = `<div class="mt-2.5 p-3 rounded-xl bg-violet-50/70 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 text-xs text-violet-800 dark:text-violet-300 font-semibold"><i class="fa-solid fa-paintbrush mr-1"></i> Latar Kanvas: <b>${bgLbl}</b> • Dinilai manual oleh Guru menggunakan rubrik pembahasan di bawah.</div>`;
                 } else if (q.type === 'audio_response') {
                     bodyHtml = `<div class="mt-2.5 p-3 rounded-xl bg-fuchsia-50/70 dark:bg-fuchsia-950/30 border border-fuchsia-200 dark:border-fuchsia-800 text-xs text-fuchsia-800 dark:text-fuchsia-300 font-semibold"><i class="fa-solid fa-microphone mr-1"></i> Batas Durasi Rekaman: <b>${Number(q.maxDuration) || 60} detik</b> • Dinilai manual oleh Guru menggunakan rubrik lisan di bawah.</div>`;
+                } else if (q.type === 'dnd_gambar') {
+                    const hsList = Array.isArray(q.hotspots) ? q.hotspots : [];
+                    const distList = Array.isArray(q.distractors) ? q.distractors : [];
+                    bodyHtml = `<div class="mt-3 p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2 text-xs">
+                        <div class="font-bold text-indigo-900 dark:text-indigo-200"><i class="fa-solid fa-map-pin mr-1"></i> Kerangka Melabeli Gambar <span class="font-normal text-amber-700 dark:text-amber-300">(Unggah gambar latar &amp; atur titik di ODHÈNG Studio)</span></div>
+                        ${q.imageHint ? `<div class="text-[11px] text-slate-600 dark:text-slate-300"><b>Saran Gambar:</b> ${escapeHtml(q.imageHint)}</div>` : ''}
+                        <div class="flex flex-wrap gap-1.5">${hsList.map((h, hi) => `<span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 font-bold text-indigo-700 dark:text-indigo-300">${hi + 1}. ${escapeHtml(h.label)}</span>`).join('')}</div>
+                        ${distList.length ? `<div class="text-[11px] text-slate-500 dark:text-slate-400"><b>Pengecoh:</b> ${escapeHtml(distList.join(', '))}</div>` : ''}
+                    </div>`;
+                } else if (q.type === 'hotspot') {
+                    const zList = Array.isArray(q.targetZones) ? q.targetZones : [];
+                    bodyHtml = `<div class="mt-3 p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-2 text-xs">
+                        <div class="font-bold text-rose-900 dark:text-rose-200"><i class="fa-solid fa-crosshairs mr-1"></i> Kerangka Hotspot / Titik Panas <span class="font-normal text-amber-700 dark:text-amber-300">(Unggah gambar &amp; tandai zona klik di ODHÈNG Studio)</span></div>
+                        ${q.imageHint ? `<div class="text-[11px] text-slate-600 dark:text-slate-300"><b>Saran Gambar:</b> ${escapeHtml(q.imageHint)}</div>` : ''}
+                        <div class="flex flex-wrap gap-1.5">${zList.map((z, zi) => `<span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-700 font-bold text-rose-700 dark:text-rose-300">Zona ${zi + 1}: ${escapeHtml(z.label)}</span>`).join('')}</div>
+                    </div>`;
                 } else if (q.type === 'uraian') {
                     bodyHtml = `<div class="mt-2 text-xs italic text-teal-700 dark:text-teal-300"><i class="fa-solid fa-pen-nib mr-1"></i> Dinilai manual oleh Guru menggunakan rubrik pembahasan di bawah.</div>`;
                 }
@@ -2272,6 +2376,24 @@ Total: ${total} soal.`;
                 } else if (mappedType === 'audio_response') {
                     const md = Number(q.maxDuration);
                     base.maxDuration = [30, 60, 90, 120].includes(md) ? md : 60;
+                } else if (mappedType === 'dnd_gambar') {
+                    base.bgImageUrl = null;
+                    base.hotspots = (Array.isArray(q.hotspots) ? q.hotspots : []).map((h, hi) => ({
+                        id: genId(),
+                        x: Number(h.x) || Math.min(85, 20 + ((hi * 22) % 66)),
+                        y: Number(h.y) || Math.min(80, 28 + Math.floor(hi / 3) * 28),
+                        label: h.label || `Bagian ${hi + 1}`
+                    }));
+                    base.distractors = Array.isArray(q.distractors) ? q.distractors : [];
+                } else if (mappedType === 'hotspot') {
+                    base.bgImageUrl = null;
+                    base.targetZones = (Array.isArray(q.targetZones) ? q.targetZones : []).map((z, zi) => ({
+                        id: genId(),
+                        x: Number(z.x) || Math.min(80, 30 + ((zi * 25) % 55)),
+                        y: Number(z.y) || Math.min(78, 35 + Math.floor(zi / 2) * 25),
+                        r: Number(z.r) || 8,
+                        label: z.label || `Area Target ${zi + 1}`
+                    }));
                 }
                 return base;
             });
