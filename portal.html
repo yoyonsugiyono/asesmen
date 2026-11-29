@@ -251,9 +251,15 @@
                             </select>
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Daftar Kelas / Rombel (pisahkan koma)</label>
-                        <input type="text" id="rsc-classes" value="Kelas 5A, Kelas 5B, Kelas 6A" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Daftar Kelas / Rombel (pisahkan koma)</label>
+                            <input type="text" id="rsc-classes" value="Kelas 5A, Kelas 5B, Kelas 6A" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Jumlah Siswa</label>
+                            <input type="number" id="rsc-student-count" min="1" max="20000" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-bold outline-none focus:border-indigo-500" placeholder="Misal: 150">
+                        </div>
                     </div>
                     <div id="rsc-cred-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -664,13 +670,19 @@
                             <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Nama Sekolah</label>
                             <input type="text" id="sadm-name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
                         </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Jenjang</label>
-                            <select id="sadm-level" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none">
-                                <option value="SD/MI">SD / MI</option>
-                                <option value="SMP/MTs">SMP / MTs</option>
-                                <option value="SMA/MA/SMK">SMA / MA / SMK</option>
-                            </select>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Jenjang</label>
+                                <select id="sadm-level" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none">
+                                    <option value="SD/MI">SD / MI</option>
+                                    <option value="SMP/MTs">SMP / MTs</option>
+                                    <option value="SMA/MA/SMK">SMA / MA / SMK</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Perkiraan Jumlah Siswa</label>
+                                <input type="number" id="sadm-student-count" min="0" max="20000" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-bold outline-none focus:border-indigo-500" placeholder="Misal: 150">
+                            </div>
                         </div>
                         <button type="button" onclick="saveSchoolProfile()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Simpan Profil Sekolah</button>
                     </div>
@@ -894,16 +906,26 @@
                 <div id="sa-quota-result" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800"></div>
             </div>
 
-            <!-- Panel Status Multi-Server (Persiapan Ekspansi Kapasitas) -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Panel Manajemen Multi-Server & Kapasitas Siswa -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="font-extrabold text-sm text-slate-800 dark:text-white flex items-center gap-2">
-                            <i class="fa-solid fa-network-wired text-sky-600"></i> Infrastruktur Multi-Server ODHÈNG
+                            <i class="fa-solid fa-network-wired text-sky-600"></i> Manajemen Multi-Server &amp; Kapasitas Siswa
                         </h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Kelola &amp; pantau server Firebase terpisah melalui file <code>servers.js</code>. Bagikan tautan langsung server kepada sekolah baru saat ekspansi.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tambah, edit, ubah status server (Aktif / Penuh / Standby), pantau total estimasi siswa pendaftar, lalu unduh <code>servers.js</code> untuk publikasi global.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openServerManageModal(null)" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-plus"></i> Tambah Server
+                        </button>
+                        <button type="button" onclick="downloadServersJsFile()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors" title="Unduh file servers.js terbaru untuk diunggah ke Cloudflare Pages / GitHub">
+                            <i class="fa-solid fa-file-code"></i> Unduh servers.js
+                        </button>
                     </div>
                 </div>
+                <!-- Bar Kapasitas Beban Siswa Server Aktif -->
+                <div id="sa-server-capacity-box" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700"></div>
                 <div id="sa-servers-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
             </div>
 
@@ -923,7 +945,8 @@
                             <th class="px-4 py-3">NPSN</th>
                             <th class="px-4 py-3">Nama Sekolah</th>
                             <th class="px-4 py-3">Jenjang</th>
-                            <th class="px-4 py-3 text-center">Guru / Siswa / Kuis</th>
+                            <th class="px-4 py-3 text-center">Est. Siswa (Daftar)</th>
+                            <th class="px-4 py-3 text-center">Guru / Akun Siswa / Kuis</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-right">Aksi</th>
                         </tr>
@@ -1798,6 +1821,100 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: MANAJEMEN SERVER SUPER ADMIN ==================== -->
+    <div id="modal-server-manage" class="hidden fixed inset-0 z-[170] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-sky-50/80 dark:bg-sky-950/40">
+                <div>
+                    <h3 id="srv-modal-title" class="font-extrabold text-sm text-sky-900 dark:text-sky-200 flex items-center gap-2">
+                        <i class="fa-solid fa-server text-sky-600"></i> Kelola Konfigurasi Server Firebase
+                    </h3>
+                    <p class="text-[11px] text-sky-700/80 dark:text-sky-300/80 mt-0.5">Tambahkan proyek Firebase baru untuk menambah kapasitas sekolah &amp; peserta ujian.</p>
+                </div>
+                <button type="button" onclick="closeServerManageModal()" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="form-server-manage" onsubmit="saveServerManageForm(event)" class="p-6 overflow-y-auto space-y-4 text-xs flex-1">
+                <input type="hidden" id="srv-edit-orig-id" value="">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">ID Server (unik) *</label>
+                        <input type="text" id="srv-id" required pattern="[a-z0-9_-]+" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_-]/g,'')" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono font-bold outline-none focus:border-sky-500" placeholder="srv2">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Label Singkat *</label>
+                        <input type="text" id="srv-short" required maxlength="10" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-bold uppercase outline-none focus:border-sky-500" placeholder="SRV-2">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Status Server *</label>
+                        <select id="srv-status" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-bold outline-none focus:border-sky-500">
+                            <option value="active">Aktif (Terbuka)</option>
+                            <option value="full">Penuh (Tutup Daftar Baru)</option>
+                            <option value="standby">Standby (Cadangan)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Server *</label>
+                        <input type="text" id="srv-name" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-bold outline-none focus:border-sky-500" placeholder="Server 2 — Ekspansi">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Kapasitas Maks. Siswa</label>
+                        <input type="number" id="srv-max-students" min="100" max="50000" value="1500" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-bold outline-none focus:border-sky-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Wilayah / Keterangan</label>
+                    <input type="text" id="srv-region" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 outline-none focus:border-sky-500" placeholder="Misal: Kec. Jrengik / Cadangan">
+                </div>
+
+                <!-- Quick Paste Firebase Config -->
+                <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-[10px] font-extrabold uppercase text-amber-800 dark:text-amber-300"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Tempel Cepat firebaseConfig dari Firebase Console (Opsional)</label>
+                        <button type="button" onclick="parsePastedFirebaseConfig()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold">Auto-Isi Kolom</button>
+                    </div>
+                    <textarea id="srv-paste-config" rows="3" class="w-full rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 p-2 font-mono text-[11px] outline-none" placeholder='Tempel blok const firebaseConfig = { apiKey: "...", projectId: "...", ... }; lalu klik Auto-Isi Kolom'></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Firebase projectId</label>
+                        <input type="text" id="srv-fb-projectId" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono text-[11px] outline-none focus:border-sky-500" placeholder="odheng-srv2">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Firebase apiKey</label>
+                        <input type="text" id="srv-fb-apiKey" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono text-[11px] outline-none focus:border-sky-500" placeholder="AIzaSy...">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Firebase authDomain</label>
+                        <input type="text" id="srv-fb-authDomain" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono text-[11px] outline-none focus:border-sky-500" placeholder="odheng-srv2.firebaseapp.com">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Firebase storageBucket</label>
+                        <input type="text" id="srv-fb-storageBucket" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono text-[11px] outline-none focus:border-sky-500" placeholder="odheng-srv2.firebasestorage.app">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Firebase messagingSenderId</label>
+                        <input type="text" id="srv-fb-messagingSenderId" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono text-[11px] outline-none focus:border-sky-500" placeholder="123456789012">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Firebase appId</label>
+                        <input type="text" id="srv-fb-appId" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-mono text-[11px] outline-none focus:border-sky-500" placeholder="1:123456789012:web:...">
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[10px] text-slate-400">Setelah simpan, klik <b>Unduh servers.js</b> untuk publikasi ke Cloudflare Pages.</span>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeServerManageModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">Batal</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Server</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] px-5 py-3 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 max-w-[90vw] text-center no-print"></div>
 
@@ -1884,12 +2001,14 @@ const fallbackFirebaseConfig = {
             schools: [
                 {
                     schoolId: '20101234', name: 'SDN 01 Nusantara (Demo)', level: 'SD/MI', status: 'active',
+                    declaredStudentCount: 150, serverId: 'srv1',
                     teacherJoinCode: 'GR-DEMO', studentJoinCode: 'SW-DEMO', proctorPin: 'ODH123',
                     headmasterName: 'Budi Santoso, S.Pd.', headmasterNip: '198505052024211020',
                     classes: ['Kelas 5A', 'Kelas 5B', 'Kelas 6A'], adminUid: 'demo_admin'
                 },
                 {
                     schoolId: '20205678', name: 'SMPN 02 Merdeka (Demo)', level: 'SMP/MTs', status: 'active',
+                    declaredStudentCount: 320, serverId: 'srv1',
                     teacherJoinCode: 'GR-SMP2', studentJoinCode: 'SW-SMP2', proctorPin: 'ODH123',
                     classes: ['Kelas 7A', 'Kelas 8A'], adminUid: 'demo_admin_2'
                 }
@@ -2349,6 +2468,8 @@ const fallbackFirebaseConfig = {
             const name = document.getElementById('rsc-name').value.trim();
             const level = document.getElementById('rsc-level').value;
             const classes = document.getElementById('rsc-classes').value.split(',').map(c => c.trim()).filter(Boolean);
+            const declaredStudentCount = parseInt(document.getElementById('rsc-student-count')?.value, 10) || 0;
+            if (declaredStudentCount < 1) { showAuthAlert('Masukkan perkiraan jumlah siswa di sekolah Anda (minimal 1).'); return; }
             const actCode = (document.getElementById('rsc-activation-code')?.value || '').trim().toUpperCase();
             if (!actCode) { showAuthAlert('Masukkan Kode Aktivasi / Konfirmasi Donasi dari Super Admin.'); return; }
 
@@ -2392,6 +2513,8 @@ const fallbackFirebaseConfig = {
                 const batch = db.batch();
                 batch.set(schoolRef, {
                     schoolId: npsn, name, level, status: 'active',
+                    declaredStudentCount,
+                    serverId: activeServer.id || 'srv1',
                     teacherJoinCode, studentJoinCode, proctorPin: 'ODH123',
                     activationCode: actCode,
                     classes: classes.length ? classes : ['Kelas Umum'],
@@ -5406,6 +5529,8 @@ const fallbackFirebaseConfig = {
             document.getElementById('sadm-subtitle').textContent = `${currentSchool.name} (NPSN: ${currentSchool.schoolId})`;
             document.getElementById('sadm-name').value = currentSchool.name || '';
             document.getElementById('sadm-level').value = currentSchool.level || 'SD/MI';
+            const scEl = document.getElementById('sadm-student-count');
+            if (scEl) scEl.value = currentSchool.declaredStudentCount || '';
             document.getElementById('sadm-code-guru').textContent = currentSchool.teacherJoinCode || '-';
             document.getElementById('sadm-code-siswa').textContent = currentSchool.studentJoinCode || '-';
             document.getElementById('sadm-proctor-pin').value = getProctorPin();
@@ -5463,10 +5588,11 @@ const fallbackFirebaseConfig = {
         async function saveSchoolProfile() {
             const name = document.getElementById('sadm-name').value.trim();
             const level = document.getElementById('sadm-level').value;
+            const declaredStudentCount = parseInt(document.getElementById('sadm-student-count')?.value, 10) || 0;
             if (!name) return;
-            currentSchool.name = name; currentSchool.level = level;
+            currentSchool.name = name; currentSchool.level = level; currentSchool.declaredStudentCount = declaredStudentCount;
             try {
-                if (!isDemoMode) await db.collection('schools').doc(currentSchool.schoolId).update({ name, level });
+                if (!isDemoMode) await db.collection('schools').doc(currentSchool.schoolId).update({ name, level, declaredStudentCount });
                 document.getElementById('nav-school-name').textContent = `${name} (NPSN: ${currentSchool.schoolId})`;
                 showToast('Profil sekolah diperbarui!');
             } catch (err) { showToast('Gagal menyimpan: ' + err.message); }
@@ -6803,48 +6929,379 @@ const fallbackFirebaseConfig = {
             }
         }
 
+        const CUSTOM_SERVERS_STORAGE_KEY = 'odheng_custom_servers_v1';
+
+        function getManagedServersList() {
+            try {
+                const raw = localStorage.getItem(CUSTOM_SERVERS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            if (window.OdhengServer && typeof window.OdhengServer.getAll === 'function') {
+                return JSON.parse(JSON.stringify(window.OdhengServer.getAll()));
+            }
+            return [{
+                id: 'srv1', shortLabel: 'SRV-1', name: 'Server 1 — Utama',
+                region: 'Utama', status: 'active', maxStudents: 1500,
+                firebaseConfig: fallbackFirebaseConfig
+            }];
+        }
+
+        async function persistManagedServersList(list) {
+            try {
+                localStorage.setItem(CUSTOM_SERVERS_STORAGE_KEY, JSON.stringify(list));
+            } catch (e) {}
+            if (window.OdhengServer && typeof window.OdhengServer.saveCustomServers === 'function') {
+                window.OdhengServer.saveCustomServers(list);
+            }
+            if (!isDemoMode && db) {
+                try {
+                    await db.collection('platform_config').doc('servers').set({
+                        list, updatedAt: Date.now(), updatedBy: currentUser?.uid || ''
+                    }, { merge: true });
+                } catch (e) {
+                    console.warn('Info sync platform_config/servers:', e.message);
+                }
+            }
+        }
+
+        function isServerConfiguredObj(s) {
+            if (window.OdhengServer && typeof window.OdhengServer.isConfigured === 'function') {
+                return window.OdhengServer.isConfigured(s);
+            }
+            const c = s && s.firebaseConfig;
+            return !!(c && c.apiKey && c.projectId && !String(c.apiKey).includes('GANTI') && !String(c.projectId).includes('GANTI'));
+        }
+
+        function getServerUsageUrlSafe(s) {
+            if (window.OdhengServer && typeof window.OdhengServer.getUsageUrl === 'function') {
+                return window.OdhengServer.getUsageUrl(s);
+            }
+            const pid = s?.firebaseConfig?.projectId || 'odheng-8ad21';
+            return `https://console.firebase.google.com/project/${pid}/firestore/usage`;
+        }
+
         function renderSuperAdminServers() {
             const grid = document.getElementById('sa-servers-grid');
-            if (!grid || !window.OdhengServer) return;
-            const list = window.OdhengServer.getAll();
-            const cur = window.OdhengServer.getActive();
-            const usageUrl = window.OdhengServer.getUsageUrl(cur);
+            if (!grid) return;
+            const list = getManagedServersList();
+            const cur = (window.OdhengServer && window.OdhengServer.getActive()) || list[0];
+            const curInList = list.find(x => x.id === cur.id) || cur;
+            const usageUrl = getServerUsageUrlSafe(curInList);
             const uTop = document.getElementById('sa-link-usage-top');
             const uCard = document.getElementById('sa-link-usage-card');
             if (uTop) uTop.href = usageUrl;
             if (uCard) uCard.href = usageUrl;
 
+            // Hitung total estimasi siswa (saat daftar) & akun siswa aktual di server aktif
+            const activeSchools = saSchoolsCache.filter(sc => sc.status !== 'suspended');
+            const totalDeclaredStudents = activeSchools.reduce((acc, sc) => acc + (Number(sc.declaredStudentCount) || 0), 0);
+            const totalActualStudents = saUsersCache.filter(u => u.role === 'siswa').length;
+            const maxCap = Math.max(100, Number(curInList.maxStudents) || 1500);
+            const loadBasis = Math.max(totalDeclaredStudents, totalActualStudents);
+            const loadPct = Math.min(100, Math.round((loadBasis / maxCap) * 100));
+            const barCol = loadPct >= 90 ? 'bg-red-600' : (loadPct >= 70 ? 'bg-amber-500' : 'bg-emerald-500');
+            const statusAdvice = loadPct >= 90
+                ? '<span class="text-red-600 dark:text-red-400 font-extrabold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Kapasitas hampir penuh! Disarankan tandai server ini Penuh &amp; arahkan sekolah baru ke Server berikutnya.</span>'
+                : (loadPct >= 70
+                    ? '<span class="text-amber-700 dark:text-amber-300 font-bold"><i class="fa-solid fa-circle-info mr-1"></i>Beban mulai tinggi. Siapkan Server cadangan berikutnya.</span>'
+                    : '<span class="text-emerald-700 dark:text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Kapasitas server aktif masih sangat aman.</span>');
+
+            const capBox = document.getElementById('sa-server-capacity-box');
+            if (capBox) {
+                capBox.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+                        <div class="font-extrabold text-slate-800 dark:text-white">
+                            <i class="fa-solid fa-users-viewfinder text-indigo-600 mr-1.5"></i>Beban Siswa di ${esc(curInList.name || curInList.id)}:
+                            <span class="text-indigo-600 dark:text-indigo-400 ml-1">${totalDeclaredStudents.toLocaleString('id-ID')} Est. Pendaftar</span>
+                            <span class="text-slate-400 mx-1">|</span>
+                            <span class="text-emerald-600 dark:text-emerald-400">${totalActualStudents.toLocaleString('id-ID')} Akun Siswa Aktif</span>
+                        </div>
+                        <div class="font-extrabold text-slate-600 dark:text-slate-300">Kapasitas Aman: ${loadBasis.toLocaleString('id-ID')} / ${maxCap.toLocaleString('id-ID')} (${loadPct}%)</div>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-1.5">
+                        <div class="h-full ${barCol} rounded-full transition-all" style="width:${loadPct}%"></div>
+                    </div>
+                    <div class="text-[11px]">${statusAdvice}</div>`;
+            }
+
             grid.innerHTML = list.map(s => {
                 const isCur = s.id === cur.id;
-                const configured = window.OdhengServer.isConfigured(s);
+                const configured = isServerConfiguredObj(s);
+                const maxStu = Number(s.maxStudents) || 1500;
                 const stBadge = s.status === 'active' && configured
                     ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Aktif</span>'
                     : (s.status === 'full'
                         ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Penuh</span>'
                         : '<span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold">Standby</span>');
                 return `
-                <div class="p-3.5 rounded-xl border ${isCur ? 'border-purple-400 bg-purple-50/50 dark:bg-purple-950/30' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'} space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-xs text-slate-800 dark:text-white">${esc(s.name)}</span>
-                        ${stBadge}
+                <div class="p-3.5 rounded-xl border ${isCur ? 'border-purple-400 bg-purple-50/50 dark:bg-purple-950/30' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'} space-y-2.5 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-xs text-slate-800 dark:text-white truncate">${esc(s.name)}</span>
+                            ${stBadge}
+                        </div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                            <div>ID Proyek: <code>${esc(configured ? s.firebaseConfig.projectId : '(Belum dikonfigurasi)')}</code></div>
+                            <div>Wilayah: ${esc(s.region || '-')} • Maks: <b>${maxStu.toLocaleString('id-ID')} siswa</b></div>
+                        </div>
+                        <div class="flex items-center gap-1.5 pt-1">
+                            <select onchange="quickChangeServerStatus('${esc(s.id)}', this.value)" class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[10px] font-bold outline-none">
+                                <option value="active" ${s.status === 'active' ? 'selected' : ''}>Status: Aktif</option>
+                                <option value="full" ${s.status === 'full' ? 'selected' : ''}>Status: Penuh</option>
+                                <option value="standby" ${s.status === 'standby' ? 'selected' : ''}>Status: Standby</option>
+                            </select>
+                            <button type="button" onclick="openServerManageModal('${esc(s.id)}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-sky-500 text-[10px] font-bold" title="Edit konfigurasi server"><i class="fa-solid fa-pen"></i></button>
+                            ${s.id !== 'srv1' ? `<button type="button" onclick="deleteManagedServer('${esc(s.id)}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-[10px] font-bold transition-colors" title="Hapus server"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
                     </div>
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                        <div>ID Proyek: <code>${esc(configured ? s.firebaseConfig.projectId : '(Belum diisi di servers.js)')}</code></div>
-                        <div>Wilayah: ${esc(s.region || '-')}</div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
                         ${isCur
                             ? '<span class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[10px] font-extrabold"><i class="fa-solid fa-check mr-1"></i>Sedang Aktif</span>'
                             : (configured && s.status !== 'standby'
                                 ? `<button type="button" onclick="switchOdhengServer('${esc(s.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">Buka Server Ini</button>`
-                                : '<span class="text-[10px] text-slate-400 italic">Aktifkan di servers.js</span>')}
+                                : '<span class="text-[10px] text-slate-400 italic">Isi config &amp; Aktifkan</span>')}
                         ${configured && s.status !== 'standby'
                             ? `<button type="button" onclick="copyServerDirectLink('${esc(s.id)}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold hover:border-indigo-400" title="Salin tautan langsung untuk dibagikan ke sekolah pada server ini"><i class="fa-solid fa-link mr-1"></i>Link Sekolah</button>
-                               <a href="${esc(window.OdhengServer.getUsageUrl(s))}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-bold" title="Cek grafik kuota resmi server ini"><i class="fa-solid fa-fire mr-1"></i>Kuota</a>`
+                               <a href="${esc(getServerUsageUrlSafe(s))}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-bold" title="Cek grafik kuota resmi server ini"><i class="fa-solid fa-fire mr-1"></i>Kuota</a>`
                             : ''}
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        function openServerManageModal(serverId = null) {
+            const list = getManagedServersList();
+            const existing = serverId ? list.find(s => s.id === serverId) : null;
+            const nextNum = list.length + 1;
+
+            document.getElementById('srv-modal-title').innerHTML = existing
+                ? `<i class="fa-solid fa-pen-to-square text-sky-600"></i> Edit Server: ${esc(existing.name)}`
+                : `<i class="fa-solid fa-plus-circle text-sky-600"></i> Tambah Server Firebase Baru`;
+            document.getElementById('srv-edit-orig-id').value = existing ? existing.id : '';
+            document.getElementById('srv-id').value = existing ? existing.id : `srv${nextNum}`;
+            document.getElementById('srv-id').disabled = !!(existing && existing.id === 'srv1');
+            document.getElementById('srv-short').value = existing ? (existing.shortLabel || existing.id.toUpperCase()) : `SRV-${nextNum}`;
+            document.getElementById('srv-status').value = existing ? (existing.status || 'active') : 'active';
+            document.getElementById('srv-name').value = existing ? (existing.name || '') : `Server ${nextNum} — Ekspansi`;
+            document.getElementById('srv-max-students').value = existing ? (Number(existing.maxStudents) || 1500) : 1500;
+            document.getElementById('srv-region').value = existing ? (existing.region || '') : '';
+            document.getElementById('srv-paste-config').value = '';
+
+            const fc = (existing && existing.firebaseConfig) ? existing.firebaseConfig : {};
+            document.getElementById('srv-fb-projectId').value = fc.projectId || '';
+            document.getElementById('srv-fb-apiKey').value = fc.apiKey || '';
+            document.getElementById('srv-fb-authDomain').value = fc.authDomain || '';
+            document.getElementById('srv-fb-storageBucket').value = fc.storageBucket || '';
+            document.getElementById('srv-fb-messagingSenderId').value = fc.messagingSenderId || '';
+            document.getElementById('srv-fb-appId').value = fc.appId || '';
+
+            document.getElementById('modal-server-manage').classList.remove('hidden');
+        }
+
+        function closeServerManageModal() {
+            document.getElementById('modal-server-manage').classList.add('hidden');
+        }
+
+        function parsePastedFirebaseConfig() {
+            const raw = document.getElementById('srv-paste-config')?.value || '';
+            if (!raw.trim()) { showToast('Tempel blok firebaseConfig terlebih dahulu.'); return; }
+            const fields = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+            let found = 0;
+            fields.forEach(k => {
+                const m = raw.match(new RegExp(`["']?${k}["']?\s*:\s*["']([^"']+)["']`));
+                if (m && m[1]) {
+                    const el = document.getElementById('srv-fb-' + k);
+                    if (el) { el.value = m[1].trim(); found++; }
+                }
+            });
+            if (found > 0) showToast(`Berhasil mengisi ${found} kolom konfigurasi Firebase!`);
+            else showToast('Format firebaseConfig tidak dikenali. Pastikan menyalin dari Firebase Console.');
+        }
+
+        async function saveServerManageForm(e) {
+            e.preventDefault();
+            const origId = document.getElementById('srv-edit-orig-id').value;
+            const id = document.getElementById('srv-id').value.trim().toLowerCase();
+            if (!id) { showToast('ID Server wajib diisi.'); return; }
+
+            const list = getManagedServersList();
+            if (!origId && list.some(s => s.id === id)) {
+                showToast(`ID Server "${id}" sudah digunakan.`);
+                return;
+            }
+
+            const newObj = {
+                id,
+                shortLabel: (document.getElementById('srv-short').value || id.toUpperCase()).trim().toUpperCase(),
+                name: document.getElementById('srv-name').value.trim(),
+                region: document.getElementById('srv-region').value.trim() || 'Umum',
+                status: document.getElementById('srv-status').value,
+                maxStudents: parseInt(document.getElementById('srv-max-students').value, 10) || 1500,
+                firebaseConfig: {
+                    apiKey: document.getElementById('srv-fb-apiKey').value.trim(),
+                    authDomain: document.getElementById('srv-fb-authDomain').value.trim(),
+                    projectId: document.getElementById('srv-fb-projectId').value.trim(),
+                    storageBucket: document.getElementById('srv-fb-storageBucket').value.trim(),
+                    messagingSenderId: document.getElementById('srv-fb-messagingSenderId').value.trim(),
+                    appId: document.getElementById('srv-fb-appId').value.trim()
+                }
+            };
+
+            if (origId) {
+                const idx = list.findIndex(s => s.id === origId);
+                if (idx >= 0) list[idx] = newObj;
+                else list.push(newObj);
+            } else {
+                list.push(newObj);
+            }
+
+            await persistManagedServersList(list);
+            closeServerManageModal();
+            renderSuperAdminServers();
+            if (window.OdhengServer) window.OdhengServer.populateSelector('server-select-auth', 'nav-server-pill');
+            showToast(`Server "${newObj.name}" disimpan! Klik "Unduh servers.js" untuk publikasi ke seluruh sekolah.`);
+        }
+
+        async function quickChangeServerStatus(serverId, nextStatus) {
+            const list = getManagedServersList();
+            const target = list.find(s => s.id === serverId);
+            if (!target) return;
+            target.status = nextStatus;
+            await persistManagedServersList(list);
+            renderSuperAdminServers();
+            showToast(`Status ${target.name} diubah ke ${nextStatus.toUpperCase()}.`);
+        }
+
+        function deleteManagedServer(serverId) {
+            if (serverId === 'srv1') { showToast('Server utama (srv1) tidak dapat dihapus.'); return; }
+            openConfirmModal('Hapus Server?', `Hapus konfigurasi server "${serverId}" dari daftar manajemen server?`, async () => {
+                const list = getManagedServersList().filter(s => s.id !== serverId);
+                await persistManagedServersList(list);
+                renderSuperAdminServers();
+                showToast(`Server "${serverId}" dihapus dari daftar.`);
+            });
+        }
+
+        function downloadServersJsFile() {
+            const list = getManagedServersList();
+            const content = `// =========================================================================
+// KONFIGURASI MULTI-SERVER ODHÈNG (Generated dari Super Admin Portal)
+// =========================================================================
+(function (global) {
+    const STORAGE_KEY = 'odheng_active_server_id';
+    const CUSTOM_KEY = 'odheng_custom_servers_v1';
+    const DEFAULT_SERVERS = ${JSON.stringify(list, null, 4)};
+
+    function getAll() {
+        try {
+            const raw = localStorage.getItem(CUSTOM_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            }
+        } catch (e) {}
+        return DEFAULT_SERVERS;
+    }
+
+    function isConfigured(s) {
+        const c = s && s.firebaseConfig;
+        return !!(c && c.apiKey && c.projectId && !String(c.apiKey).includes('GANTI') && !String(c.projectId).includes('GANTI'));
+    }
+
+    function getActive() {
+        const all = getAll();
+        const params = new URLSearchParams(window.location.search);
+        const urlSrv = params.get('server');
+        if (urlSrv) {
+            const foundUrl = all.find(s => s.id === urlSrv && isConfigured(s));
+            if (foundUrl) {
+                try { localStorage.setItem(STORAGE_KEY, foundUrl.id); } catch (e) {}
+                return foundUrl;
+            }
+        }
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            const foundSaved = all.find(s => s.id === saved && isConfigured(s));
+            if (foundSaved) return foundSaved;
+        } catch (e) {}
+        return all.find(s => s.status === 'active' && isConfigured(s)) || all[0];
+    }
+
+    function switchTo(serverId) {
+        const all = getAll();
+        const target = all.find(s => s.id === serverId && isConfigured(s));
+        if (!target) return;
+        try { localStorage.setItem(STORAGE_KEY, target.id); } catch (e) {}
+        const url = new URL(window.location.href);
+        url.searchParams.set('server', target.id);
+        window.location.href = url.toString();
+    }
+
+    function populateSelector(selectId, pillId) {
+        const all = getAll();
+        const cur = getActive();
+        if (pillId) {
+            const pill = document.getElementById(pillId);
+            if (pill && cur) pill.textContent = cur.shortLabel || cur.id.toUpperCase();
+        }
+        if (selectId) {
+            const sel = document.getElementById(selectId);
+            if (sel) {
+                const visible = all.filter(s => isConfigured(s) && s.status !== 'standby');
+                sel.innerHTML = (visible.length ? visible : [cur]).map(s => {
+                    const tag = s.status === 'full' ? ' [Penuh]' : '';
+                    return \`<option value="\${s.id}" \${s.id === cur.id ? 'selected' : ''}>\${s.name}\${tag}</option>\`;
+                }).join('');
+            }
+        }
+    }
+
+    function getDirectLink(page, serverId) {
+        const base = window.location.origin + (page ? '/' + page.replace(/^\//, '') : '');
+        return \`\${base}?server=\${encodeURIComponent(serverId)}\`;
+    }
+
+    function getUsageUrl(s) {
+        const pid = s && s.firebaseConfig && s.firebaseConfig.projectId ? s.firebaseConfig.projectId : 'odheng-8ad21';
+        return \`https://console.firebase.google.com/project/\${pid}/firestore/usage\`;
+    }
+
+    function saveCustomServers(newList) {
+        try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(newList)); } catch (e) {}
+    }
+
+    global.OdhengServer = { getAll, getActive, isConfigured, switchTo, populateSelector, getDirectLink, getUsageUrl, saveCustomServers };
+})(window);
+`;
+            const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'servers.js';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File servers.js berhasil diunduh! Unggah ke Cloudflare Pages / GitHub agar aktif untuk semua sekolah.');
+        }
+
+        async function editSchoolDeclaredCount(schoolId, currentVal) {
+            const input = window.prompt('Masukkan perkiraan jumlah siswa untuk sekolah (NPSN ' + schoolId + '):', String(currentVal || 0));
+            if (input === null) return;
+            const val = Math.max(0, parseInt(input, 10) || 0);
+            try {
+                if (isDemoMode) {
+                    const s = DemoStore.schools.find(x => x.schoolId === schoolId);
+                    if (s) s.declaredStudentCount = val;
+                } else {
+                    await db.collection('schools').doc(schoolId).update({ declaredStudentCount: val });
+                }
+                showToast(`Estimasi jumlah siswa sekolah ${schoolId} diperbarui menjadi ${val}.`);
+                await loadSuperAdminData();
+            } catch (err) {
+                showToast('Gagal memperbarui jumlah siswa: ' + err.message);
+            }
         }
 
         function renderSuperAdminSchools() {
@@ -6852,19 +7309,26 @@ const fallbackFirebaseConfig = {
                 const gCnt = saUsersCache.filter(u => u.schoolId === s.schoolId && (u.role === 'guru' || u.role === 'admin_sekolah')).length;
                 const sCnt = saUsersCache.filter(u => u.schoolId === s.schoolId && u.role === 'siswa').length;
                 const qCnt = saQuizzesCache.filter(q => q.schoolId === s.schoolId).length;
+                const estStu = Number(s.declaredStudentCount) || 0;
                 const isSusp = s.status === 'suspended';
                 return `
                 <tr>
                     <td class="px-4 py-3 font-extrabold text-indigo-600">${esc(s.schoolId)}</td>
                     <td class="px-4 py-3 font-bold">${esc(s.name)}</td>
                     <td class="px-4 py-3">${esc(s.level || '-')}</td>
+                    <td class="px-4 py-3 text-center">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${estStu > 0 ? 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}">
+                            ${estStu > 0 ? estStu.toLocaleString('id-ID') + ' siswa' : 'Belum diisi'}
+                        </span>
+                        <button type="button" onclick="editSchoolDeclaredCount('${esc(s.schoolId)}', ${estStu})" class="ml-1 text-slate-400 hover:text-indigo-600" title="Edit estimasi jumlah siswa"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                    </td>
                     <td class="px-4 py-3 text-center font-semibold">${gCnt} / ${sCnt} / ${qCnt}</td>
                     <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isSusp ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${isSusp ? 'Ditangguhkan' : 'Aktif'}</span></td>
                     <td class="px-4 py-3 text-right">
                         <button type="button" onclick="toggleSchoolSuspend('${s.schoolId}', '${isSusp ? 'active' : 'suspended'}')" class="px-3 py-1 rounded-lg ${isSusp ? 'bg-emerald-600 text-white' : 'bg-red-50 text-red-600'} font-bold text-[11px]">${isSusp ? 'Aktifkan' : 'Tangguhkan'}</button>
                     </td>
                 </tr>`;
-            }).join('') || `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada sekolah terdaftar.</td></tr>`;
+            }).join('') || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Belum ada sekolah terdaftar.</td></tr>`;
         }
 
         async function toggleSchoolSuspend(schoolId, nextStatus) {
