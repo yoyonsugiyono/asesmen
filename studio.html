@@ -794,9 +794,15 @@
                             </select>
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Daftar Kelas Awal (pisahkan koma)</label>
-                        <input type="text" id="qg-sch-classes" value="Kelas 5A, Kelas 5B, Kelas 6A" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Daftar Kelas Awal (pisahkan koma)</label>
+                            <input type="text" id="qg-sch-classes" value="Kelas 5A, Kelas 5B, Kelas 6A" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Jumlah Siswa</label>
+                            <input type="number" id="qg-sch-student-count" min="1" max="20000" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold outline-none focus:border-blue-500" placeholder="Misal: 150">
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="qg-sch-cred-fields">
                         <div>
@@ -4165,6 +4171,8 @@ ${kktpTbl}
             const schoolName = document.getElementById('qg-sch-name').value.trim();
             const level = document.getElementById('qg-sch-level').value;
             const classes = document.getElementById('qg-sch-classes').value.split(',').map(c => c.trim()).filter(Boolean);
+            const declaredStudentCount = parseInt(document.getElementById('qg-sch-student-count')?.value, 10) || 0;
+            if (declaredStudentCount < 1) { showAuthAlert('Masukkan perkiraan jumlah siswa di sekolah Anda (minimal 1).'); return; }
             const actCode = (document.getElementById('qg-sch-activation-code')?.value || '').trim().toUpperCase();
             if (!actCode) { showAuthAlert('Masukkan Kode Aktivasi / Konfirmasi Donasi dari Super Admin.'); return; }
 
@@ -4205,6 +4213,8 @@ ${kktpTbl}
                 const batch = db.batch();
                 batch.set(schoolRef, {
                     schoolId: npsn, name: schoolName, level, status: 'active',
+                    declaredStudentCount,
+                    serverId: activeServer.id || 'srv1',
                     teacherJoinCode, studentJoinCode, proctorPin: 'ODH123',
                     activationCode: actCode,
                     classes: classes.length ? classes : ['Kelas 5A'],
