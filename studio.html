@@ -3208,7 +3208,7 @@ const fallbackFirebaseConfig = {
         function allowDrop(ev) { ev.preventDefault(); ev.currentTarget.classList.add('dragover'); }
         function dragStart(ev, id) { ev.dataTransfer.setData("text", "drag_" + id); }
         function drop(ev) { ev.preventDefault(); ev.currentTarget.classList.remove('dragover'); const el = document.getElementById(ev.dataTransfer.getData("text")); if (el) { (ev.currentTarget.querySelector('.flex-col') || ev.currentTarget).appendChild(el); updateNav(); } }
-        function renderHsPins(qId) { const box = document.getElementById('hs_pins_' + qId); if (!box) return; const arr = hsClicks[qId] || []; box.innerHTML = arr.map((pt, pi) => `<div onclick="event.stopPropagation(); removeHsClick('${qId}',${pi})" style="left:${pt.x}%;top:${pt.y}%;transform:translate(-50%,-50%);" class="absolute z-20 w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-extrabold border-2 border-white shadow-lg flex items-center justify-center cursor-pointer" title="Klik untuk hapus">${pi+1}</div>`).join(''); updateNav(); }
+        function renderHsPins(qId) { const box = document.getElementById('hs_pins_' + qId); if (!box) return; const arr = hsClicks[qId] || []; box.innerHTML = arr.map((pt, pi) => \`<div onclick="event.stopPropagation(); removeHsClick('\${qId}',\${pi})" style="left:\${pt.x}%;top:\${pt.y}%;transform:translate(-50%,-50%);" class="absolute z-20 w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-extrabold border-2 border-white shadow-lg flex items-center justify-center cursor-pointer" title="Klik untuk hapus">\${pi+1}</div>\`).join(''); updateNav(); }
         function clickHsImg(ev, qId, maxP) { const rect = ev.currentTarget.getBoundingClientRect(); const x = Number((((ev.clientX - rect.left)/rect.width)*100).toFixed(1)); const y = Number((((ev.clientY - rect.top)/rect.height)*100).toFixed(1)); if (!hsClicks[qId]) hsClicks[qId] = []; if (maxP === 1) hsClicks[qId] = [{x,y}]; else { if (hsClicks[qId].length >= maxP) hsClicks[qId].shift(); hsClicks[qId].push({x,y}); } renderHsPins(qId); }
         function removeHsClick(qId, idx) { if (hsClicks[qId]) { hsClicks[qId].splice(idx, 1); renderHsPins(qId); } }
         function clearHsClicks(qId) { hsClicks[qId] = []; renderHsPins(qId); }
@@ -3224,18 +3224,18 @@ const fallbackFirebaseConfig = {
             let paths = '';
             pairs.forEach((p, pi) => {
                 const rId = map[p.id];
-                const lCard = wrap.querySelector(`[data-lm-left-card="${p.id}"]`);
+                const lCard = wrap.querySelector(\`[data-lm-left-card="\${p.id}"]\`);
                 if (lCard) lCard.style.borderColor = lmSel[qId] === p.id ? '#f59e0b' : (rId ? LM_COLORS[pi % LM_COLORS.length] : '#e2e8f0');
                 if (!rId) return;
-                const lDot = wrap.querySelector(`[data-lm-left-dot="${p.id}"]`);
-                const rDot = wrap.querySelector(`[data-lm-right-dot="${rId}"]`);
+                const lDot = wrap.querySelector(\`[data-lm-left-dot="\${p.id}"]\`);
+                const rDot = wrap.querySelector(\`[data-lm-right-dot="\${rId}"]\`);
                 if (!lDot || !rDot) return;
                 const lr = lDot.getBoundingClientRect(), rr = rDot.getBoundingClientRect();
                 const x1 = lr.left + lr.width/2 - wr.left, y1 = lr.top + lr.height/2 - wr.top;
                 const x2 = rr.left + rr.width/2 - wr.left, y2 = rr.top + rr.height/2 - wr.top;
                 const cx = (x1 + x2) / 2;
                 const col = LM_COLORS[pi % LM_COLORS.length];
-                paths += `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="3.2" stroke-linecap="round"/>`;
+                paths += \`<path d="M \${x1} \${y1} C \${cx} \${y1}, \${cx} \${y2}, \${x2} \${y2}" fill="none" stroke="\${col}" stroke-width="3.2" stroke-linecap="round"/>\`;
                 rDot.style.background = col;
             });
             wrap.querySelectorAll('[data-lm-right-dot]').forEach(dot => {
@@ -3244,7 +3244,7 @@ const fallbackFirebaseConfig = {
             });
             if (lmDrag && lmDrag.qId === qId) {
                 const cx = (lmDrag.x1 + lmDrag.x2) / 2;
-                paths += `<path d="M ${lmDrag.x1} ${lmDrag.y1} C ${cx} ${lmDrag.y1}, ${cx} ${lmDrag.y2}, ${lmDrag.x2} ${lmDrag.y2}" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round"/>`;
+                paths += \`<path d="M \${lmDrag.x1} \${lmDrag.y1} C \${cx} \${lmDrag.y1}, \${cx} \${lmDrag.y2}, \${lmDrag.x2} \${lmDrag.y2}" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round"/>\`;
             }
             svg.innerHTML = paths;
         }
@@ -3267,7 +3267,7 @@ const fallbackFirebaseConfig = {
         function lmReset(qId) { lmPairs[qId] = {}; lmSel[qId] = null; lmDraw(qId); updateNav(); }
         function lmStartDrag(ev, qId, leftId) {
             const wrap = document.getElementById('lm_wrap_' + qId);
-            const dot = wrap?.querySelector(`[data-lm-left-dot="${leftId}"]`);
+            const dot = wrap?.querySelector(\`[data-lm-left-dot="\${leftId}"]\`);
             if (!wrap || !dot) return;
             const wr = wrap.getBoundingClientRect(), dr = dot.getBoundingClientRect();
             const sx = dr.left + dr.width/2 - wr.left, sy = dr.top + dr.height/2 - wr.top;
