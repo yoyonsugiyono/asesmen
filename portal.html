@@ -1335,7 +1335,10 @@
                 <!-- Password (Hanya saat Tambah Baru) -->
                 <div id="mc-password-wrap">
                     <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Password Awal (Min. 6 Karakter) <span class="text-red-500">*</span></label>
-                    <input type="text" id="mc-password" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm font-mono outline-none focus:border-blue-500" placeholder="Minimal 6 karakter">
+                    <div class="flex gap-2">
+                        <input type="text" id="mc-password" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm font-mono outline-none focus:border-blue-500" placeholder="Minimal 6 karakter (atau klik Acak)">
+                        <button type="button" onclick="document.getElementById('mc-password').value = generateRandomPassword6();" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold shrink-0" title="Buat password acak 6 karakter"><i class="fa-solid fa-shuffle mr-1"></i>Acak</button>
+                    </div>
                 </div>
 
                 <!-- Status Akun -->
@@ -1461,9 +1464,14 @@
                         <h4 class="font-extrabold text-sm text-emerald-900 dark:text-emerald-200"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Proses Import Selesai!</h4>
                         <p id="imp-report-summary" class="text-xs text-emerald-800 dark:text-emerald-300 font-semibold"></p>
                     </div>
-                    <button type="button" onclick="downloadImportReportExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-arrow-down"></i> Unduh Laporan &amp; Kartu Login (.xlsx)
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="imp-btn-print-cards" onclick="closeExcelImportModal(); openParticipantCardModal();" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-id-card"></i> Cetak Kartu Peserta
+                        </button>
+                        <button type="button" onclick="downloadImportReportExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-arrow-down"></i> Unduh Laporan &amp; Kartu Login (.xlsx)
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1738,7 +1746,7 @@
 
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Teks Password di Kartu <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
-                        <input type="text" id="pcard-pass-text" oninput="saveParticipantCardPrefs(); refreshParticipantCardPreview();" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono outline-none focus:border-rose-500" placeholder="Kosong = titik-titik (atau isi misal: siswa123)">
+                        <input type="text" id="pcard-pass-text" oninput="saveParticipantCardPrefs(); refreshParticipantCardPreview();" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono outline-none focus:border-rose-500" placeholder="Kosong = otomatis pakai password hasil import (atau titik-titik)">
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -5364,7 +5372,8 @@ const fallbackFirebaseConfig = {
                 const participantNo = prefix ? `${prefix}-${seqStr}` : seqStr;
                 const loginId = st.nisn ? st.nisn : (st.email || '-');
                 const loginLabel = st.nisn ? 'NISN / Login' : 'Email Login';
-                const passDisplay = passText ? esc(passText) : '........................';
+                const savedInitPass = getSavedInitPasswordLocal(st.uid);
+                const passDisplay = passText ? esc(passText) : (savedInitPass ? esc(savedInitPass) : '........................');
 
                 const kopSection = kopUrl
                     ? `<div style="text-align:center;border-bottom:1.5px solid #0f172a;padding-bottom:3px;margin-bottom:4px;">
@@ -6032,6 +6041,7 @@ const fallbackFirebaseConfig = {
                 } else {
                     await db.collection('users').doc(uid).delete();
                 }
+                removeSavedInitPasswordLocal(uid);
                 showToast('Data pengguna berhasil dihapus dari sekolah.');
                 await loadSchoolUsers();
             } catch (err) {
@@ -6246,6 +6256,7 @@ const fallbackFirebaseConfig = {
                             newUser.assignedSubjects = assignedSubjects;
                         }
                         DemoStore.users.push(newUser);
+                        saveInitPasswordLocal(newUser.uid, password);
                     } else {
                         secApp = firebase.initializeApp(firebaseConfig, 'OdhengManualUser_' + Date.now());
                         const secAuth = secApp.auth();
@@ -6271,6 +6282,7 @@ const fallbackFirebaseConfig = {
                             profileData.assignedSubjects = assignedSubjects;
                         }
                         await secDb.collection('users').doc(cred.user.uid).set(profileData);
+                        saveInitPasswordLocal(cred.user.uid, password);
                         if (isStu && mcPendingPhotoDataUrl && currentSchool?.schoolId) {
                             await OdhengPhotoDB.putPhoto(currentSchool.schoolId, cred.user.uid, mcPendingPhotoDataUrl);
                         }
@@ -6323,6 +6335,50 @@ const fallbackFirebaseConfig = {
         };
 
         // Helper format email baku NISN (100% identik dengan index.html)
+        function generateRandomPassword6() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let gen = '';
+            for (let k = 0; k < 6; k++) gen += chars[Math.floor(Math.random() * chars.length)];
+            return gen;
+        }
+
+        function getInitPassStorageKey() {
+            return `odheng_init_pass_${currentSchool?.schoolId || 'local'}`;
+        }
+
+        function getSavedInitPassMap() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(getInitPassStorageKey()) || '{}');
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) { return {}; }
+        }
+
+        function saveInitPasswordLocal(uid, pass) {
+            if (!uid || !pass) return;
+            try {
+                const map = getSavedInitPassMap();
+                map[String(uid)] = String(pass);
+                localStorage.setItem(getInitPassStorageKey(), JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function getSavedInitPasswordLocal(uid) {
+            if (!uid) return '';
+            const map = getSavedInitPassMap();
+            return map[String(uid)] || '';
+        }
+
+        function removeSavedInitPasswordLocal(uid) {
+            if (!uid) return;
+            try {
+                const map = getSavedInitPassMap();
+                if (String(uid) in map) {
+                    delete map[String(uid)];
+                    localStorage.setItem(getInitPassStorageKey(), JSON.stringify(map));
+                }
+            } catch (e) {}
+        }
+
         function buildNisnEmail(nisn) {
             const cleanNisn = String(nisn || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
             return `${cleanNisn}@siswa.odheng.id`;
@@ -6399,7 +6455,7 @@ const fallbackFirebaseConfig = {
             const ws = XLSX.utils.json_to_sheet(data);
             ws['!cols'] = isStu
                 ? [{ wch: 24 }, { wch: 16 }, { wch: 32 }, { wch: 14 }, { wch: 16 }]
-                : [{ wch: 26 }, { wch: 22 }, { wch: 30 }, { wch: 32 }, { wch: 14 }, { wch: 16 }];
+                : [{ wch: 26 }, { wch: 22 }, { wch: 30 }, { wch: 18 }, { wch: 24 }, { wch: 32 }, { wch: 14 }, { wch: 16 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, isStu ? 'Template_Siswa' : 'Template_Guru');
             XLSX.writeFile(wb, `Template_${isStu ? 'Siswa' : 'Guru'}_ODHENG_${npsn}.xlsx`);
@@ -6473,10 +6529,7 @@ const fallbackFirebaseConfig = {
                 let password = getVal(r, ['password', 'kata sandi', 'sandi', 'pass']);
                 let autoPassword = false;
                 if (!password) {
-                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                    let gen = '';
-                    for (let k = 0; k < 6; k++) gen += chars[Math.floor(Math.random() * chars.length)];
-                    password = gen;
+                    password = generateRandomPassword6();
                     autoPassword = true;
                 }
                 let extra = isStu
@@ -6570,7 +6623,7 @@ const fallbackFirebaseConfig = {
                         ${(r.positions && r.positions.length) ? `<div class="text-[10px] font-semibold text-amber-700 dark:text-amber-300">Jabatan: ${esc(r.positions.join(', '))}</div>` : ''}
                     </td>
                     <td class="px-3 py-2 text-slate-600 dark:text-slate-300">${esc(r.email || '-')}</td>
-                    <td class="px-3 py-2 font-mono text-slate-500">${r.password ? '••••••' : '-'}</td>
+                    <td class="px-3 py-2 font-mono text-slate-500">${r.password ? (r.autoPassword ? `<span class="font-bold text-slate-800 dark:text-slate-100">${esc(r.password)}</span><span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[9px] font-sans font-bold">Otomatis</span>` : '••••••') : '-'}</td>
                     <td class="px-3 py-2 font-semibold">${esc(r.extra || '-')}</td>
                     <td class="px-3 py-2">
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">
@@ -6659,6 +6712,7 @@ const fallbackFirebaseConfig = {
                                 if (row.assignedSubjects && row.assignedSubjects.length) newUser.assignedSubjects = row.assignedSubjects;
                             }
                             DemoStore.users.push(newUser);
+                            saveInitPasswordLocal(newUser.uid, row.password);
                             if (!isStu && row.positions && row.positions.length) await syncHeadmasterToSchoolIfNeeded(row.name, row.nip, row.positions);
                             await sleep(90);
                         } else {
@@ -6683,6 +6737,7 @@ const fallbackFirebaseConfig = {
                                 if (row.assignedSubjects && row.assignedSubjects.length) profileData.assignedSubjects = row.assignedSubjects;
                             }
                             await impDb.collection('users').doc(cred.user.uid).set(profileData);
+                            saveInitPasswordLocal(cred.user.uid, row.password);
                             if (!isStu && row.positions && row.positions.length) await syncHeadmasterToSchoolIfNeeded(row.name, row.nip, row.positions);
                             await impAuth.signOut();
                             await sleep(250); // Jeda aman anti rate-limit Firebase Auth
@@ -6716,6 +6771,7 @@ const fallbackFirebaseConfig = {
                 const invalidSkipped = ExcelImportState.rows.length - validRows.length;
                 document.getElementById('imp-report-summary').textContent = `Berhasil: ${okCount} akun • Gagal: ${failCount} akun${invalidSkipped ? ` • Dilewati (Error Validasi): ${invalidSkipped}` : ''}`;
                 document.getElementById('imp-report-section').classList.remove('hidden');
+                document.getElementById('imp-btn-print-cards')?.classList.toggle('hidden', !isStu || okCount === 0);
                 renderExcelImportPreview();
                 await loadSchoolUsers();
                 showToast(`Import selesai! ${okCount} akun berhasil didaftarkan.`);
