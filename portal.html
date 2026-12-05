@@ -1400,9 +1400,9 @@
                     </div>
                 </div>
 
-                <!-- Opsi Format Email NISN Otomatis (Khusus Siswa — Sinkron index.html) -->
-                <div id="imp-nisn-auto-box" class="hidden p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex flex-wrap items-center justify-between gap-2.5">
-                    <label class="inline-flex items-start gap-2.5 cursor-pointer flex-1 min-w-[220px]">
+                <!-- Opsi Format Email NISN Otomatis & Simpan Password Kartu ke Cloud (Khusus Siswa) -->
+                <div id="imp-nisn-auto-box" class="hidden p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-2.5">
+                    <label class="inline-flex items-start gap-2.5 cursor-pointer w-full">
                         <input type="checkbox" id="imp-nisn-auto-cb" checked onchange="reparseExcelRowsIfLoaded()" class="mt-0.5 w-4 h-4 accent-blue-600 rounded">
                         <div class="text-xs">
                             <div class="font-extrabold text-blue-900 dark:text-blue-200">
@@ -1410,6 +1410,17 @@
                             </div>
                             <p id="imp-nisn-auto-desc" class="text-[11px] text-blue-700/90 dark:text-blue-300/80 mt-0.5">
                                 Jika kolom <b>Email</b> dikosongkan, sistem otomatis membuat email <code>NISN@siswa.odheng.id</code> agar siswa cukup login pakai <b>NISN &amp; Sandi</b> di <code>index.html</code>.
+                            </p>
+                        </div>
+                    </label>
+                    <label class="inline-flex items-start gap-2.5 cursor-pointer w-full pt-2 border-t border-blue-200/70 dark:border-blue-800/70">
+                        <input type="checkbox" id="imp-save-cloud-pass-cb" checked class="mt-0.5 w-4 h-4 accent-emerald-600 rounded">
+                        <div class="text-xs">
+                            <div class="font-extrabold text-emerald-900 dark:text-emerald-200">
+                                <i class="fa-solid fa-cloud-arrow-up mr-1 text-emerald-600"></i> Simpan Password Kartu ke Cloud Sekolah (0 Kuota Tambahan)
+                            </div>
+                            <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5">
+                                Agar password acak tiap siswa otomatis muncul saat <b>Cetak Kartu Peserta</b> dari laptop atau HP mana pun.
                             </p>
                         </div>
                     </label>
@@ -1477,7 +1488,7 @@
 
             <!-- Footer -->
             <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[11px] text-slate-400">Password tidak disimpan dalam teks polos di Firestore (hanya di Firebase Auth).</span>
+                <span class="text-[11px] text-slate-400">Password siswa disimpan lokal &amp; opsional di profil siswa Cloud khusus untuk cetak Kartu Peserta.</span>
                 <div class="flex items-center gap-2">
                     <button type="button" id="imp-btn-cancel" onclick="closeExcelImportModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-bold">Tutup</button>
                     <button type="button" id="imp-btn-start" disabled onclick="startBulkExcelImport()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
@@ -1744,9 +1755,32 @@
                         </div>
                     </div>
 
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Teks Password di Kartu <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
-                        <input type="text" id="pcard-pass-text" oninput="saveParticipantCardPrefs(); refreshParticipantCardPreview();" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono outline-none focus:border-rose-500" placeholder="Kosong = otomatis pakai password hasil import (atau titik-titik)">
+                    <div class="space-y-2">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Teks Password Seragam di Kartu <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
+                            <input type="text" id="pcard-pass-text" oninput="saveParticipantCardPrefs(); refreshParticipantCardPreview();" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono outline-none focus:border-rose-500" placeholder="Kosong = otomatis pakai password unik tiap siswa">
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[10px] font-extrabold uppercase text-amber-800 dark:text-amber-300"><i class="fa-solid fa-key mr-1"></i>Password Unik Siswa</span>
+                                <span id="pcard-pass-stat" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-700">0/0 Siap</span>
+                            </div>
+                            <p class="text-[10px] text-amber-900/80 dark:text-amber-200/80 leading-relaxed">
+                                Jika siswa lama masih tampil <code>....</code>, muat file <b>Laporan_Akun_Siswa (.xlsx)</b> lalu klik <b>Simpan ke Cloud</b> agar tampil di semua perangkat.
+                            </p>
+                            <label class="w-full py-1.5 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5 shadow-sm transition-colors">
+                                <i class="fa-solid fa-file-excel"></i> Muat Password dari Excel Laporan (.xlsx)
+                                <input type="file" id="pcard-excel-pass-input" accept=".xlsx,.xls,.csv" onchange="handleImportCardPasswordsExcel(event)" class="hidden">
+                            </label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="btn-pcard-pass-sync-up" onclick="syncStudentCardPasswordsToCloud()" class="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors" title="Simpan password kartu ke Cloud sekolah (profil siswa)">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Cloud
+                                </button>
+                                <button type="button" id="btn-pcard-pass-sync-down" onclick="pullStudentCardPasswordsFromCloud()" class="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors" title="Muat ulang password kartu terbaru dari Cloud sekolah">
+                                    <i class="fa-solid fa-cloud-arrow-down"></i> Tarik dari Cloud
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -2025,8 +2059,8 @@ const fallbackFirebaseConfig = {
                 { uid: 'demo_super', name: 'Super Admin Platform', email: 'superadmin@odheng.id', role: 'super_admin', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
                 { uid: 'demo_admin', name: 'Budi Santoso, S.Pd.', nip: '198505052024211020', positions: ['Kepala Sekolah', 'Guru Kelas'], email: 'budi@guru.sd.belajar.id', role: 'admin_sekolah', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
                 { uid: 'demo_guru2', name: 'Siti Aminah, S.Pd.', nip: '198804122022212005', positions: ['Guru Mapel', 'Operator Sekolah'], email: 'siti@guru.sd.belajar.id', role: 'guru', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
-                { uid: 'demo_siswa', name: 'Ahmad Pratama', email: 'ahmad@siswa.sd.belajar.id', role: 'siswa', className: 'Kelas 5A', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
-                { uid: 'demo_siswa2', name: 'Nadia Putri', email: 'nadia@siswa.sd.belajar.id', role: 'siswa', className: 'Kelas 5B', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' }
+                { uid: 'demo_siswa', name: 'Ahmad Pratama', nisn: '0012345678', email: '0012345678@siswa.odheng.id', cardPassword: 'DM5A92', role: 'siswa', className: 'Kelas 5A', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' },
+                { uid: 'demo_siswa2', name: 'Nadia Putri', nisn: '0012345679', email: '0012345679@siswa.odheng.id', cardPassword: 'DM5B47', role: 'siswa', className: 'Kelas 5B', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)', status: 'active' }
             ],
             quizzesMeta: [
                 {
@@ -5338,6 +5372,12 @@ const fallbackFirebaseConfig = {
                 const withP = students.filter(s => !!studentPhotosCache[s.uid]).length;
                 pStat.textContent = `${withP}/${students.length} Foto`;
             }
+            const passStat = document.getElementById('pcard-pass-stat');
+            if (passStat) {
+                const manualOverride = (document.getElementById('pcard-pass-text')?.value || '').trim();
+                const withPass = manualOverride ? students.length : students.filter(s => !!getEffectiveCardPassword(s)).length;
+                passStat.textContent = `${withPass}/${students.length} Siap`;
+            }
 
             const schoolName = currentSchool?.name || 'SATUAN PENDIDIKAN';
             const npsn = currentSchool?.schoolId || '-';
@@ -5372,7 +5412,7 @@ const fallbackFirebaseConfig = {
                 const participantNo = prefix ? `${prefix}-${seqStr}` : seqStr;
                 const loginId = st.nisn ? st.nisn : (st.email || '-');
                 const loginLabel = st.nisn ? 'NISN / Login' : 'Email Login';
-                const savedInitPass = getSavedInitPasswordLocal(st.uid);
+                const savedInitPass = getEffectiveCardPassword(st);
                 const passDisplay = passText ? esc(passText) : (savedInitPass ? esc(savedInitPass) : '........................');
 
                 const kopSection = kopUrl
@@ -5647,7 +5687,7 @@ const fallbackFirebaseConfig = {
                     schoolUsersCache = DemoStore.users.filter(u => u.schoolId === currentSchool.schoolId);
                 } else {
                     const snap = await db.collection('users').where('schoolId', '==', currentSchool.schoolId).get();
-                    schoolUsersCache = snap.docs.map(d => d.data());
+                    schoolUsersCache = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
                 }
                 renderSchoolAdminTeachers();
                 renderSchoolAdminStudents();
@@ -6041,7 +6081,8 @@ const fallbackFirebaseConfig = {
                 } else {
                     await db.collection('users').doc(uid).delete();
                 }
-                removeSavedInitPasswordLocal(uid);
+                const _delStu = schoolUsersCache.find(x => x.uid === uid);
+                removeSavedInitPasswordLocal(uid, _delStu?.nisn, _delStu?.email);
                 showToast('Data pengguna berhasil dihapus dari sekolah.');
                 await loadSchoolUsers();
             } catch (err) {
@@ -6249,6 +6290,7 @@ const fallbackFirebaseConfig = {
                         if (isStu) {
                             newUser.nisn = nisn;
                             newUser.className = className;
+                            newUser.cardPassword = password;
                         } else {
                             if (nip) newUser.nip = nip;
                             newUser.positions = positions;
@@ -6256,7 +6298,7 @@ const fallbackFirebaseConfig = {
                             newUser.assignedSubjects = assignedSubjects;
                         }
                         DemoStore.users.push(newUser);
-                        saveInitPasswordLocal(newUser.uid, password);
+                        saveInitPasswordLocal(newUser.uid, password, nisn, email);
                     } else {
                         secApp = firebase.initializeApp(firebaseConfig, 'OdhengManualUser_' + Date.now());
                         const secAuth = secApp.auth();
@@ -6275,6 +6317,7 @@ const fallbackFirebaseConfig = {
                         if (isStu) {
                             profileData.nisn = nisn;
                             profileData.className = className;
+                            profileData.cardPassword = password;
                         } else {
                             if (nip) profileData.nip = nip;
                             profileData.positions = positions;
@@ -6282,7 +6325,7 @@ const fallbackFirebaseConfig = {
                             profileData.assignedSubjects = assignedSubjects;
                         }
                         await secDb.collection('users').doc(cred.user.uid).set(profileData);
-                        saveInitPasswordLocal(cred.user.uid, password);
+                        saveInitPasswordLocal(cred.user.uid, password, nisn, email);
                         if (isStu && mcPendingPhotoDataUrl && currentSchool?.schoolId) {
                             await OdhengPhotoDB.putPhoto(currentSchool.schoolId, cred.user.uid, mcPendingPhotoDataUrl);
                         }
@@ -6353,30 +6396,206 @@ const fallbackFirebaseConfig = {
             } catch (e) { return {}; }
         }
 
-        function saveInitPasswordLocal(uid, pass) {
-            if (!uid || !pass) return;
+        function saveInitPasswordLocal(uid, pass, nisn = '', email = '') {
+            if (!pass) return;
             try {
                 const map = getSavedInitPassMap();
-                map[String(uid)] = String(pass);
+                const cleanPass = String(pass).trim();
+                if (uid) map[String(uid)] = cleanPass;
+                const cleanNisn = String(nisn || '').trim().replace(/\D/g, '');
+                if (cleanNisn) map['nisn:' + cleanNisn] = cleanPass;
+                const cleanEmail = String(email || '').trim().toLowerCase();
+                if (cleanEmail) map['email:' + cleanEmail] = cleanPass;
                 localStorage.setItem(getInitPassStorageKey(), JSON.stringify(map));
             } catch (e) {}
         }
 
-        function getSavedInitPasswordLocal(uid) {
-            if (!uid) return '';
+        function getSavedInitPasswordLocal(uid, nisn = '', email = '') {
             const map = getSavedInitPassMap();
-            return map[String(uid)] || '';
+            if (uid && map[String(uid)]) return map[String(uid)];
+            const cleanNisn = String(nisn || '').trim().replace(/\D/g, '');
+            if (cleanNisn && map['nisn:' + cleanNisn]) return map['nisn:' + cleanNisn];
+            const cleanEmail = String(email || '').trim().toLowerCase();
+            if (cleanEmail && map['email:' + cleanEmail]) return map['email:' + cleanEmail];
+            return '';
         }
 
-        function removeSavedInitPasswordLocal(uid) {
-            if (!uid) return;
+        function getEffectiveCardPassword(st) {
+            if (!st) return '';
+            const localPass = getSavedInitPasswordLocal(st.uid, st.nisn, st.email);
+            if (localPass) return localPass;
+            if (st.cardPassword && String(st.cardPassword).trim()) return String(st.cardPassword).trim();
+            return '';
+        }
+
+        function removeSavedInitPasswordLocal(uid, nisn = '', email = '') {
             try {
                 const map = getSavedInitPassMap();
-                if (String(uid) in map) {
-                    delete map[String(uid)];
-                    localStorage.setItem(getInitPassStorageKey(), JSON.stringify(map));
-                }
+                let changed = false;
+                if (uid && String(uid) in map) { delete map[String(uid)]; changed = true; }
+                const cleanNisn = String(nisn || '').trim().replace(/\D/g, '');
+                if (cleanNisn && ('nisn:' + cleanNisn) in map) { delete map['nisn:' + cleanNisn]; changed = true; }
+                const cleanEmail = String(email || '').trim().toLowerCase();
+                if (cleanEmail && ('email:' + cleanEmail) in map) { delete map['email:' + cleanEmail]; changed = true; }
+                if (changed) localStorage.setItem(getInitPassStorageKey(), JSON.stringify(map));
             } catch (e) {}
+        }
+
+        function handleImportCardPasswordsExcel(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Library SheetJS belum termuat. Periksa koneksi internet Anda.');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    if (!rows.length) {
+                        showToast('File Excel kosong.');
+                        return;
+                    }
+
+                    const getCol = (obj, keys) => {
+                        for (const k of Object.keys(obj)) {
+                            const norm = k.trim().toLowerCase();
+                            if (keys.includes(norm)) return String(obj[k] ?? '').trim();
+                        }
+                        return '';
+                    };
+
+                    const activeStudents = schoolUsersCache.filter(u => u.role === 'siswa');
+                    const byNisn = new Map();
+                    const byEmail = new Map();
+                    const byName = new Map();
+                    activeStudents.forEach(s => {
+                        const dNisn = String(s.nisn || '').replace(/\D/g, '');
+                        if (dNisn) byNisn.set(dNisn, s);
+                        const em = String(s.email || '').trim().toLowerCase();
+                        if (em) byEmail.set(em, s);
+                        const nm = String(s.name || '').trim().toLowerCase();
+                        if (nm) byName.set(nm, s);
+                    });
+
+                    let matched = 0;
+                    let skipped = 0;
+                    rows.forEach(r => {
+                        const pass = getCol(r, ['password awal', 'password', 'kata sandi', 'sandi', 'pass']);
+                        if (!pass || pass === '-' || pass.length < 4) { skipped++; return; }
+                        const nisnRaw = getCol(r, ['nisn (login index.html)', 'nisn', 'nis', 'username', 'nomor induk']);
+                        const emailRaw = getCol(r, ['email login', 'email', 'email (opsional)', 'surel', 'akun']).toLowerCase();
+                        const nameRaw = getCol(r, ['nama lengkap', 'nama', 'nama siswa', 'name']).toLowerCase();
+                        const digitsNisn = nisnRaw.replace(/\D/g, '');
+
+                        const stu = (digitsNisn && byNisn.get(digitsNisn))
+                            || (emailRaw && byEmail.get(emailRaw))
+                            || (digitsNisn && byEmail.get(buildNisnEmail(digitsNisn)))
+                            || (nameRaw && byName.get(nameRaw))
+                            || null;
+
+                        if (stu) {
+                            saveInitPasswordLocal(stu.uid, pass, stu.nisn || digitsNisn, stu.email || emailRaw);
+                            matched++;
+                        } else if (digitsNisn || emailRaw) {
+                            saveInitPasswordLocal('', pass, digitsNisn, emailRaw);
+                            skipped++;
+                        } else {
+                            skipped++;
+                        }
+                    });
+
+                    refreshParticipantCardPreview();
+                    if (matched > 0) {
+                        showToast(`Berhasil memuat ${matched} password siswa! Klik "Simpan ke Cloud" agar tampil di semua perangkat.`);
+                    } else {
+                        showToast('Tidak ada NISN/Email siswa yang cocok dengan file Excel tersebut.');
+                    }
+                } catch (err) {
+                    showToast('Gagal membaca file Excel: ' + (err.message || err));
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function syncStudentCardPasswordsToCloud() {
+            const students = getFilteredCardStudents();
+            const toSync = students
+                .map(s => ({ stu: s, pass: getEffectiveCardPassword(s) }))
+                .filter(x => !!x.pass);
+
+            if (toSync.length === 0) {
+                showToast('Belum ada password unik pada filter kelas ini. Muat dari Excel Laporan (.xlsx) terlebih dahulu.');
+                return;
+            }
+            if (isDemoMode) {
+                toSync.forEach(({ stu, pass }) => {
+                    stu.cardPassword = pass;
+                    const ds = DemoStore.users.find(u => u.uid === stu.uid);
+                    if (ds) ds.cardPassword = pass;
+                });
+                refreshParticipantCardPreview();
+                showToast(`${toSync.length} password kartu tersimpan (Mode Demo).`);
+                return;
+            }
+            if (!db || !currentSchool?.schoolId) {
+                showToast('Koneksi Firebase belum tersedia.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-pcard-pass-sync-up');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...'; }
+
+            try {
+                const CHUNK = 400;
+                for (let i = 0; i < toSync.length; i += CHUNK) {
+                    const slice = toSync.slice(i, i + CHUNK);
+                    const batch = db.batch();
+                    slice.forEach(({ stu, pass }) => {
+                        batch.update(db.collection('users').doc(stu.uid), { cardPassword: pass });
+                    });
+                    await batch.commit();
+                    slice.forEach(({ stu, pass }) => {
+                        stu.cardPassword = pass;
+                    });
+                }
+                refreshParticipantCardPreview();
+                showToast(`Berhasil! ${toSync.length} password kartu tersimpan ke Cloud sekolah.`);
+            } catch (err) {
+                showToast('Gagal menyimpan password ke Cloud: ' + (err.message || err));
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Cloud'; }
+            }
+        }
+
+        async function pullStudentCardPasswordsFromCloud() {
+            if (isDemoMode || !db || !currentSchool?.schoolId) {
+                refreshParticipantCardPreview();
+                showToast('Tarik dari Cloud tersedia pada mode online.');
+                return;
+            }
+            const btn = document.getElementById('btn-pcard-pass-sync-down');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat...'; }
+
+            try {
+                await loadSchoolUsers();
+                let synced = 0;
+                schoolUsersCache.filter(u => u.role === 'siswa' && u.cardPassword).forEach(u => {
+                    saveInitPasswordLocal(u.uid, u.cardPassword, u.nisn, u.email);
+                    synced++;
+                });
+                refreshParticipantCardPreview();
+                showToast(synced > 0 ? `Berhasil memuat ${synced} password kartu siswa dari Cloud!` : 'Belum ada password kartu tersimpan di Cloud sekolah ini.');
+            } catch (err) {
+                showToast('Gagal memuat password dari Cloud: ' + (err.message || err));
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Tarik dari Cloud'; }
+            }
         }
 
         function buildNisnEmail(nisn) {
@@ -6702,9 +6921,11 @@ const fallbackFirebaseConfig = {
                                 status: 'active',
                                 createdAt: Date.now()
                             };
+                            const saveCloudPass = isStu && (document.getElementById('imp-save-cloud-pass-cb')?.checked !== false);
                             if (isStu) {
                                 newUser.className = row.extra;
                                 newUser.nisn = row.nisn || '';
+                                if (saveCloudPass) newUser.cardPassword = row.password;
                             } else {
                                 if (row.nip) newUser.nip = row.nip;
                                 if (row.positions && row.positions.length) newUser.positions = row.positions;
@@ -6712,7 +6933,7 @@ const fallbackFirebaseConfig = {
                                 if (row.assignedSubjects && row.assignedSubjects.length) newUser.assignedSubjects = row.assignedSubjects;
                             }
                             DemoStore.users.push(newUser);
-                            saveInitPasswordLocal(newUser.uid, row.password);
+                            saveInitPasswordLocal(newUser.uid, row.password, row.nisn, row.email);
                             if (!isStu && row.positions && row.positions.length) await syncHeadmasterToSchoolIfNeeded(row.name, row.nip, row.positions);
                             await sleep(90);
                         } else {
@@ -6727,9 +6948,11 @@ const fallbackFirebaseConfig = {
                                 status: 'active',
                                 createdAt: Date.now()
                             };
+                            const saveCloudPass = isStu && (document.getElementById('imp-save-cloud-pass-cb')?.checked !== false);
                             if (isStu) {
                                 profileData.className = row.extra;
                                 profileData.nisn = row.nisn || '';
+                                if (saveCloudPass) profileData.cardPassword = row.password;
                             } else {
                                 if (row.nip) profileData.nip = row.nip;
                                 if (row.positions && row.positions.length) profileData.positions = row.positions;
@@ -6737,7 +6960,7 @@ const fallbackFirebaseConfig = {
                                 if (row.assignedSubjects && row.assignedSubjects.length) profileData.assignedSubjects = row.assignedSubjects;
                             }
                             await impDb.collection('users').doc(cred.user.uid).set(profileData);
-                            saveInitPasswordLocal(cred.user.uid, row.password);
+                            saveInitPasswordLocal(cred.user.uid, row.password, row.nisn, row.email);
                             if (!isStu && row.positions && row.positions.length) await syncHeadmasterToSchoolIfNeeded(row.name, row.nip, row.positions);
                             await impAuth.signOut();
                             await sleep(250); // Jeda aman anti rate-limit Firebase Auth
@@ -6805,7 +7028,7 @@ const fallbackFirebaseConfig = {
             const ws = XLSX.utils.json_to_sheet(reportData);
             ws['!cols'] = isStu
                 ? [{ wch: 11 }, { wch: 24 }, { wch: 14 }, { wch: 20 }, { wch: 32 }, { wch: 14 }, { wch: 14 }, { wch: 13 }, { wch: 26 }]
-                : [{ wch: 12 }, { wch: 26 }, { wch: 32 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 28 }];
+                : [{ wch: 11 }, { wch: 24 }, { wch: 20 }, { wch: 26 }, { wch: 30 }, { wch: 14 }, { wch: 14 }, { wch: 13 }, { wch: 26 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Laporan_Import');
             XLSX.writeFile(wb, `Laporan_Akun_${isStu ? 'Siswa' : 'Guru'}_ODHENG_${currentSchool?.schoolId || 'Sekolah'}.xlsx`);
