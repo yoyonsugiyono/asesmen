@@ -495,7 +495,19 @@
             </div>
 
             <!-- Tab 1: Daftar Nilai & Koreksi Esai -->
-            <div id="anapanel-grades" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+            <div id="anapanel-grades" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div id="ana-grades-toolbar" class="hidden px-4 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+                    <span id="ana-grades-summary" class="font-bold text-slate-600 dark:text-slate-300"></span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-del-sim-subs" onclick="confirmDeleteSimulatedSubmissions()" class="hidden px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/70 dark:hover:bg-amber-900/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 text-[11px] font-bold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-broom"></i> Hapus Data Simulasi
+                        </button>
+                        <button type="button" id="btn-del-all-subs" onclick="confirmDeleteAllSubmissions()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 dark:bg-red-950/60 dark:hover:bg-red-600 text-red-600 dark:text-red-300 hover:text-white border border-red-200 dark:border-red-900 text-[11px] font-bold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-trash-can"></i> Hapus Semua Riwayat
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
                         <tr>
@@ -511,6 +523,7 @@
                     </thead>
                     <tbody id="ana-grades-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                 </table>
+                </div>
             </div>
 
             <!-- Tab 2: Analisis Hasil Ujian -->
@@ -1189,16 +1202,20 @@
     <!-- ==================== MODAL: KONFIRMASI KUSTOM (PENGGANTI confirm()) ==================== -->
     <div id="modal-confirm" class="hidden fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm overflow-hidden p-6 text-center space-y-4">
-            <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-600 flex items-center justify-center mx-auto text-xl">
-                <i class="fa-solid fa-circle-question"></i>
+            <div id="confirm-icon-box" class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-600 flex items-center justify-center mx-auto text-xl">
+                <i id="confirm-icon" class="fa-solid fa-circle-question"></i>
             </div>
             <div>
                 <h3 id="confirm-title" class="font-extrabold text-base text-slate-800 dark:text-white">Konfirmasi</h3>
-                <p id="confirm-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed"></p>
+                <p id="confirm-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed whitespace-pre-line"></p>
+            </div>
+            <div id="confirm-keyword-wrap" class="hidden text-left space-y-1.5 pt-1">
+                <label id="confirm-keyword-label" for="confirm-keyword-input" class="block text-[11px] font-bold text-red-600 dark:text-red-400 text-center">Ketik HAPUS untuk mengonfirmasi:</label>
+                <input type="text" id="confirm-keyword-input" oninput="validateConfirmKeyword()" autocomplete="off" class="w-full rounded-xl border-2 border-red-200 dark:border-red-900 bg-white dark:bg-slate-800 px-3 py-2 text-center text-xs font-extrabold tracking-widest uppercase outline-none focus:border-red-500" placeholder="HAPUS">
             </div>
             <div class="flex justify-center gap-2.5 pt-2">
                 <button type="button" onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold">Batal</button>
-                <button type="button" onclick="closeConfirmModal(true)" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Ya, Lanjutkan</button>
+                <button type="button" id="confirm-btn-ok" onclick="closeConfirmModal(true)" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition-colors">Ya, Lanjutkan</button>
             </div>
         </div>
     </div>
@@ -2249,16 +2266,69 @@ const fallbackFirebaseConfig = {
 
         // Custom Confirm Modal (no window.confirm)
         let confirmCallback = null;
-        function openConfirmModal(title, msg, onConfirm) {
+        let confirmRequiredKeyword = '';
+        function validateConfirmKeyword() {
+            const btnOk = document.getElementById('confirm-btn-ok');
+            if (!btnOk) return;
+            if (!confirmRequiredKeyword) {
+                btnOk.disabled = false;
+                return;
+            }
+            const val = (document.getElementById('confirm-keyword-input')?.value || '').trim().toUpperCase();
+            btnOk.disabled = val !== confirmRequiredKeyword;
+        }
+        function openConfirmModal(title, msg, onConfirm, options = {}) {
+            const isDanger = !!options.danger;
+            const confirmText = options.confirmText || (isDanger ? 'Ya, Hapus Permanen' : 'Ya, Lanjutkan');
+            confirmRequiredKeyword = String(options.requireKeyword || '').trim().toUpperCase();
+
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-msg').textContent = msg;
             confirmCallback = onConfirm;
+
+            const iconBox = document.getElementById('confirm-icon-box');
+            const iconEl = document.getElementById('confirm-icon');
+            const btnOk = document.getElementById('confirm-btn-ok');
+            const kwWrap = document.getElementById('confirm-keyword-wrap');
+            const kwLabel = document.getElementById('confirm-keyword-label');
+            const kwInput = document.getElementById('confirm-keyword-input');
+
+            if (iconBox && iconEl) {
+                iconBox.className = isDanger
+                    ? 'w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto text-xl'
+                    : 'w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-600 flex items-center justify-center mx-auto text-xl';
+                iconEl.className = isDanger ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-question';
+            }
+            if (btnOk) {
+                btnOk.textContent = confirmText;
+                btnOk.className = isDanger
+                    ? 'px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition-colors'
+                    : 'px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition-colors';
+            }
+            if (kwWrap && kwInput) {
+                if (confirmRequiredKeyword) {
+                    if (kwLabel) kwLabel.textContent = `Ketik "${confirmRequiredKeyword}" untuk mengonfirmasi penghapusan:`;
+                    kwInput.value = '';
+                    kwInput.placeholder = confirmRequiredKeyword;
+                    kwWrap.classList.remove('hidden');
+                    setTimeout(() => kwInput.focus(), 60);
+                } else {
+                    kwInput.value = '';
+                    kwWrap.classList.add('hidden');
+                }
+            }
+            validateConfirmKeyword();
             document.getElementById('modal-confirm').classList.remove('hidden');
         }
         function closeConfirmModal(accepted) {
+            if (accepted && confirmRequiredKeyword) {
+                const val = (document.getElementById('confirm-keyword-input')?.value || '').trim().toUpperCase();
+                if (val !== confirmRequiredKeyword) return;
+            }
             document.getElementById('modal-confirm').classList.add('hidden');
             const cb = confirmCallback;
             confirmCallback = null;
+            confirmRequiredKeyword = '';
             if (accepted && typeof cb === 'function') cb();
         }
 
@@ -3249,9 +3319,33 @@ const fallbackFirebaseConfig = {
             renderItemAnalysisTab();
         }
 
+        function updateAnalysisHeaderMeta() {
+            if (!analysisQuiz) return;
+            const id = analysisQuiz.identity || {};
+            const metaEl = document.getElementById('ana-quiz-meta');
+            if (metaEl) {
+                metaEl.textContent = `${id.subject || '-'} • ${id.grade || '-'} • ${(analysisQuiz.questions || []).length} Butir Soal • ${analysisSubs.length} Rekaman Pengerjaan`;
+            }
+        }
+
         function renderGradesTab() {
             const tbody = document.getElementById('ana-grades-tbody');
+            const toolbar = document.getElementById('ana-grades-toolbar');
+            const summaryEl = document.getElementById('ana-grades-summary');
+            const btnDelSim = document.getElementById('btn-del-sim-subs');
             const hasEssay = (analysisQuiz.questions || []).some(q => { const nt = normalizeQType(q.type); return nt === 'uraian' || nt === 'draw_sketch' || nt === 'audio_response'; });
+
+            const simCount = analysisSubs.filter(s => String(s.studentUid || '').startsWith('sim_')).length;
+            if (toolbar) toolbar.classList.toggle('hidden', analysisSubs.length === 0);
+            if (summaryEl) {
+                const realCount = analysisSubs.length - simCount;
+                summaryEl.innerHTML = `<i class="fa-solid fa-clock-rotate-left text-indigo-500 mr-1.5"></i>Total ${analysisSubs.length} riwayat ujian${simCount > 0 ? ` (${realCount} siswa asli, ${simCount} simulasi)` : ''}`;
+            }
+            if (btnDelSim) {
+                btnDelSim.classList.toggle('hidden', simCount === 0);
+                btnDelSim.innerHTML = `<i class="fa-solid fa-broom"></i> Hapus ${simCount} Data Simulasi`;
+            }
+
             if (analysisSubs.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">Belum ada siswa yang mengumpulkan ujian. Klik tombol <b>Simulasi 10 Siswa</b> di atas untuk menguji analisis!</td></tr>`;
                 return;
@@ -3309,12 +3403,148 @@ const fallbackFirebaseConfig = {
                     <td class="px-4 py-3 text-center">${guardBadge}</td>
                     <td class="px-4 py-3 text-right no-print">
                         <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
-                            ${hasEssay ? `<button type="button" onclick="openEssayGradingModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Koreksi Esai</button>` : ''}
-                            ${resetBtnHtml || (!hasEssay ? '<span class="text-slate-400 text-[11px]">Otomatis</span>' : '')}
+                            ${hasEssay ? `<button type="button" onclick="openEssayGradingModal('${esc(s.id)}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Koreksi Manual</button>` : ''}
+                            ${resetBtnHtml}
+                            <button type="button" onclick="confirmDeleteSubmission('${esc(s.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 dark:bg-red-950/60 dark:hover:bg-red-600 text-red-600 dark:text-red-300 hover:text-white border border-red-200 dark:border-red-900 text-[11px] font-bold transition-colors" title="Hapus riwayat ujian siswa ini">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
                         </div>
                     </td>
                 </tr>`;
             }).join('');
+        }
+
+        function confirmDeleteSubmission(subId) {
+            const sub = analysisSubs.find(s => s.id === subId);
+            if (!sub) return;
+            const timeStr = new Date(sub.submittedAt || Date.now()).toLocaleString('id-ID');
+            const isSim = String(sub.studentUid || '').startsWith('sim_');
+            const msg = `Anda akan menghapus riwayat ujian milik:
+
+` +
+                `• Nama: ${sub.studentName} (${sub.studentClass || 'Umum'})
+` +
+                `• Percobaan: Ke-${sub.attemptNumber || 1} • Nilai: ${sub.score ?? 0}
+` +
+                `• Waktu: ${timeStr}
+
+` +
+                `Data nilai & jawaban yang dihapus bersifat permanen dan tidak dapat dikembalikan.${!isSim ? ' Jika seluruh riwayat siswa ini dihapus, siswa dapat mengerjakan ujian kembali.' : ''}`;
+
+            openConfirmModal(
+                'Hapus Riwayat Ujian Siswa?',
+                msg,
+                () => deleteSubmissionsBulk([sub], false),
+                { danger: true, confirmText: 'Ya, Hapus Permanen' }
+            );
+        }
+
+        function confirmDeleteSimulatedSubmissions() {
+            const simSubs = analysisSubs.filter(s => String(s.studentUid || '').startsWith('sim_'));
+            if (!simSubs.length) { showToast('Tidak ada data simulasi pada ujian ini.'); return; }
+            openConfirmModal(
+                'Hapus Semua Data Simulasi?',
+                `Hapus ${simSubs.length} rekaman data simulasi pada ujian ini?
+
+Data riwayat ujian siswa asli TIDAK akan terpengaruh.`,
+                () => deleteSubmissionsBulk(simSubs, false),
+                { danger: true, confirmText: `Hapus ${simSubs.length} Simulasi` }
+            );
+        }
+
+        function confirmDeleteAllSubmissions() {
+            if (!analysisSubs.length) { showToast('Belum ada riwayat ujian untuk dihapus.'); return; }
+            const count = analysisSubs.length;
+            const quizName = analysisQuiz?.quizTitle || 'ujian ini';
+            openConfirmModal(
+                'Hapus SEMUA Riwayat Ujian?',
+                `PERINGATAN: Sebanyak ${count} rekaman riwayat nilai & jawaban siswa pada "${quizName}" akan dihapus secara PERMANEN dari database.
+
+Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
+                () => deleteSubmissionsBulk([...analysisSubs], true),
+                { danger: true, confirmText: `Hapus Semua (${count})`, requireKeyword: 'HAPUS' }
+            );
+        }
+
+        async function deleteSubmissionsBulk(targetSubs, isDeleteAll = false) {
+            if (!Array.isArray(targetSubs) || targetSubs.length === 0 || !analysisQuizId) return;
+            const targetIdSet = new Set(targetSubs.map(s => s.id));
+            const affectedUids = [...new Set(targetSubs.map(s => s.studentUid).filter(uid => uid && !String(uid).startsWith('sim_')))];
+
+            showToast(`Menghapus ${targetSubs.length} riwayat ujian...`);
+            try {
+                if (isDemoMode) {
+                    DemoStore.submissions = DemoStore.submissions.filter(s => !targetIdSet.has(s.id));
+                    analysisSubs = DemoStore.submissions.filter(s => s.quizId === analysisQuizId);
+
+                    affectedUids.forEach(uid => {
+                        const rem = analysisSubs.filter(s => s.studentUid === uid).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+                        const docId = `${analysisQuizId}_${uid}`;
+                        if (rem.length === 0) {
+                            DemoStore.examSessions = DemoStore.examSessions.filter(x => x.id !== docId);
+                        } else {
+                            const ses = DemoStore.examSessions.find(x => x.id === docId);
+                            if (ses) ses.score = rem[0].score ?? 0;
+                        }
+                    });
+                    monitoringSessions = DemoStore.examSessions.filter(s => s.quizId === analysisQuizId);
+                } else {
+                    // Hapus dokumen submissions per batch (maks 400 per batch agar aman dari batas 500 Firestore)
+                    const CHUNK = 400;
+                    for (let i = 0; i < targetSubs.length; i += CHUNK) {
+                        const slice = targetSubs.slice(i, i + CHUNK);
+                        const batch = db.batch();
+                        slice.forEach(s => {
+                            batch.delete(db.collection('submissions').doc(s.id));
+                        });
+                        await batch.commit();
+                    }
+
+                    analysisSubs = analysisSubs.filter(s => !targetIdSet.has(s.id));
+
+                    // Sinkronkan dokumen exam_sessions agar Tab Monitoring Pengawas tetap akurat
+                    if (affectedUids.length > 0) {
+                        try {
+                            for (let i = 0; i < affectedUids.length; i += CHUNK) {
+                                const uidSlice = affectedUids.slice(i, i + CHUNK);
+                                const sesBatch = db.batch();
+                                uidSlice.forEach(uid => {
+                                    const rem = analysisSubs.filter(s => s.studentUid === uid).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+                                    const sesRef = db.collection('exam_sessions').doc(`${analysisQuizId}_${uid}`);
+                                    if (rem.length === 0) {
+                                        sesBatch.delete(sesRef);
+                                    } else {
+                                        sesBatch.set(sesRef, { score: rem[0].score ?? 0, updatedAt: Date.now() }, { merge: true });
+                                    }
+                                });
+                                await sesBatch.commit();
+                            }
+                            monitoringSessions = monitoringSessions.filter(ses => {
+                                if (!affectedUids.includes(ses.studentUid)) return true;
+                                return analysisSubs.some(s => s.studentUid === ses.studentUid);
+                            });
+                        } catch (sesErr) {
+                            console.warn('Sinkronisasi exam_sessions setelah hapus riwayat:', sesErr.message);
+                        }
+                    }
+                }
+
+                updateAnalysisHeaderMeta();
+                renderAllAnalysisTabs();
+                if (!document.getElementById('anapanel-monitoring')?.classList.contains('hidden')) {
+                    renderMonitoringTab();
+                }
+                showToast(
+                    isDeleteAll
+                        ? `Seluruh ${targetSubs.length} riwayat ujian berhasil dihapus.`
+                        : `${targetSubs.length} riwayat ujian berhasil dihapus.`
+                );
+            } catch (err) {
+                const hint = (err.code === 'permission-denied' || String(err.message || '').includes('permissions'))
+                    ? 'Izin hapus ditolak Firestore Rules. Pastikan Guru/Admin diizinkan delete pada koleksi submissions.'
+                    : (err.message || err);
+                showToast('Gagal menghapus riwayat ujian: ' + hint);
+            }
         }
 
         function confirmResetStudentAttempt(studentUid, studentName) {
@@ -3479,9 +3709,21 @@ const fallbackFirebaseConfig = {
                     await db.collection('submissions').doc(gradingSubId).update(patch);
                 }
                 Object.assign(sub, patch);
+                // Sinkronkan skor terbaru ke exam_sessions agar Tab Monitoring ikut terbarui
+                if (sub.studentUid && !String(sub.studentUid).startsWith('sim_')) {
+                    const sesDocId = `${analysisQuizId}_${sub.studentUid}`;
+                    if (isDemoMode) {
+                        const ses = DemoStore.examSessions.find(x => x.id === sesDocId);
+                        if (ses) ses.score = newScore;
+                    } else {
+                        try {
+                            await db.collection('exam_sessions').doc(sesDocId).set({ score: newScore, updatedAt: Date.now() }, { merge: true });
+                        } catch (_) {}
+                    }
+                }
                 closeEssayModal();
                 renderAllAnalysisTabs();
-                showToast(`Nilai esai ${sub.studentName} disimpan! Nilai akhir terbaru: ${newScore}.`);
+                showToast(`Nilai koreksi manual ${sub.studentName} disimpan! Nilai akhir terbaru: ${newScore}.`);
             } catch (err) {
                 showToast('Gagal menyimpan koreksi esai: ' + err.message);
             }
