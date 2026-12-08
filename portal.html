@@ -424,6 +424,9 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kelola status ujian aktif/draft, koreksi manual esai, serta analisis hasil &amp; butir soal.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openBulkTitleModal('school')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors" title="Rapikan judul paket soal lama secara massal dengan pratinjau">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Rapikan Judul Massal
+                    </button>
                     <button type="button" onclick="openExamScheduleView()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
                         <i class="fa-solid fa-calendar-days"></i> Jadwal Ujian &amp; Pengawas
                     </button>
@@ -990,19 +993,29 @@
             </div>
 
             <!-- Tab Bank Kuis Global -->
-            <div id="sapanel-quizzes" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                        <tr>
-                            <th class="px-4 py-3">Judul Kuis</th>
-                            <th class="px-4 py-3">Sekolah</th>
-                            <th class="px-4 py-3">Mapel / Soal</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="sa-quizzes-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-                </table>
+            <div id="sapanel-quizzes" class="hidden space-y-3">
+                <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <i class="fa-solid fa-layer-group text-purple-600 mr-1.5"></i>Kelola &amp; Standardisasi Judul Bank Kuis Lintas Sekolah
+                    </span>
+                    <button type="button" onclick="openBulkTitleModal('global')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Rapikan Judul Global (Massal)
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3">Judul Kuis</th>
+                                <th class="px-4 py-3">Sekolah</th>
+                                <th class="px-4 py-3">Mapel / Soal</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sa-quizzes-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Tab Kode Aktivasi (Konfirmasi Donasi Seikhlasnya) -->
@@ -1974,6 +1987,92 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: RAPIKAN JUDUL PAKET SOAL MASSAL ==================== -->
+    <div id="modal-bulk-title" class="hidden fixed inset-0 z-[175] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-amber-50/90 dark:bg-amber-950/40">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm sm:text-base text-amber-900 dark:text-amber-200 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i>
+                        <span>Rapikan Judul Paket Soal Massal</span>
+                        <span id="bt-scope-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-200">Sekolah</span>
+                    </h3>
+                    <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                        Pola baku: <b>[Singkatan Ujian] [Semester 1/2] [Mapel Singkat] [Kelas]</b>. Tinjau dan edit usulan judul sebelum disimpan ke Firebase.
+                    </p>
+                </div>
+                <button type="button" id="bt-btn-close-x" onclick="closeBulkTitleModal()" class="text-slate-400 hover:text-red-500 p-1 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
+                <!-- Loading State -->
+                <div id="bt-loading" class="py-12 text-center space-y-3">
+                    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-amber-500"></i>
+                    <p id="bt-loading-text" class="text-xs font-bold text-slate-600 dark:text-slate-300">Memindai paket soal &amp; membaca identitas semester...</p>
+                </div>
+
+                <!-- Content State -->
+                <div id="bt-content" class="hidden space-y-4">
+                    <!-- Controls Bar -->
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="bt-summary-pill" class="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold">0 dipilih</span>
+                            <button type="button" onclick="bulkTitleSelectPreset('changed')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200">Hanya yang Berubah</button>
+                            <button type="button" onclick="bulkTitleSelectPreset('all')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200">Pilih Semua</button>
+                            <button type="button" onclick="bulkTitleSelectPreset('none')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-semibold text-slate-500 dark:text-slate-400">Kosongkan</button>
+                        </div>
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 font-bold cursor-pointer">
+                            <input type="checkbox" id="bt-sync-subs" checked class="w-4 h-4 accent-emerald-600 rounded">
+                            <span>Samakan juga judul pada Riwayat Nilai Siswa (<code>submissions</code>)</span>
+                        </label>
+                    </div>
+
+                    <!-- Preview Table -->
+                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto max-h-[46vh]">
+                        <table class="w-full text-left text-xs min-w-[760px]">
+                            <thead class="bg-slate-50 dark:bg-slate-800/90 text-slate-500 uppercase font-bold sticky top-0 z-10 border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="px-3 py-2.5 w-10 text-center">Pilih</th>
+                                    <th class="px-3 py-2.5 w-[36%]">Judul Lama &amp; Identitas</th>
+                                    <th class="px-3 py-2.5">Judul Baru (Bisa Diedit)</th>
+                                    <th class="px-3 py-2.5 w-32 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bt-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Saving Progress -->
+                <div id="bt-progress" class="hidden p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2.5">
+                    <div class="flex items-center justify-between text-xs font-bold text-indigo-900 dark:text-indigo-200">
+                        <span id="bt-progress-text"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan pembaruan judul...</span>
+                        <span id="bt-progress-pct">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-indigo-200/70 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="bt-progress-bar" class="h-full bg-indigo-600 transition-all duration-200 rounded-full" style="width: 0%"></div>
+                    </div>
+                    <p id="bt-progress-detail" class="text-[11px] text-indigo-700 dark:text-indigo-300">Mohon jangan tutup jendela ini sampai proses selesai.</p>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                    <i class="fa-solid fa-shield-check text-emerald-500 mr-1"></i> Hanya paket yang dicentang yang ditulis ke Firestore (hemat kuota).
+                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="bt-btn-cancel" onclick="closeBulkTitleModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-bold">Batal</button>
+                    <button type="button" id="bt-btn-save" disabled onclick="executeBulkTitleSave()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 text-white text-xs font-extrabold shadow-sm transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan (<span id="bt-btn-count">0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] px-5 py-3 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 max-w-[90vw] text-center no-print"></div>
 
@@ -2082,7 +2181,7 @@ const fallbackFirebaseConfig = {
             quizzesMeta: [
                 {
                     id: 'demo_quiz_1', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)',
-                    title: 'SAS IPAS & Matematika — Ekosistem dan Pecahan',
+                    title: 'SAS 1 IPAS Kelas 5',
                     subject: 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', grade: 'Kelas 5',
                     examType: 'Sumatif Akhir Semester (SAS)', date: '21 Nov 2026', timestamp: Date.now(),
                     questionCount: 7, status: 'aktif', targetClasses: [],
@@ -2091,7 +2190,7 @@ const fallbackFirebaseConfig = {
             ],
             quizzesData: {
                 demo_quiz_1: {
-                    quizTitle: 'SAS IPAS & Matematika — Ekosistem dan Pecahan',
+                    quizTitle: 'SAS 1 IPAS Kelas 5',
                     quizDesc: 'Jawablah 7 tipe soal berikut dengan teliti.',
                     identity: {
                         schoolName: 'SDN 01 Nusantara (Demo)', teacherName: 'Budi Santoso, S.Pd.',
@@ -2183,6 +2282,83 @@ const fallbackFirebaseConfig = {
         // =========================================================================
         function esc(s) {
             return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function getShortSubjectName(subject = '') {
+            const subjectMap = {
+                'Pendidikan Agama Islam dan Budi Pekerti': 'PAI',
+                'Pendidikan Agama Kristen dan Budi Pekerti': 'PAK Kristen',
+                'Pendidikan Agama Katolik dan Budi Pekerti': 'PAK Katolik',
+                'Pendidikan Agama Buddha dan Budi Pekerti': 'PA Buddha',
+                'Pendidikan Agama Hindu dan Budi Pekerti': 'PA Hindu',
+                'Pendidikan Agama Khonghucu dan Budi Pekerti': 'PA Khonghucu',
+                'Pendidikan Pancasila': 'Pancasila',
+                'Bahasa Indonesia': 'B. Indonesia',
+                'Bahasa Inggris': 'B. Inggris',
+                'Ilmu Pengetahuan Alam dan Sosial (IPAS)': 'IPAS',
+                'Ilmu Pengetahuan Alam (IPA)': 'IPA',
+                'Ilmu Pengetahuan Sosial (IPS)': 'IPS',
+                'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)': 'PJOK',
+                'Koding dan Kecerdasan Artifisial': 'Koding & KA',
+                'Matematika Tingkat Lanjut': 'Matematika TL',
+                'Bahasa Indonesia Tingkat Lanjut': 'B. Indonesia TL',
+                'Bahasa Inggris Tingkat Lanjut': 'B. Inggris TL',
+                'Prakarya dan Kewirausahaan': 'PKWU',
+                'Dasar-Dasar Program Keahlian (SMK)': 'DDPK',
+                'Projek IPAS (SMK)': 'Projek IPAS',
+                'Konsentrasi Keahlian (SMK)': 'Kejuruan'
+            };
+            const clean = String(subject || '').trim();
+            if (!clean) return '';
+            if (subjectMap[clean]) return subjectMap[clean];
+            const paren = clean.match(/\(([^)]+)\)/);
+            if (paren && paren[1].length <= 12) return paren[1].trim();
+            return clean;
+        }
+
+        function formatQuizDropdownLabel(q) {
+            const title = String(q?.title || '').trim();
+            const subj = String(q?.subject || '').trim();
+            if (!subj) return title;
+            const shortSubj = getShortSubjectName(subj);
+            const tLow = title.toLowerCase();
+            const baseSubj = subj.split('(')[0].trim().toLowerCase();
+            if (tLow.includes(shortSubj.toLowerCase()) || (baseSubj && tLow.includes(baseSubj))) {
+                return title;
+            }
+            return `${title} (${shortSubj})`;
+        }
+
+        function buildShortQuizTitle({ examType = '', semester = '', subject = '', grade = '', topic = '' } = {}) {
+            const examMap = {
+                'Sumatif Akhir Semester (SAS)': 'SAS',
+                'Sumatif Tengah Semester (STS)': 'STS',
+                'Sumatif Akhir Tahun (SAT)': 'SAT',
+                'Sumatif Akhir Jenjang (SAJ)': 'SAJ',
+                'Penilaian Sumatif Akhir Jenjang (PSAJ)': 'PSAJ',
+                'Sumatif Lingkup Materi': 'SLM',
+                'Sumatif Harian': 'SH',
+                'Asesmen Formatif': 'Formatif',
+                'Try Out': 'TO'
+            };
+            const cleanExam = String(examType || '').trim();
+            const shortExam = examMap[cleanExam] || (cleanExam.match(/\(([^)]+)\)/)?.[1]) || cleanExam;
+
+            const semStr = String(semester || '').trim();
+            const semNum = (semStr.match(/[12]/)?.[0]) || (/ganjil|gasal/i.test(semStr) ? '1' : (/genap/i.test(semStr) ? '2' : ''));
+
+            const shortSubj = getShortSubjectName(subject);
+            const shortGrade = String(grade || '').trim();
+
+            let base = [shortExam, semNum, shortSubj, shortGrade].filter(Boolean).join(' ');
+
+            const needTopic = ['SH', 'SLM', 'Formatif'].includes(shortExam);
+            if (needTopic && topic) {
+                const cleanTopic = String(topic).split(/[.,;\n]/)[0].trim().split(/\s+/).slice(0, 3).join(' ');
+                if (cleanTopic) base += ` — ${cleanTopic}`;
+            }
+
+            return base || 'Paket Asesmen';
         }
 
         function getNipLabel(rawNip) {
@@ -2859,8 +3035,8 @@ const fallbackFirebaseConfig = {
                                     Ubah ke ${isActive ? 'Draft' : 'Aktif'}
                                 </button>
                             </div>
-                            <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">${esc(m.title)}</h4>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(m.subject || '-')} • ${m.questionCount || 0} Soal</p>
+                            <h4 class="font-extrabold text-sm text-slate-800 dark:text-white leading-snug line-clamp-2" title="${esc(m.title)}">${esc(m.title)}</h4>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${esc(getShortSubjectName(m.subject) || '-')}${m.semester ? ' • Sem. ' + esc(m.semester) : ''} • ${m.questionCount || 0} Soal</p>
                             <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-solid fa-users mr-1"></i> Target: ${esc(tcLabel)}</p>
                             ${schedTxt}
                             <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2 text-[11px]">
@@ -4756,7 +4932,7 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
             const quizOpts = (selectedId) => {
                 let html = `<option value="">-- Tanpa Tautan Kuis (Manual) --</option>`;
                 scheduleQuizzesCache.forEach(q => {
-                    const label = `${q.title}${q.subject ? ' (' + q.subject + ')' : ''}`;
+                    const label = formatQuizDropdownLabel(q);
                     html += `<option value="${esc(q.id)}" ${q.id === selectedId ? 'selected' : ''}>${esc(label)}</option>`;
                 });
                 return html;
@@ -7905,7 +8081,7 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                 <tr>
                     <td class="px-4 py-3 font-bold">${esc(q.title)}</td>
                     <td class="px-4 py-3">${esc(q.schoolName || q.schoolId)}</td>
-                    <td class="px-4 py-3">${esc(q.subject || '-')} (${q.questionCount || 0} Soal)</td>
+                    <td class="px-4 py-3">${esc(getShortSubjectName(q.subject) || '-')}${q.semester ? ' • Sem. ' + esc(q.semester) : ''} (${q.questionCount || 0} Soal)</td>
                     <td class="px-4 py-3 uppercase text-[10px] font-bold">${esc(q.status || 'aktif')}</td>
                     <td class="px-4 py-3 text-right space-x-1.5">
                         <button type="button" onclick="openAnalysisView('${q.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold text-[11px]">Analisis</button>
@@ -8025,6 +8201,405 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                     await loadSuperAdminData();
                 } catch (err) { showToast('Gagal menghapus kuis: ' + err.message); }
             });
+        }
+
+        // =========================================================================
+        // 9B. PERAPI JUDUL PAKET SOAL MASSAL (MIGRASI DATA LAMA + SYNC SUBMISSIONS)
+        // =========================================================================
+        const PORTAL_CHUNK_CHAR_LIMIT = 700000;
+        const BulkTitleState = {
+            scope: 'school',
+            isRunning: false,
+            rows: []
+        };
+
+        async function saveQuizObjectById(quizId, quizObj) {
+            if (isDemoMode) {
+                DemoStore.quizzesData[quizId] = JSON.parse(JSON.stringify(quizObj));
+                return;
+            }
+            const rawJSON = JSON.stringify(quizObj);
+            const compressed = LZString.compressToUTF16(rawJSON);
+            const oldSnap = await db.collection('quizzes_data').doc(quizId).get();
+            const oldChunkCount = oldSnap.exists ? (Number(oldSnap.data().chunkCount) || 1) : 1;
+
+            if (compressed.length <= PORTAL_CHUNK_CHAR_LIMIT) {
+                const batch = db.batch();
+                batch.set(db.collection('quizzes_data').doc(quizId), {
+                    compressed,
+                    chunkCount: 1,
+                    isChunked: false,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                for (let i = 0; i < (oldChunkCount > 1 ? oldChunkCount : 0); i++) {
+                    batch.delete(db.collection('quizzes_chunks').doc(`${quizId}_${i}`));
+                }
+                await batch.commit();
+            } else {
+                const totalChunks = Math.ceil(compressed.length / PORTAL_CHUNK_CHAR_LIMIT);
+                const batch = db.batch();
+                batch.set(db.collection('quizzes_data').doc(quizId), {
+                    compressed: '',
+                    chunkCount: totalChunks,
+                    isChunked: true,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                for (let i = 0; i < totalChunks; i++) {
+                    batch.set(db.collection('quizzes_chunks').doc(`${quizId}_${i}`), {
+                        quizId,
+                        index: i,
+                        data: compressed.slice(i * PORTAL_CHUNK_CHAR_LIMIT, (i + 1) * PORTAL_CHUNK_CHAR_LIMIT)
+                    });
+                }
+                for (let i = totalChunks; i < oldChunkCount; i++) {
+                    batch.delete(db.collection('quizzes_chunks').doc(`${quizId}_${i}`));
+                }
+                await batch.commit();
+            }
+        }
+
+        function setBulkTitleLock(locked) {
+            BulkTitleState.isRunning = locked;
+            ['bt-btn-close-x', 'bt-btn-cancel', 'bt-btn-save', 'bt-sync-subs'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = locked;
+            });
+        }
+
+        function closeBulkTitleModal() {
+            if (BulkTitleState.isRunning) {
+                showToast('Proses sedang berjalan, tunggu hingga selesai.');
+                return;
+            }
+            document.getElementById('modal-bulk-title').classList.add('hidden');
+            BulkTitleState.rows = [];
+        }
+
+        async function openBulkTitleModal(scope = 'school') {
+            BulkTitleState.scope = scope === 'global' ? 'global' : 'school';
+            BulkTitleState.rows = [];
+
+            const modal = document.getElementById('modal-bulk-title');
+            const badge = document.getElementById('bt-scope-badge');
+            const loading = document.getElementById('bt-loading');
+            const loadingText = document.getElementById('bt-loading-text');
+            const content = document.getElementById('bt-content');
+            const prog = document.getElementById('bt-progress');
+
+            badge.textContent = BulkTitleState.scope === 'global' ? 'Global (Semua Sekolah)' : (currentSchool?.name || 'Sekolah');
+            loading.classList.remove('hidden');
+            content.classList.add('hidden');
+            prog.classList.add('hidden');
+            loadingText.textContent = 'Mengambil daftar paket soal dari database...';
+            modal.classList.remove('hidden');
+            setBulkTitleLock(true);
+
+            try {
+                let metas = [];
+                if (BulkTitleState.scope === 'global') {
+                    if (isDemoMode) {
+                        metas = [...DemoStore.quizzesMeta];
+                    } else if (saQuizzesCache.length > 0) {
+                        metas = [...saQuizzesCache];
+                    } else {
+                        const snap = await db.collection('quizzes_meta').get();
+                        metas = snap.docs.map(d => d.data());
+                    }
+                } else {
+                    if (isDemoMode) {
+                        metas = DemoStore.quizzesMeta.filter(q => q.schoolId === currentUser.schoolId);
+                    } else {
+                        const snap = await db.collection('quizzes_meta').where('schoolId', '==', currentUser.schoolId).get();
+                        metas = snap.docs.map(d => d.data());
+                    }
+                    metas = metas.filter(m => canTeacherViewQuiz(m, currentUser));
+                }
+
+                metas.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                if (metas.length === 0) {
+                    loading.classList.add('hidden');
+                    content.classList.remove('hidden');
+                    document.getElementById('bt-tbody').innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Belum ada paket soal untuk dirapikan.</td></tr>`;
+                    updateBulkTitleSummary();
+                    return;
+                }
+
+                // Baca quizzes_data secara bertahap (4 paralel) untuk mengambil semester & identitas lengkap
+                const rows = [];
+                const CONCURRENCY = 4;
+                let done = 0;
+                for (let i = 0; i < metas.length; i += CONCURRENCY) {
+                    const slice = metas.slice(i, i + CONCURRENCY);
+                    const loadedSlice = await Promise.all(slice.map(async (m) => {
+                        let quizObj = null;
+                        try { quizObj = await loadQuizObjectById(m.id); } catch (_) {}
+                        done++;
+                        loadingText.textContent = `Memindai ${done} / ${metas.length} paket soal & membaca data semester...`;
+
+                        const idObj = quizObj?.identity || {};
+                        const examType = idObj.examType || m.examType || '';
+                        const semester = idObj.semester || m.semester || '';
+                        const subject = idObj.subject || m.subject || '';
+                        const grade = idObj.grade || m.grade || '';
+                        const topic = idObj.topic || '';
+
+                        const oldTitle = String(m.title || quizObj?.quizTitle || '').trim();
+                        const suggested = buildShortQuizTitle({ examType, semester, subject, grade, topic });
+                        const titleChanged = suggested !== oldTitle;
+                        const semesterMissing = !m.semester && !!semester;
+                        const dataTitleMismatch = !!(quizObj && String(quizObj.quizTitle || '').trim() !== suggested);
+
+                        return {
+                            id: m.id,
+                            meta: m,
+                            quizObj,
+                            schoolLabel: m.schoolName || m.schoolId || '',
+                            oldTitle,
+                            suggestedTitle: suggested,
+                            newTitle: suggested,
+                            detectedSemester: semester,
+                            examType,
+                            subject,
+                            grade,
+                            titleChanged,
+                            semesterMissing,
+                            dataTitleMismatch,
+                            checked: titleChanged || semesterMissing || dataTitleMismatch
+                        };
+                    }));
+                    rows.push(...loadedSlice);
+                }
+
+                BulkTitleState.rows = rows;
+                loading.classList.add('hidden');
+                content.classList.remove('hidden');
+                renderBulkTitleTable();
+            } catch (err) {
+                loading.classList.add('hidden');
+                content.classList.remove('hidden');
+                document.getElementById('bt-tbody').innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-red-500 font-bold">Gagal memindai paket soal: ${esc(err.message)}</td></tr>`;
+            } finally {
+                setBulkTitleLock(false);
+                updateBulkTitleSummary();
+            }
+        }
+
+        function renderBulkTitleTable() {
+            const tbody = document.getElementById('bt-tbody');
+            const isGlobal = BulkTitleState.scope === 'global';
+            if (!BulkTitleState.rows.length) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Tidak ada paket soal ditemukan.</td></tr>`;
+                updateBulkTitleSummary();
+                return;
+            }
+
+            tbody.innerHTML = BulkTitleState.rows.map((r, idx) => {
+                const isTitleDiff = r.newTitle.trim() !== r.oldTitle.trim();
+                const needsSem = !r.meta.semester && !!r.detectedSemester;
+                let badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">Sudah Rapi</span>`;
+                if (isTitleDiff) {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">Ubah Judul</span>`;
+                } else if (needsSem) {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold">Sync Semester</span>`;
+                } else if (r.dataTitleMismatch) {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">Sinkron Data</span>`;
+                }
+
+                const metaLine = [
+                    isGlobal ? r.schoolLabel : '',
+                    r.detectedSemester ? `Sem. ${r.detectedSemester}` : 'Sem. -',
+                    getShortSubjectName(r.subject),
+                    r.grade
+                ].filter(Boolean).join(' • ');
+
+                return `
+                <tr class="${r.checked ? 'bg-amber-50/40 dark:bg-amber-950/15' : ''} hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="px-3 py-2.5 text-center">
+                        <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="onBulkTitleCheck(${idx}, this.checked)" class="w-4 h-4 accent-amber-600 rounded cursor-pointer">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <div class="font-bold text-slate-700 dark:text-slate-200 leading-snug break-words">${esc(r.oldTitle || '(Tanpa Judul)')}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${esc(metaLine)}</div>
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" value="${esc(r.newTitle)}" oninput="onBulkTitleEdit(${idx}, this.value)" class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-amber-500" placeholder="Judul baru...">
+                            <button type="button" onclick="resetBulkTitleRow(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-950 text-slate-500 hover:text-amber-700 text-[11px]" title="Kembalikan ke usulan otomatis (${esc(r.suggestedTitle)})">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="px-3 py-2.5 text-center" id="bt-status-${idx}">${badgeHtml}</td>
+                </tr>`;
+            }).join('');
+            updateBulkTitleSummary();
+        }
+
+        function onBulkTitleCheck(idx, checked) {
+            if (!BulkTitleState.rows[idx]) return;
+            BulkTitleState.rows[idx].checked = !!checked;
+            updateBulkTitleSummary();
+        }
+
+        function onBulkTitleEdit(idx, val) {
+            const r = BulkTitleState.rows[idx];
+            if (!r) return;
+            r.newTitle = val;
+            if (val.trim() !== r.oldTitle.trim() && !r.checked) {
+                r.checked = true;
+                const rowEl = document.getElementById(`bt-status-${idx}`)?.closest('tr');
+                const cb = rowEl?.querySelector('input[type="checkbox"]');
+                if (cb) cb.checked = true;
+            }
+            const stEl = document.getElementById(`bt-status-${idx}`);
+            if (stEl) {
+                const isDiff = val.trim() !== r.oldTitle.trim();
+                stEl.innerHTML = isDiff
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">Ubah Judul</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">Sama</span>`;
+            }
+            updateBulkTitleSummary();
+        }
+
+        function resetBulkTitleRow(idx) {
+            const r = BulkTitleState.rows[idx];
+            if (!r) return;
+            r.newTitle = r.suggestedTitle;
+            r.checked = (r.suggestedTitle !== r.oldTitle) || r.semesterMissing || r.dataTitleMismatch;
+            renderBulkTitleTable();
+        }
+
+        function bulkTitleSelectPreset(mode) {
+            BulkTitleState.rows.forEach(r => {
+                if (mode === 'all') r.checked = true;
+                else if (mode === 'none') r.checked = false;
+                else r.checked = (r.newTitle.trim() !== r.oldTitle.trim()) || r.semesterMissing || r.dataTitleMismatch;
+            });
+            renderBulkTitleTable();
+        }
+
+        function updateBulkTitleSummary() {
+            const total = BulkTitleState.rows.length;
+            const selected = BulkTitleState.rows.filter(r => r.checked && r.newTitle.trim()).length;
+            const pill = document.getElementById('bt-summary-pill');
+            const cnt = document.getElementById('bt-btn-count');
+            const btnSave = document.getElementById('bt-btn-save');
+            if (pill) pill.textContent = `${selected} / ${total} paket dipilih`;
+            if (cnt) cnt.textContent = String(selected);
+            if (btnSave && !BulkTitleState.isRunning) btnSave.disabled = selected === 0;
+        }
+
+        async function executeBulkTitleSave() {
+            const targets = BulkTitleState.rows.filter(r => r.checked && r.newTitle.trim());
+            if (targets.length === 0) {
+                showToast('Pilih minimal 1 paket soal untuk dirapikan.');
+                return;
+            }
+
+            const syncSubs = document.getElementById('bt-sync-subs')?.checked !== false;
+            const progBox = document.getElementById('bt-progress');
+            const progBar = document.getElementById('bt-progress-bar');
+            const progPct = document.getElementById('bt-progress-pct');
+            const progTxt = document.getElementById('bt-progress-text');
+            const progDet = document.getElementById('bt-progress-detail');
+
+            progBox.classList.remove('hidden');
+            setBulkTitleLock(true);
+
+            let successCount = 0;
+            let failCount = 0;
+            let subsUpdatedCount = 0;
+
+            for (let i = 0; i < targets.length; i++) {
+                const r = targets[i];
+                const finalTitle = r.newTitle.trim();
+                const pct = Math.round(((i) / targets.length) * 100);
+                progBar.style.width = `${pct}%`;
+                progPct.textContent = `${pct}%`;
+                progTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memperbarui (${i + 1}/${targets.length}): ${esc(finalTitle)}`;
+                progDet.textContent = syncSubs
+                    ? `Menyimpan quizzes_meta, quizzes_data, & menyamakan riwayat nilai siswa...`
+                    : `Menyimpan quizzes_meta & quizzes_data...`;
+
+                try {
+                    const metaPatch = { title: finalTitle };
+                    if (r.detectedSemester) metaPatch.semester = r.detectedSemester;
+
+                    // 1. Update quizzes_meta
+                    if (isDemoMode) {
+                        const dm = DemoStore.quizzesMeta.find(x => x.id === r.id);
+                        if (dm) Object.assign(dm, metaPatch);
+                    } else {
+                        await db.collection('quizzes_meta').doc(r.id).update(metaPatch);
+                    }
+
+                    // 2. Update quizzes_data (hanya jika quizObj tersedia dan quizTitle berubah)
+                    if (r.quizObj && String(r.quizObj.quizTitle || '').trim() !== finalTitle) {
+                        r.quizObj.quizTitle = finalTitle;
+                        await saveQuizObjectById(r.id, r.quizObj);
+                    }
+
+                    // 3. Sinkronkan riwayat nilai siswa (submissions.quizTitle) jika dicentang
+                    if (syncSubs) {
+                        if (isDemoMode) {
+                            DemoStore.submissions.forEach(s => {
+                                if (s.quizId === r.id && s.quizTitle !== finalTitle) {
+                                    s.quizTitle = finalTitle;
+                                    subsUpdatedCount++;
+                                }
+                            });
+                        } else {
+                            let subQ = db.collection('submissions').where('quizId', '==', r.id);
+                            if (currentUser.role !== 'super_admin') {
+                                subQ = subQ.where('schoolId', '==', currentUser.schoolId);
+                            }
+                            const subSnap = await subQ.get();
+                            const toUpdate = subSnap.docs.filter(d => (d.data().quizTitle || '') !== finalTitle);
+                            const CHUNK = 400;
+                            for (let c = 0; c < toUpdate.length; c += CHUNK) {
+                                const slice = toUpdate.slice(c, c + CHUNK);
+                                const batch = db.batch();
+                                slice.forEach(doc => batch.update(doc.ref, { quizTitle: finalTitle }));
+                                await batch.commit();
+                                subsUpdatedCount += slice.length;
+                            }
+                        }
+                    }
+
+                    // Update cache lokal Super Admin jika ada
+                    const saItem = saQuizzesCache.find(x => x.id === r.id);
+                    if (saItem) Object.assign(saItem, metaPatch);
+
+                    successCount++;
+                } catch (err) {
+                    console.warn(`Gagal rapikan judul ${r.id}:`, err.message);
+                    failCount++;
+                }
+            }
+
+            progBar.style.width = '100%';
+            progPct.textContent = '100%';
+            progTxt.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Selesai! ${successCount} paket soal berhasil dirapikan.`;
+            progDet.textContent = `${subsUpdatedCount > 0 ? subsUpdatedCount + ' riwayat nilai siswa ikut disamakan. ' : ''}${failCount > 0 ? failCount + ' paket gagal diperbarui.' : 'Semua perubahan tersimpan.'}`;
+
+            setBulkTitleLock(false);
+
+            // Refresh tampilan aktif
+            if (BulkTitleState.scope === 'global') {
+                renderSuperAdminQuizzes();
+            } else {
+                loadTeacherDashboard();
+            }
+
+            const msg = `✨ ${successCount} judul paket soal dirapikan` +
+                (subsUpdatedCount > 0 ? ` + ${subsUpdatedCount} riwayat siswa disamakan` : '') +
+                (failCount > 0 ? ` (${failCount} gagal)` : '!');
+            showToast(msg);
+
+            setTimeout(() => {
+                if (!BulkTitleState.isRunning) closeBulkTitleModal();
+            }, 900);
         }
 
         // =========================================================================
