@@ -289,14 +289,18 @@
                             </div>
                         </div>
 
-                        <!-- 5. Semester & 6. Alokasi Waktu -->
-                        <div class="grid grid-cols-2 gap-3">
+                        <!-- 5. Semester, Tahun Ajaran & 6. Alokasi Waktu -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">5. Semester</label>
                                 <select id="cfg-semester" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-emerald-500">
                                     <option value="1 (Ganjil)">1 (Ganjil)</option>
                                     <option value="2 (Genap)">2 (Genap)</option>
                                 </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tahun Ajaran</label>
+                                <input type="text" id="cfg-academic-year" value="2026/2027" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-semibold outline-none focus:border-emerald-500" placeholder="2026/2027">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">6. Alokasi Waktu</label>
@@ -541,7 +545,7 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
                                         <input type="text" id="res-quiz-title" oninput="syncQuizTitleEdit(this.value)" class="w-full bg-transparent font-extrabold text-base text-slate-800 dark:text-white outline-none focus:underline" value="">
-                                        <button type="button" onclick="autoFormatAITitle()" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[11px] font-bold transition-colors flex items-center gap-1" title="Rapikan judul singkat otomatis (termasuk semester)">
+                                        <button type="button" onclick="autoFormatAITitle()" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[11px] font-bold transition-colors flex items-center gap-1" title="Rapikan judul singkat otomatis (termasuk semester & tahun ajaran)">
                                             <i class="fa-solid fa-wand-magic-sparkles"></i> Rapikan
                                         </button>
                                     </div>
@@ -1327,7 +1331,18 @@ const fallbackFirebaseConfig = {
             return clean;
         }
 
-        function buildShortQuizTitle({ examType = '', semester = '', subject = '', grade = '', topic = '' } = {}) {
+        function formatShortAcademicYear(ay = '') {
+            const clean = String(ay || '').trim();
+            if (!clean) return '';
+            const m4 = clean.match(/(\d{4})\s*[\/\-]\s*(\d{4})/);
+            if (m4) return `${m4[1].slice(-2)}/${m4[2].slice(-2)}`;
+            const m2 = clean.match(/\b(\d{2})\s*[\/\-]\s*(\d{2})\b/);
+            if (m2) return `${m2[1]}/${m2[2]}`;
+            const y1 = clean.match(/\b(20\d{2})\b/);
+            return y1 ? y1[1].slice(-2) : '';
+        }
+
+        function buildShortQuizTitle({ examType = '', semester = '', academicYear = '', subject = '', grade = '', topic = '' } = {}) {
             const examMap = {
                 'Sumatif Akhir Semester (SAS)': 'SAS',
                 'Sumatif Tengah Semester (STS)': 'STS',
@@ -1344,11 +1359,14 @@ const fallbackFirebaseConfig = {
 
             const semStr = String(semester || '').trim();
             const semNum = (semStr.match(/[12]/)?.[0]) || (/ganjil|gasal/i.test(semStr) ? '1' : (/genap/i.test(semStr) ? '2' : ''));
+            const semTag = semNum ? `S${semNum}` : '';
+            const shortYear = formatShortAcademicYear(academicYear);
+            const periodTag = [semTag, shortYear].filter(Boolean).join(' ');
 
             const shortSubj = getShortSubjectName(subject);
             const shortGrade = String(grade || '').trim();
 
-            let base = [shortExam, semNum, shortSubj, shortGrade].filter(Boolean).join(' ');
+            let base = [shortExam, shortSubj, shortGrade].filter(Boolean).join(' ');
 
             const needTopic = ['SH', 'SLM', 'Formatif'].includes(shortExam);
             if (needTopic && topic) {
@@ -1356,6 +1374,7 @@ const fallbackFirebaseConfig = {
                 if (cleanTopic) base += ` — ${cleanTopic}`;
             }
 
+            if (periodTag) base = base ? `${base} (${periodTag})` : `Paket Asesmen (${periodTag})`;
             return base || 'Paket Asesmen';
         }
 
@@ -1378,6 +1397,7 @@ const fallbackFirebaseConfig = {
                 grade: document.getElementById('cfg-grade').value,
                 subject: document.getElementById('cfg-subject').value,
                 semester: document.getElementById('cfg-semester').value,
+                academicYear: (document.getElementById('cfg-academic-year')?.value || AppState.syncedIdentity?.academicYear || '2026/2027').trim(),
                 duration: parseInt(document.getElementById('cfg-duration').value) || 90,
                 topic: document.getElementById('cfg-topic').value.trim(),
                 refSource: AppState.refSource,
@@ -1607,12 +1627,12 @@ ATURAN WAJIB:
 17. Untuk tipe "uraian": buat pertanyaan analitis/evaluatif dan sertakan rubrik penskoran ringkas di "explanation".
 18. Jika soal mengandung rumus matematika/IPA, gunakan format LaTeX dengan tanda $...$ (inline) atau $$...$$ (blok).
 19. Setiap soal WAJIB memiliki: "type", "question", "bloom", "solo", "difficulty", "weight" (angka bobot poin), "indicator" (dimulai dengan "Peserta didik mampu..."), dan "explanation".
-20. Field "title" WAJIB singkat, padat, dan jelas (maksimal 48 karakter) dengan pola "[Singkatan Ujian] [Semester 1/2] [Mapel Singkat] [Kelas]" (contoh: "SAS 1 IPAS Kelas 5", "STS 2 PAI Kelas 6", atau "Formatif 1 Matematika Kelas 5 — Pecahan"). Jangan menuliskan kepanjangan singkatan di dalam judul.`;
+20. Field "title" WAJIB singkat, padat, dan jelas (maksimal 54 karakter) dengan pola "[Singkatan Ujian] [Mapel Singkat] [Kelas] (S1/S2 TA)" (contoh: "SAS IPAS Kelas 5 (S1 26/27)", "STS PAI Kelas 6 (S2 25/26)", atau "SH Matematika Kelas 5 — Pecahan (S1 26/27)"). Jangan menuliskan kepanjangan singkatan di dalam judul.`;
 
             const userPrompt = `Buatkan paket soal asesmen dengan spesifikasi:
 - Jenis Ujian: ${cfg.examType}
 - Fase / Kelas: ${cfg.phase} / ${cfg.grade}
-- Mata Pelajaran: ${cfg.subject} (Semester ${cfg.semester})
+- Mata Pelajaran: ${cfg.subject} (Semester ${cfg.semester}, Tahun Ajaran ${cfg.academicYear})
 - Contoh Format Judul Singkat: ${buildShortQuizTitle(cfg)}
 - Alokasi Waktu: ${cfg.duration} menit
 - Topik / CP / Tujuan Pembelajaran: ${cfg.topic || 'Sesuai teks referensi'}
@@ -2102,7 +2122,7 @@ Total: ${total} soal.`;
                 const suggestedTitle = buildShortQuizTitle(cfg);
                 const rawAiTitle = String(parsed.title || '').trim();
                 AppState.generatedQuiz = {
-                    title: (rawAiTitle && rawAiTitle.length <= 55) ? rawAiTitle : suggestedTitle,
+                    title: (rawAiTitle && rawAiTitle.length <= 62) ? rawAiTitle : suggestedTitle,
                     description: parsed.description || `Alokasi Waktu: ${cfg.duration} menit • Topik: ${cfg.topic}`,
                     questions: normalized
                 };
@@ -2375,7 +2395,7 @@ Total: ${total} soal.`;
             return {
                 schoolName: synced.schoolName || currentUserProfile?.schoolName || '',
                 teacherName: synced.teacherName || currentUserProfile?.name || '',
-                academicYear: synced.academicYear || '2026/2027',
+                academicYear: cfg.academicYear || synced.academicYear || '2026/2027',
                 examType: cfg.examType,
                 phase: cfg.phase,
                 grade: cfg.grade,
@@ -2612,6 +2632,7 @@ Total: ${total} soal.`;
                     subject: identity.subject || '',
                     grade: identity.grade || '',
                     semester: identity.semester || '',
+                    academicYear: identity.academicYear || '',
                     examType: identity.examType || '',
                     date: new Date().toLocaleString('id-ID'),
                     timestamp: Date.now(),
@@ -2693,6 +2714,9 @@ Total: ${total} soal.`;
                 if (id.semester) {
                     const semSel = document.getElementById('cfg-semester');
                     if (Array.from(semSel.options).some(o => o.value === id.semester)) semSel.value = id.semester;
+                }
+                if (id.academicYear && document.getElementById('cfg-academic-year')) {
+                    document.getElementById('cfg-academic-year').value = id.academicYear;
                 }
                 if (id.duration) document.getElementById('cfg-duration').value = id.duration;
                 if (id.topic) document.getElementById('cfg-topic').value = id.topic;
@@ -2866,7 +2890,7 @@ ATURAN WAJIB:
 - ${autoKey ? 'Jika kunci jawaban atau pembahasan belum tercantum di naskah, tentukan kunci jawaban yang paling tepat dan tuliskan pembahasan/rubriknya.' : 'Gunakan kunci jawaban yang tertera di naskah bila ada.'}
 - ${autoBloom ? 'Analisis Taksonomi Bloom (C1-Ingat s.d. C6-Cipta), Taksonomi SOLO (Unistruktural/Multistruktural/Relasional/Abstrak Diperluas), Tingkat Kesulitan (Mudah/Sedang/Sulit), dan Indikator Soal untuk kisi-kisi.' : 'Isi bloom, solo, difficulty, indicator secara ringkas.'}
 - Sertakan field "analysisNote" (1 kalimat singkat bahasa Indonesia) yang menjelaskan MENGAPA soal tersebut masuk ke kategori tipe soal ODHÈNG tersebut.
-- Field "title" WAJIB singkat, padat, dan jelas (maksimal 48 karakter) dengan pola "[Singkatan Ujian] [Semester 1/2] [Mapel Singkat] [Kelas]" (contoh: "SAS 1 IPAS Kelas 5"). Jangan menulis kepanjangan singkatan di dalam judul.
+- Field "title" WAJIB singkat, padat, dan jelas (maksimal 54 karakter) dengan pola "[Singkatan Ujian] [Mapel Singkat] [Kelas] (S1/S2 TA)" (contoh: "SAS IPAS Kelas 5 (S1 26/27)"). Jangan menulis kepanjangan singkatan di dalam judul.
 - Kembalikan HANYA JSON murni valid tanpa markdown backticks.`;
 
             const userPrompt = `Analisis naskah soal berikut dan ubah menjadi format JSON terstruktur ODHÈNG:
@@ -2877,7 +2901,7 @@ ${clipped}
 
 Struktur JSON yang WAJIB dikembalikan:
 {
-  "title": "SAS 1 IPAS Kelas 5",
+  "title": "SAS IPAS Kelas 5 (S1 26/27)",
   "detectedSubject": "Nama mata pelajaran yang terdeteksi dari soal",
   "questions": [
     {
@@ -3174,7 +3198,7 @@ Struktur JSON yang WAJIB dikembalikan:
                 ...cfgImp,
                 subject: detectedSubject || cfgImp.subject
             });
-            const finalImpTitle = (parsedTitle && parsedTitle.trim().length <= 55) ? parsedTitle.trim() : fallbackImpTitle;
+            const finalImpTitle = (parsedTitle && parsedTitle.trim().length <= 62) ? parsedTitle.trim() : fallbackImpTitle;
 
             const normalized = rawQuestions.map(q => normalizeQuestionObject(q, 5));
             AppState.generatedQuiz = {
