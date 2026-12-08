@@ -1213,7 +1213,7 @@
     </div>
 
     <!-- ==================== MODAL: KONFIRMASI KUSTOM (PENGGANTI confirm()) ==================== -->
-    <div id="modal-confirm" class="hidden fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+    <div id="modal-confirm" class="hidden fixed inset-0 z-[195] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm overflow-hidden p-6 text-center space-y-4">
             <div id="confirm-icon-box" class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-600 flex items-center justify-center mx-auto text-xl">
                 <i id="confirm-icon" class="fa-solid fa-circle-question"></i>
@@ -1999,7 +1999,7 @@
                         <span id="bt-scope-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-200">Sekolah</span>
                     </h3>
                     <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
-                        Pola baku: <b>[Singkatan Ujian] [Semester 1/2] [Mapel Singkat] [Kelas]</b>. Tinjau dan edit usulan judul sebelum disimpan ke Firebase.
+                        Pola baku: <b>[Ujian] [Mapel] [Kelas] (S1/S2 TA)</b>, contoh: <b>SAS IPAS Kelas 5 (S1 26/27)</b>. Tinjau dan edit usulan judul sebelum disimpan ke Firebase.
                     </p>
                 </div>
                 <button type="button" id="bt-btn-close-x" onclick="closeBulkTitleModal()" class="text-slate-400 hover:text-red-500 p-1 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -2027,6 +2027,17 @@
                             <input type="checkbox" id="bt-sync-subs" checked class="w-4 h-4 accent-emerald-600 rounded">
                             <span>Samakan juga judul pada Riwayat Nilai Siswa (<code>submissions</code>)</span>
                         </label>
+                    </div>
+
+                    <!-- Peringatan Duplikat Real-Time -->
+                    <div id="bt-dup-alert" class="hidden p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 text-red-700 dark:text-red-300 font-bold">
+                            <i class="fa-solid fa-triangle-exclamation text-red-500"></i>
+                            <span id="bt-dup-alert-text">Terdeteksi judul paket soal yang sama dalam satu sekolah.</span>
+                        </div>
+                        <button type="button" onclick="autoResolveBulkDuplicates()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow-sm transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Bedakan Duplikat Otomatis
+                        </button>
                     </div>
 
                     <!-- Preview Table -->
@@ -2181,8 +2192,9 @@ const fallbackFirebaseConfig = {
             quizzesMeta: [
                 {
                     id: 'demo_quiz_1', schoolId: '20101234', schoolName: 'SDN 01 Nusantara (Demo)',
-                    title: 'SAS 1 IPAS Kelas 5',
+                    title: 'SAS IPAS Kelas 5 (S1 26/27)',
                     subject: 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', grade: 'Kelas 5',
+                    semester: '1 (Ganjil)', academicYear: '2026/2027',
                     examType: 'Sumatif Akhir Semester (SAS)', date: '21 Nov 2026', timestamp: Date.now(),
                     questionCount: 7, status: 'aktif', targetClasses: [],
                     maxAttempts: 1, extraAttempts: {}
@@ -2190,7 +2202,7 @@ const fallbackFirebaseConfig = {
             ],
             quizzesData: {
                 demo_quiz_1: {
-                    quizTitle: 'SAS 1 IPAS Kelas 5',
+                    quizTitle: 'SAS IPAS Kelas 5 (S1 26/27)',
                     quizDesc: 'Jawablah 7 tipe soal berikut dengan teliti.',
                     identity: {
                         schoolName: 'SDN 01 Nusantara (Demo)', teacherName: 'Budi Santoso, S.Pd.',
@@ -2329,7 +2341,18 @@ const fallbackFirebaseConfig = {
             return `${title} (${shortSubj})`;
         }
 
-        function buildShortQuizTitle({ examType = '', semester = '', subject = '', grade = '', topic = '' } = {}) {
+        function formatShortAcademicYear(ay = '') {
+            const clean = String(ay || '').trim();
+            if (!clean) return '';
+            const m4 = clean.match(/(\d{4})\s*[\/\-]\s*(\d{4})/);
+            if (m4) return `${m4[1].slice(-2)}/${m4[2].slice(-2)}`;
+            const m2 = clean.match(/\b(\d{2})\s*[\/\-]\s*(\d{2})\b/);
+            if (m2) return `${m2[1]}/${m2[2]}`;
+            const y1 = clean.match(/\b(20\d{2})\b/);
+            return y1 ? y1[1].slice(-2) : '';
+        }
+
+        function buildShortQuizTitle({ examType = '', semester = '', academicYear = '', subject = '', grade = '', topic = '' } = {}) {
             const examMap = {
                 'Sumatif Akhir Semester (SAS)': 'SAS',
                 'Sumatif Tengah Semester (STS)': 'STS',
@@ -2346,11 +2369,14 @@ const fallbackFirebaseConfig = {
 
             const semStr = String(semester || '').trim();
             const semNum = (semStr.match(/[12]/)?.[0]) || (/ganjil|gasal/i.test(semStr) ? '1' : (/genap/i.test(semStr) ? '2' : ''));
+            const semTag = semNum ? `S${semNum}` : '';
+            const shortYear = formatShortAcademicYear(academicYear);
+            const periodTag = [semTag, shortYear].filter(Boolean).join(' ');
 
             const shortSubj = getShortSubjectName(subject);
             const shortGrade = String(grade || '').trim();
 
-            let base = [shortExam, semNum, shortSubj, shortGrade].filter(Boolean).join(' ');
+            let base = [shortExam, shortSubj, shortGrade].filter(Boolean).join(' ');
 
             const needTopic = ['SH', 'SLM', 'Formatif'].includes(shortExam);
             if (needTopic && topic) {
@@ -2358,6 +2384,7 @@ const fallbackFirebaseConfig = {
                 if (cleanTopic) base += ` — ${cleanTopic}`;
             }
 
+            if (periodTag) base = base ? `${base} (${periodTag})` : `Paket Asesmen (${periodTag})`;
             return base || 'Paket Asesmen';
         }
 
@@ -8275,6 +8302,227 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
             BulkTitleState.rows = [];
         }
 
+        function getBulkRowSchoolKey(r) {
+            return String(r?.schoolId || r?.meta?.schoolId || currentUser?.schoolId || 'default').trim().toLowerCase();
+        }
+
+        function getBulkRowEffectiveTitle(r) {
+            return String(r.checked ? r.newTitle : r.oldTitle).trim();
+        }
+
+        function formatTargetClassTag(tc) {
+            if (!Array.isArray(tc) || tc.length === 0) return '';
+            const shortList = tc.map(c => String(c || '').replace(/^kelas\s+/i, '').trim()).filter(Boolean);
+            if (!shortList.length) return '';
+            return shortList.slice(0, 2).join(', ') + (shortList.length > 2 ? '+' : '');
+        }
+
+        function extractVariantTagFromTitle(rawTitle) {
+            const m = String(rawTitle || '').match(/\b(paket\s+[a-z0-9]+|susulan|remedial|pengayaan|utama|cadangan|gelombang\s*\d+|sesi\s*\d+|uji\s*coba|latihan)\b/i);
+            if (!m) return '';
+            return m[1].trim().replace(/\s+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+        }
+
+        function insertBeforePeriodSuffix(title, suffix) {
+            const clean = String(title || '').trim();
+            const m = clean.match(/\s*(\((?:S[12](?:\s+\d{2}\/\d{2})?|\d{2}\/\d{2})\))$/);
+            if (m) {
+                const head = clean.slice(0, m.index).trim();
+                return `${head}${suffix} ${m[1]}`;
+            }
+            return `${clean}${suffix}`;
+        }
+
+        function extractShortTopicTag(topic) {
+            return String(topic || '').split(/[.,;\n]/)[0].trim().split(/\s+/).slice(0, 3).join(' ');
+        }
+
+        function disambiguateBulkTitleRows(rows, targetField = 'suggestedTitle') {
+            const applyTier = (subGroup, getTagFn, formatFn, reasonLabel) => {
+                const tags = subGroup.map(getTagFn);
+                const nonEmpty = tags.filter(Boolean);
+                const distinct = new Set(nonEmpty.map(t => t.toLowerCase()));
+                // Hanya terapkan jika benar-benar membantu membedakan (minimal 2 nilai berbeda, atau sebagian punya tag & sebagian tidak)
+                if (nonEmpty.length === 0) return;
+                if (distinct.size < 2 && nonEmpty.length === subGroup.length) return;
+                subGroup.forEach((r, i) => {
+                    const tag = tags[i];
+                    if (!tag) return;
+                    const cur = String(r[targetField] || '').trim();
+                    if (cur.toLowerCase().includes(tag.toLowerCase())) return;
+                    r[targetField] = formatFn(cur, tag, r);
+                    r.disambigReason = r.disambigReason ? `${r.disambigReason}, ${reasonLabel}` : reasonLabel;
+                });
+            };
+
+            const regroupCollisions = (list) => {
+                const map = new Map();
+                list.forEach(r => {
+                    const key = `${getBulkRowSchoolKey(r)}||${String(r[targetField] || '').trim().toLowerCase()}`;
+                    if (!map.has(key)) map.set(key, []);
+                    map.get(key).push(r);
+                });
+                return [...map.values()].filter(g => g.length > 1);
+            };
+
+            // Tier 1: Target Kelas Spesifik (misal 5A vs 5B)
+            regroupCollisions(rows).forEach(group => {
+                applyTier(
+                    group,
+                    r => formatTargetClassTag(r.targetClasses),
+                    (cur, tag, r) => {
+                        const gradeEsc = String(r.grade || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const singleCls = Array.isArray(r.targetClasses) && r.targetClasses.length === 1;
+                        const gradeRx = gradeEsc ? new RegExp(`\\b${gradeEsc}\\b(?=\\s*(?:—|\\(|$))`, 'i') : null;
+                        if (singleCls && gradeRx && gradeRx.test(cur) && tag.toLowerCase().startsWith(String(r.grade || '').replace(/^kelas\s+/i, '').trim().toLowerCase())) {
+                            return cur.replace(gradeRx, `Kelas ${tag}`);
+                        }
+                        return insertBeforePeriodSuffix(cur, ` ${tag}`);
+                    },
+                    'target kelas'
+                );
+            });
+
+            // Tier 2: Tag Varian dari Judul Lama (Paket A/B, Susulan, Remedial, Utama, dll.)
+            regroupCollisions(rows).forEach(group => {
+                applyTier(
+                    group,
+                    r => extractVariantTagFromTitle(r.oldTitle),
+                    (cur, tag) => insertBeforePeriodSuffix(cur, ` — ${tag}`),
+                    'label judul lama'
+                );
+            });
+
+            // Tier 3: Topik Materi Singkat (maks. 3 kata)
+            regroupCollisions(rows).forEach(group => {
+                applyTier(
+                    group,
+                    r => extractShortTopicTag(r.topic),
+                    (cur, tag) => insertBeforePeriodSuffix(cur, ` — ${tag}`),
+                    'topik materi'
+                );
+            });
+
+            // Tier 4: Tahun Pelajaran Singkat (misal 25/26 vs 26/27)
+            regroupCollisions(rows).forEach(group => {
+                applyTier(
+                    group,
+                    r => formatShortAcademicYear(r.academicYear),
+                    (cur, tag) => `${cur} (${tag})`,
+                    'tahun pelajaran'
+                );
+            });
+
+            // Tier 5: Fallback Nomor Urut (2), (3) — pasti unik per sekolah
+            const usedPerSchool = new Set();
+            rows.forEach(r => {
+                const sk = getBulkRowSchoolKey(r);
+                const val = String(r[targetField] || '').trim().toLowerCase();
+                if (val) usedPerSchool.add(`${sk}||${val}`);
+            });
+
+            regroupCollisions(rows).forEach(group => {
+                // Urutkan kronologis (paling lama tetap judul dasar, berikutnya mendapat (2), (3), ...)
+                const ordered = [...group].sort((a, b) => (Number(a.meta?.timestamp) || 0) - (Number(b.meta?.timestamp) || 0));
+                ordered.forEach((r, gi) => {
+                    if (gi === 0) return;
+                    const sk = getBulkRowSchoolKey(r);
+                    const base = String(r[targetField] || '').trim();
+                    let num = gi + 1;
+                    let candidate = insertBeforePeriodSuffix(base, ` #${num}`);
+                    while (usedPerSchool.has(`${sk}||${candidate.toLowerCase()}`)) {
+                        num++;
+                        candidate = insertBeforePeriodSuffix(base, ` #${num}`);
+                    }
+                    r[targetField] = candidate;
+                    usedPerSchool.add(`${sk}||${candidate.toLowerCase()}`);
+                    r.disambigReason = r.disambigReason ? `${r.disambigReason}, nomor urut` : 'nomor urut';
+                });
+            });
+        }
+
+        function getBulkDuplicateMap() {
+            const counts = new Map();
+            BulkTitleState.rows.forEach(r => {
+                const eff = getBulkRowEffectiveTitle(r).toLowerCase();
+                if (!eff) return;
+                const key = `${getBulkRowSchoolKey(r)}||${eff}`;
+                counts.set(key, (counts.get(key) || 0) + 1);
+            });
+            return counts;
+        }
+
+        function isBulkRowDuplicate(r, dupMap) {
+            const eff = getBulkRowEffectiveTitle(r).toLowerCase();
+            if (!eff) return false;
+            return (dupMap.get(`${getBulkRowSchoolKey(r)}||${eff}`) || 0) > 1;
+        }
+
+        function getBulkRowBadgeHTML(r, isDup) {
+            if (isDup) {
+                return `<span class="px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800 text-[10px] font-extrabold"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Duplikat</span>`;
+            }
+            const isTitleDiff = r.newTitle.trim() !== r.oldTitle.trim();
+            const needsSem = (!r.meta.semester && !!r.detectedSemester) || (!r.meta.academicYear && !!r.academicYear);
+            if (isTitleDiff) {
+                return `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">Ubah Judul</span>`;
+            }
+            if (needsSem) {
+                return `<span class="px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold">Sync Sem/TA</span>`;
+            }
+            if (r.dataTitleMismatch) {
+                return `<span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">Sinkron Data</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">Sudah Rapi</span>`;
+        }
+
+        function refreshBulkTitleStatuses() {
+            const dupMap = getBulkDuplicateMap();
+            let dupRowCount = 0;
+
+            BulkTitleState.rows.forEach((r, idx) => {
+                const isDup = isBulkRowDuplicate(r, dupMap);
+                if (isDup) dupRowCount++;
+                const stEl = document.getElementById(`bt-status-${idx}`);
+                if (stEl) stEl.innerHTML = getBulkRowBadgeHTML(r, isDup);
+                const inpEl = document.getElementById(`bt-input-${idx}`);
+                if (inpEl) {
+                    inpEl.className = isDup
+                        ? 'flex-1 rounded-lg border-2 border-red-500 bg-red-50/50 dark:bg-red-950/30 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-red-600'
+                        : 'flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-amber-500';
+                }
+            });
+
+            const dupAlert = document.getElementById('bt-dup-alert');
+            const dupAlertText = document.getElementById('bt-dup-alert-text');
+            if (dupAlert) {
+                dupAlert.classList.toggle('hidden', dupRowCount === 0);
+                if (dupRowCount > 0 && dupAlertText) {
+                    dupAlertText.textContent = `Terdeteksi ${dupRowCount} paket soal dengan judul kembar di sekolah yang sama. Edit manual atau klik "Bedakan Duplikat Otomatis".`;
+                }
+            }
+            updateBulkTitleSummary();
+        }
+
+        function autoResolveBulkDuplicates() {
+            const dupMap = getBulkDuplicateMap();
+            const hasDup = BulkTitleState.rows.some(r => isBulkRowDuplicate(r, dupMap));
+            if (!hasDup) {
+                showToast('Semua judul paket soal sudah unik!');
+                return;
+            }
+            // Pastikan baris yang terlibat duplikat aktif dicentang dan dibedakan berdasarkan judul saat ini
+            BulkTitleState.rows.forEach(r => {
+                if (!r.checked) r.newTitle = r.oldTitle;
+            });
+            disambiguateBulkTitleRows(BulkTitleState.rows, 'newTitle');
+            BulkTitleState.rows.forEach(r => {
+                if (r.newTitle.trim() !== r.oldTitle.trim()) r.checked = true;
+            });
+            renderBulkTitleTable();
+            showToast('Judul yang kembar berhasil dibedakan secara otomatis!');
+        }
+
         async function openBulkTitleModal(scope = 'school') {
             BulkTitleState.scope = scope === 'global' ? 'global' : 'school';
             BulkTitleState.rows = [];
@@ -8285,11 +8533,13 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
             const loadingText = document.getElementById('bt-loading-text');
             const content = document.getElementById('bt-content');
             const prog = document.getElementById('bt-progress');
+            const dupAlert = document.getElementById('bt-dup-alert');
 
             badge.textContent = BulkTitleState.scope === 'global' ? 'Global (Semua Sekolah)' : (currentSchool?.name || 'Sekolah');
             loading.classList.remove('hidden');
             content.classList.add('hidden');
             prog.classList.add('hidden');
+            if (dupAlert) dupAlert.classList.add('hidden');
             loadingText.textContent = 'Mengambil daftar paket soal dari database...';
             modal.classList.remove('hidden');
             setBulkTitleLock(true);
@@ -8343,15 +8593,17 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                         const subject = idObj.subject || m.subject || '';
                         const grade = idObj.grade || m.grade || '';
                         const topic = idObj.topic || '';
+                        const academicYear = idObj.academicYear || m.academicYear || '';
+                        const targetClasses = (Array.isArray(m.targetClasses) && m.targetClasses.length)
+                            ? m.targetClasses.filter(Boolean)
+                            : (Array.isArray(quizObj?.settings?.targetClasses) ? quizObj.settings.targetClasses.filter(Boolean) : []);
 
                         const oldTitle = String(m.title || quizObj?.quizTitle || '').trim();
-                        const suggested = buildShortQuizTitle({ examType, semester, subject, grade, topic });
-                        const titleChanged = suggested !== oldTitle;
-                        const semesterMissing = !m.semester && !!semester;
-                        const dataTitleMismatch = !!(quizObj && String(quizObj.quizTitle || '').trim() !== suggested);
+                        const suggested = buildShortQuizTitle({ examType, semester, academicYear, subject, grade, topic });
 
                         return {
                             id: m.id,
+                            schoolId: m.schoolId || currentUser?.schoolId || 'default',
                             meta: m,
                             quizObj,
                             schoolLabel: m.schoolName || m.schoolId || '',
@@ -8362,14 +8614,27 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                             examType,
                             subject,
                             grade,
-                            titleChanged,
-                            semesterMissing,
-                            dataTitleMismatch,
-                            checked: titleChanged || semesterMissing || dataTitleMismatch
+                            topic,
+                            academicYear,
+                            targetClasses,
+                            disambigReason: '',
+                            titleChanged: false,
+                            semesterMissing: (!m.semester && !!semester) || (!m.academicYear && !!academicYear),
+                            dataTitleMismatch: false,
+                            checked: false
                         };
                     }));
                     rows.push(...loadedSlice);
                 }
+
+                // Bedakan otomatis jika ada usulan judul yang kembar dalam 1 sekolah
+                disambiguateBulkTitleRows(rows, 'suggestedTitle');
+                rows.forEach(r => {
+                    r.newTitle = r.suggestedTitle;
+                    r.titleChanged = r.suggestedTitle !== r.oldTitle;
+                    r.dataTitleMismatch = !!(r.quizObj && String(r.quizObj.quizTitle || '').trim() !== r.suggestedTitle);
+                    r.checked = r.titleChanged || r.semesterMissing || r.dataTitleMismatch;
+                });
 
                 BulkTitleState.rows = rows;
                 loading.classList.add('hidden');
@@ -8394,27 +8659,23 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                 return;
             }
 
+            const dupMap = getBulkDuplicateMap();
             tbody.innerHTML = BulkTitleState.rows.map((r, idx) => {
-                const isTitleDiff = r.newTitle.trim() !== r.oldTitle.trim();
-                const needsSem = !r.meta.semester && !!r.detectedSemester;
-                let badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">Sudah Rapi</span>`;
-                if (isTitleDiff) {
-                    badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">Ubah Judul</span>`;
-                } else if (needsSem) {
-                    badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold">Sync Semester</span>`;
-                } else if (r.dataTitleMismatch) {
-                    badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">Sinkron Data</span>`;
-                }
+                const isDup = isBulkRowDuplicate(r, dupMap);
+                const badgeHtml = getBulkRowBadgeHTML(r, isDup);
 
+                const tcShort = formatTargetClassTag(r.targetClasses);
+                const shortAy = formatShortAcademicYear(r.academicYear);
                 const metaLine = [
                     isGlobal ? r.schoolLabel : '',
                     r.detectedSemester ? `Sem. ${r.detectedSemester}` : 'Sem. -',
+                    shortAy ? `TA ${shortAy}` : 'TA -',
                     getShortSubjectName(r.subject),
-                    r.grade
+                    tcShort ? `Target: ${tcShort}` : r.grade
                 ].filter(Boolean).join(' • ');
 
                 return `
-                <tr class="${r.checked ? 'bg-amber-50/40 dark:bg-amber-950/15' : ''} hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                <tr class="${isDup ? 'bg-red-50/50 dark:bg-red-950/20' : (r.checked ? 'bg-amber-50/40 dark:bg-amber-950/15' : '')} hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td class="px-3 py-2.5 text-center">
                         <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="onBulkTitleCheck(${idx}, this.checked)" class="w-4 h-4 accent-amber-600 rounded cursor-pointer">
                     </td>
@@ -8424,22 +8685,23 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                     </td>
                     <td class="px-3 py-2.5">
                         <div class="flex items-center gap-1.5">
-                            <input type="text" value="${esc(r.newTitle)}" oninput="onBulkTitleEdit(${idx}, this.value)" class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-amber-500" placeholder="Judul baru...">
+                            <input type="text" id="bt-input-${idx}" value="${esc(r.newTitle)}" oninput="onBulkTitleEdit(${idx}, this.value)" class="flex-1 rounded-lg ${isDup ? 'border-2 border-red-500 bg-red-50/50 dark:bg-red-950/30 focus:border-red-600' : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-amber-500'} px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-white outline-none" placeholder="Judul baru...">
                             <button type="button" onclick="resetBulkTitleRow(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-950 text-slate-500 hover:text-amber-700 text-[11px]" title="Kembalikan ke usulan otomatis (${esc(r.suggestedTitle)})">
                                 <i class="fa-solid fa-rotate-left"></i>
                             </button>
                         </div>
+                        ${r.disambigReason ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 mt-0.5 font-medium"><i class="fa-solid fa-code-branch mr-1"></i>Pembeda otomatis: ${esc(r.disambigReason)}</div>` : ''}
                     </td>
                     <td class="px-3 py-2.5 text-center" id="bt-status-${idx}">${badgeHtml}</td>
                 </tr>`;
             }).join('');
-            updateBulkTitleSummary();
+            refreshBulkTitleStatuses();
         }
 
         function onBulkTitleCheck(idx, checked) {
             if (!BulkTitleState.rows[idx]) return;
             BulkTitleState.rows[idx].checked = !!checked;
-            updateBulkTitleSummary();
+            refreshBulkTitleStatuses();
         }
 
         function onBulkTitleEdit(idx, val) {
@@ -8452,14 +8714,7 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                 const cb = rowEl?.querySelector('input[type="checkbox"]');
                 if (cb) cb.checked = true;
             }
-            const stEl = document.getElementById(`bt-status-${idx}`);
-            if (stEl) {
-                const isDiff = val.trim() !== r.oldTitle.trim();
-                stEl.innerHTML = isDiff
-                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">Ubah Judul</span>`
-                    : `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">Sama</span>`;
-            }
-            updateBulkTitleSummary();
+            refreshBulkTitleStatuses();
         }
 
         function resetBulkTitleRow(idx) {
@@ -8490,11 +8745,27 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
             if (btnSave && !BulkTitleState.isRunning) btnSave.disabled = selected === 0;
         }
 
-        async function executeBulkTitleSave() {
+        async function executeBulkTitleSave(forceWithDuplicates = false) {
             const targets = BulkTitleState.rows.filter(r => r.checked && r.newTitle.trim());
             if (targets.length === 0) {
                 showToast('Pilih minimal 1 paket soal untuk dirapikan.');
                 return;
+            }
+
+            if (!forceWithDuplicates) {
+                const dupMap = getBulkDuplicateMap();
+                const dupTargets = targets.filter(r => isBulkRowDuplicate(r, dupMap));
+                if (dupTargets.length > 0) {
+                    openConfirmModal(
+                        'Masih Ada Judul Kembar',
+                        `Terdapat ${dupTargets.length} paket soal terpilih yang masih memiliki judul sama dengan paket lain di sekolah yang sama.
+
+Disarankan klik Batal lalu tekan "Bedakan Duplikat Otomatis" agar tidak membingungkan guru/siswa. Tetap lanjutkan menyimpan apa adanya?`,
+                        () => executeBulkTitleSave(true),
+                        { confirmText: 'Tetap Simpan' }
+                    );
+                    return;
+                }
             }
 
             const syncSubs = document.getElementById('bt-sync-subs')?.checked !== false;
@@ -8525,6 +8796,7 @@ Tindakan ini tidak dapat dibatalkan dan statistik analisis akan direset ke 0.`,
                 try {
                     const metaPatch = { title: finalTitle };
                     if (r.detectedSemester) metaPatch.semester = r.detectedSemester;
+                    if (r.academicYear) metaPatch.academicYear = r.academicYear;
 
                     // 1. Update quizzes_meta
                     if (isDemoMode) {
