@@ -60,6 +60,10 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #8b1e24; }
+        .q-card-dragging { opacity: 0.45; transform: scale(0.99); }
+        .q-card-drop-top { box-shadow: 0 -4px 0 0 #8b1e24; border-top-color: #8b1e24 !important; }
+        .q-card-drop-bottom { box-shadow: 0 4px 0 0 #8b1e24; border-bottom-color: #8b1e24 !important; }
+        .q-card-flash { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.45); border-color: #d97706 !important; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
@@ -662,12 +666,31 @@
 
     <!-- ==================== MODAL: CETAK KISI-KISI (PDF) ==================== -->
     <div id="kisi-modal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[150] p-3 sm:p-6 fade-in flex-col">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-3 text-white max-w-6xl mx-auto w-full">
-            <h2 class="text-base sm:text-lg font-bold"><i class="fa-solid fa-file-pdf mr-2 text-rose-400"></i> Pratinjau Cetak Kisi-Kisi &amp; Kunci (A4 Landscape)</h2>
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="exportKisiKisiWord()" class="bg-sky-600 hover:bg-sky-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-file-word"></i> Unduh Word (.doc)</button>
-                <button type="button" onclick="printKisiKisi()" class="bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak / Simpan PDF</button>
-                <button type="button" onclick="closeKisiKisiModal()" class="bg-red-500 hover:bg-red-600 px-3.5 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i> Tutup</button>
+        <div class="max-w-6xl mx-auto w-full mb-3 space-y-2">
+            <div class="flex flex-wrap justify-between items-center gap-2 text-white">
+                <h2 class="text-base sm:text-lg font-bold"><i class="fa-solid fa-file-pdf mr-2 text-rose-400"></i> Pratinjau Cetak Kisi-Kisi &amp; Kunci (<span id="ks-title-paper">A4 Landscape</span>)</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportKisiKisiWord()" class="bg-sky-600 hover:bg-sky-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-file-word"></i> Unduh Word (.doc)</button>
+                    <button type="button" onclick="printKisiKisi()" class="bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak / Simpan PDF</button>
+                    <button type="button" onclick="closeKisiKisiModal()" class="bg-red-500 hover:bg-red-600 px-3.5 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i> Tutup</button>
+                </div>
+            </div>
+            <div class="bg-white/95 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-700 shadow">
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-500 uppercase text-[10px]">Ukuran Kertas:</span>
+                    <select id="ks-paper" onchange="refreshKisiKisiPreview()" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white outline-none">
+                        <option value="A4">A4 (21 × 29,7 cm)</option>
+                        <option value="F4">F4 / Folio (21,5 × 33 cm)</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-500 uppercase text-[10px]">Orientasi:</span>
+                    <select id="ks-orient" onchange="refreshKisiKisiPreview()" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white outline-none">
+                        <option value="landscape" selected>Landscape (Mendatar)</option>
+                        <option value="portrait">Portrait (Tegak)</option>
+                    </select>
+                </div>
+                <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" id="ks-use-kop" checked onchange="refreshKisiKisiPreview()" class="w-3.5 h-3.5 accent-rose-600"> Tampilkan KOP Sekolah</label>
             </div>
         </div>
         <div class="flex-1 max-w-6xl mx-auto w-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-600">
@@ -679,7 +702,7 @@
     <div id="print-soal-modal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[150] p-3 sm:p-6 fade-in flex-col">
         <div class="max-w-6xl mx-auto w-full mb-3 space-y-2">
             <div class="flex flex-wrap justify-between items-center gap-2 text-white">
-                <h2 class="text-base sm:text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-print text-blue-400"></i> Pratinjau Cetak Naskah Soal (A4 Portrait)</h2>
+                <h2 class="text-base sm:text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-print text-blue-400"></i> Pratinjau Cetak Naskah Soal (<span id="ps-title-paper">A4 Portrait</span>)</h2>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="triggerKopUpload(true)" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-image"></i> Upload KOP</button>
                     <button type="button" onclick="exportNaskahSoalWord()" class="bg-sky-600 hover:bg-sky-700 px-4 py-2 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5"><i class="fa-solid fa-file-word"></i> Unduh Word (.doc)</button>
@@ -688,6 +711,13 @@
                 </div>
             </div>
             <div class="bg-white/95 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-700 shadow">
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-500 uppercase text-[10px]">Ukuran Kertas:</span>
+                    <select id="ps-paper" onchange="refreshPrintSoalPreview()" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white outline-none">
+                        <option value="A4">A4 (21 × 29,7 cm)</option>
+                        <option value="F4">F4 / Folio (21,5 × 33 cm)</option>
+                    </select>
+                </div>
                 <div class="flex items-center gap-1.5">
                     <span class="font-bold text-slate-500 uppercase text-[10px]">Kolom:</span>
                     <select id="ps-columns" onchange="refreshPrintSoalPreview()" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white outline-none">
@@ -2002,6 +2032,101 @@ const fallbackFirebaseConfig = {
             showToast("Urutan soal berhasil diacak!");
         }
 
+        let draggedQuestionIdx = null;
+        let draggedDropAfter = false;
+
+        function focusMovedQuestionCard(qId) {
+            requestAnimationFrame(() => {
+                const card = document.querySelector(`[data-q-card="${qId}"]`);
+                if (!card) return;
+                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                card.classList.add('q-card-flash');
+                setTimeout(() => card.classList.remove('q-card-flash'), 900);
+            });
+        }
+
+        function moveQuestion(index, delta) {
+            const target = index + delta;
+            if (target < 0 || target >= AppState.questions.length) return;
+            const movedId = AppState.questions[index]?.id;
+            [AppState.questions[index], AppState.questions[target]] = [AppState.questions[target], AppState.questions[index]];
+            renderEditor();
+            if (movedId) focusMovedQuestionCard(movedId);
+            showToast(`Soal digeser ke nomor ${target + 1}.`);
+        }
+
+        function moveQuestionToIndex(fromIdx, toIdx) {
+            if (isNaN(fromIdx) || isNaN(toIdx) || fromIdx === toIdx) return;
+            if (fromIdx < 0 || fromIdx >= AppState.questions.length) return;
+            if (toIdx < 0 || toIdx >= AppState.questions.length) return;
+            const [moved] = AppState.questions.splice(fromIdx, 1);
+            AppState.questions.splice(toIdx, 0, moved);
+            renderEditor();
+            if (moved?.id) focusMovedQuestionCard(moved.id);
+            showToast(`Soal dipindahkan ke nomor ${toIdx + 1}.`);
+        }
+
+        function enableQCardDrag(handleEl, enabled) {
+            const card = handleEl?.closest('[data-q-card]');
+            if (card) card.setAttribute('draggable', enabled ? 'true' : 'false');
+        }
+
+        function clearQDragClasses() {
+            document.querySelectorAll('#questions-list [data-q-card]').forEach(el => {
+                el.classList.remove('q-card-dragging', 'q-card-drop-top', 'q-card-drop-bottom');
+                el.setAttribute('draggable', 'false');
+            });
+        }
+
+        function onQDragStart(ev, idx) {
+            draggedQuestionIdx = idx;
+            draggedDropAfter = false;
+            ev.dataTransfer.effectAllowed = 'move';
+            ev.dataTransfer.setData('text/plain', String(idx));
+            ev.currentTarget.classList.add('q-card-dragging');
+        }
+
+        function onQDragOver(ev, targetIdx) {
+            if (draggedQuestionIdx === null || draggedQuestionIdx === targetIdx) return;
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+            const card = ev.currentTarget;
+            const rect = card.getBoundingClientRect();
+            const isAfter = (ev.clientY - rect.top) > (rect.height / 2);
+            draggedDropAfter = isAfter;
+            card.classList.toggle('q-card-drop-top', !isAfter);
+            card.classList.toggle('q-card-drop-bottom', isAfter);
+        }
+
+        function onQDragLeave(ev) {
+            if (!ev.currentTarget.contains(ev.relatedTarget)) {
+                ev.currentTarget.classList.remove('q-card-drop-top', 'q-card-drop-bottom');
+            }
+        }
+
+        function onQDrop(ev, targetIdx) {
+            ev.preventDefault();
+            const fromIdx = draggedQuestionIdx;
+            const dropAfter = draggedDropAfter;
+            clearQDragClasses();
+            draggedQuestionIdx = null;
+            if (fromIdx === null || fromIdx === targetIdx) return;
+
+            let dest = dropAfter ? targetIdx + 1 : targetIdx;
+            const [moved] = AppState.questions.splice(fromIdx, 1);
+            if (fromIdx < dest) dest--;
+            dest = Math.max(0, Math.min(AppState.questions.length, dest));
+            AppState.questions.splice(dest, 0, moved);
+            renderEditor();
+            if (moved?.id) focusMovedQuestionCard(moved.id);
+            showToast(`Soal digeser ke nomor ${dest + 1}.`);
+        }
+
+        function onQDragEnd() {
+            draggedQuestionIdx = null;
+            clearQDragClasses();
+        }
+
         function toggleShuffleSetting(key) {
             AppState.settings[key] = !AppState.settings[key];
             renderShuffleButtons();
@@ -2632,17 +2757,30 @@ const fallbackFirebaseConfig = {
                     </div>`;
                 }
 
+                const totalQs = AppState.questions.length;
+                const jumpOpts = totalQs > 1
+                    ? AppState.questions.map((_, ni) => `<option value="${ni}" ${ni === index ? 'selected' : ''}>#${ni + 1}</option>`).join('')
+                    : '';
+
                 return `
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 fade-in">
+                <div data-q-card="${q.id}" data-q-idx="${index}" draggable="false" ondragstart="onQDragStart(event, ${index})" ondragover="onQDragOver(event, ${index})" ondragleave="onQDragLeave(event)" ondrop="onQDrop(event, ${index})" ondragend="onQDragEnd()" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 fade-in transition-all">
                     <div class="flex justify-between items-center mb-3 border-b border-slate-100 pb-3 gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
+                            ${totalQs > 1 ? `<span onmousedown="enableQCardDrag(this, true)" onmouseup="enableQCardDrag(this, false)" class="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 px-1 py-1 select-none" title="Seret kartu untuk menggeser urutan soal"><i class="fa-solid fa-grip-vertical text-sm"></i></span>` : ''}
                             <span class="w-7 h-7 rounded-full bg-slate-800 text-white text-xs flex items-center justify-center font-extrabold">${index + 1}</span>
                             <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase ${typeColor}">${typeLabel}</span>
                             ${q.bloom ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Bloom: ${escapeHtml(q.bloom)}</span>` : ''}
                             ${q.solo ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">SOLO: ${escapeHtml(q.solo)}</span>` : ''}
                             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">${qWeight} Poin</span>
                         </div>
-                        <button type="button" onclick="deleteQuestion('${q.id}', this)" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors" title="Hapus Soal"><i class="fa-solid fa-trash"></i></button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${totalQs > 1 ? `
+                            <select onchange="moveQuestionToIndex(${index}, parseInt(this.value, 10))" class="h-8 rounded-lg border border-slate-200 bg-slate-50 hover:border-amber-400 px-1.5 text-[11px] font-bold text-slate-600 outline-none cursor-pointer" title="Pindah cepat ke nomor urut tertentu">${jumpOpts}</select>
+                            <button type="button" onclick="moveQuestion(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-600 flex items-center justify-center transition-colors" title="Geser ke Atas (Nomor ${index})"><i class="fa-solid fa-arrow-up text-xs"></i></button>
+                            <button type="button" onclick="moveQuestion(${index}, 1)" ${index === totalQs - 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-600 flex items-center justify-center transition-colors" title="Geser ke Bawah (Nomor ${index + 2})"><i class="fa-solid fa-arrow-down text-xs"></i></button>
+                            ` : ''}
+                            <button type="button" onclick="deleteQuestion('${q.id}', this)" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors" title="Hapus Soal"><i class="fa-solid fa-trash"></i></button>
+                        </div>
                     </div>
 
                     <!-- Identitas Per-Butir Soal -->
@@ -3580,11 +3718,38 @@ const fallbackFirebaseConfig = {
             return '<i>Lihat Rubrik</i>';
         }
 
+        function getPrintPaperSpec(paper = 'A4', orient = 'portrait') {
+            const isF4 = String(paper || 'A4').toUpperCase() === 'F4';
+            const isLand = String(orient || 'portrait').toLowerCase() === 'landscape';
+            if (isF4) {
+                return {
+                    code: 'F4',
+                    shortLabel: isLand ? 'F4 Landscape' : 'F4 Portrait',
+                    cssSize: isLand ? '330mm 215mm' : '215mm 330mm',
+                    wordSize: isLand ? '33.0cm 21.5cm' : '21.5cm 33.0cm',
+                    wordOrient: isLand ? 'mso-page-orientation: landscape; ' : '',
+                    kopWordWidth: isLand ? 840 : 655
+                };
+            }
+            return {
+                code: 'A4',
+                shortLabel: isLand ? 'A4 Landscape' : 'A4 Portrait',
+                cssSize: isLand ? 'A4 landscape' : 'A4 portrait',
+                wordSize: isLand ? '29.7cm 21.0cm' : '21.0cm 29.7cm',
+                wordOrient: isLand ? 'mso-page-orientation: landscape; ' : '',
+                kopWordWidth: isLand ? 760 : 640
+            };
+        }
+
         function buildKisiKisiHTML() {
             const id = AppState.identity;
+            const paperCode = document.getElementById('ks-paper')?.value || 'A4';
+            const orient = document.getElementById('ks-orient')?.value || 'landscape';
+            const useKop = document.getElementById('ks-use-kop')?.checked !== false;
+            const pSpec = getPrintPaperSpec(paperCode, orient);
             const totalW = AppState.questions.reduce((a, q) => a + (Number(q.weight) || 10), 0);
             const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-            const kopUrl = getKopImageData();
+            const kopUrl = useKop ? getKopImageData() : '';
             const isInt = id.kktpMode === 'interval';
             const intervals = id.kktpIntervals || getDefaultKktpIntervals();
 
@@ -3608,7 +3773,7 @@ const fallbackFirebaseConfig = {
             <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
             <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"><\/script>
             <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"><\/script>
-            <style>@page{size:A4 landscape;margin:13mm;}body{font-family:'Segoe UI',Arial,sans-serif;font-size:11px;color:#0f172a;margin:0;padding:16px;}
+            <style>@page{size:${pSpec.cssSize};margin:13mm;}body{font-family:'Segoe UI',Arial,sans-serif;font-size:11px;color:#0f172a;margin:0;padding:16px;}
             .hdr{text-align:center;border-bottom:3px double #0f172a;padding-bottom:8px;margin-bottom:12px;}
             .meta{width:100%;border-collapse:collapse;margin-bottom:10px;} .meta td{padding:2.5px 6px;}
             table.kisi{width:100%;border-collapse:collapse;} table.kisi th,table.kisi td{border:1px solid #334155;padding:5px 7px;vertical-align:top;}
@@ -3632,8 +3797,19 @@ const fallbackFirebaseConfig = {
 
         function openKisiKisiModal() {
             if (AppState.questions.length === 0) { showToast("Tambahkan minimal 1 soal untuk mencetak kisi-kisi!"); return; }
-            document.getElementById('kisi-iframe').srcdoc = buildKisiKisiHTML();
+            const savedPaper = localStorage.getItem('odheng_print_paper_kisi');
+            const pSel = document.getElementById('ks-paper');
+            if (pSel && (savedPaper === 'A4' || savedPaper === 'F4')) pSel.value = savedPaper;
             const m = document.getElementById('kisi-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+            refreshKisiKisiPreview();
+        }
+        function refreshKisiKisiPreview() {
+            const paperCode = document.getElementById('ks-paper')?.value || 'A4';
+            const orient = document.getElementById('ks-orient')?.value || 'landscape';
+            try { localStorage.setItem('odheng_print_paper_kisi', paperCode); } catch (_) {}
+            const lbl = document.getElementById('ks-title-paper');
+            if (lbl) lbl.textContent = getPrintPaperSpec(paperCode, orient).shortLabel;
+            document.getElementById('kisi-iframe').srcdoc = buildKisiKisiHTML();
         }
         function closeKisiKisiModal() { const m = document.getElementById('kisi-modal'); m.classList.add('hidden'); m.classList.remove('flex'); document.getElementById('kisi-iframe').srcdoc = ''; }
         function printKisiKisi() { const f = document.getElementById('kisi-iframe'); if (f?.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } }
@@ -3661,6 +3837,8 @@ const fallbackFirebaseConfig = {
 
         function buildNaskahSoalHTML() {
             const id = AppState.identity;
+            const paperCode = document.getElementById('ps-paper')?.value || 'A4';
+            const pSpec = getPrintPaperSpec(paperCode, 'portrait');
             const cols = document.getElementById('ps-columns')?.value || '1';
             const useKop = document.getElementById('ps-use-kop')?.checked !== false;
             const groupByType = document.getElementById('ps-group-type')?.checked !== false;
@@ -3778,7 +3956,7 @@ const fallbackFirebaseConfig = {
             <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
             <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"><\/script>
             <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"><\/script>
-            <style>@page{size:A4 portrait;margin:14mm 15mm;}*{box-sizing:border-box;}body{font-family:'Times New Roman',Georgia,serif;font-size:11.5pt;line-height:1.45;color:#000;margin:0;padding:18px;}
+            <style>@page{size:${pSpec.cssSize};margin:14mm 15mm;}*{box-sizing:border-box;}body{font-family:'Times New Roman',Georgia,serif;font-size:11.5pt;line-height:1.45;color:#000;margin:0;padding:18px;}
             .kop{border-bottom:3px double #000;padding-bottom:6px;margin-bottom:10px;}
             .dt{text-align:center;margin:6px 0 10px;} .dt h1{font-size:13pt;margin:0;text-transform:uppercase;} .dt p{font-size:10.5pt;margin:2px 0 0;}
             .idtbl{width:100%;border-collapse:collapse;border:1px solid #000;font-size:10.5pt;margin-bottom:10px;} .idtbl td{padding:3px 7px;} .idl{font-weight:700;width:16%;} .iddiv{border-left:1px solid #000;}
@@ -3813,10 +3991,19 @@ const fallbackFirebaseConfig = {
 
         function openPrintSoalModal() {
             if (AppState.questions.length === 0) { showToast("Tambahkan minimal 1 soal untuk mencetak naskah soal!"); return; }
+            const savedPaper = localStorage.getItem('odheng_print_paper_soal');
+            const pSel = document.getElementById('ps-paper');
+            if (pSel && (savedPaper === 'A4' || savedPaper === 'F4')) pSel.value = savedPaper;
             const m = document.getElementById('print-soal-modal'); m.classList.remove('hidden'); m.classList.add('flex');
             refreshPrintSoalPreview();
         }
-        function refreshPrintSoalPreview() { document.getElementById('print-soal-iframe').srcdoc = buildNaskahSoalHTML(); }
+        function refreshPrintSoalPreview() {
+            const paperCode = document.getElementById('ps-paper')?.value || 'A4';
+            try { localStorage.setItem('odheng_print_paper_soal', paperCode); } catch (_) {}
+            const lbl = document.getElementById('ps-title-paper');
+            if (lbl) lbl.textContent = getPrintPaperSpec(paperCode, 'portrait').shortLabel;
+            document.getElementById('print-soal-iframe').srcdoc = buildNaskahSoalHTML();
+        }
         function closePrintSoalModal() { const m = document.getElementById('print-soal-modal'); m.classList.add('hidden'); m.classList.remove('flex'); document.getElementById('print-soal-iframe').srcdoc = ''; }
         function printNaskahSoal() { const f = document.getElementById('print-soal-iframe'); if (f?.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } }
 
@@ -3890,6 +4077,8 @@ const fallbackFirebaseConfig = {
 
         function buildNaskahSoalWordHTML() {
             const id = AppState.identity;
+            const paperCode = document.getElementById('ps-paper')?.value || 'A4';
+            const pSpec = getPrintPaperSpec(paperCode, 'portrait');
             const cols = document.getElementById('ps-columns')?.value || '1';
             const useKop = document.getElementById('ps-use-kop')?.checked !== false;
             const groupByType = document.getElementById('ps-group-type')?.checked !== false;
@@ -4098,11 +4287,11 @@ const fallbackFirebaseConfig = {
 <head><meta charset="utf-8"><title>Naskah Soal - ${escapeHtml(AppState.quizTitle)}</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
 <style>
-@page WordSection1 { size: 21.0cm 29.7cm; margin: 1.4cm 1.5cm 1.4cm 1.5cm; mso-header-margin: 0.8cm; mso-footer-margin: 0.8cm; }
+@page WordSection1 { size: ${pSpec.wordSize}; margin: 1.4cm 1.5cm 1.4cm 1.5cm; mso-header-margin: 0.8cm; mso-footer-margin: 0.8cm; }
 div.WordSection1 { page: WordSection1; }
-@page WordSection2 { size: 21.0cm 29.7cm; margin: 1.4cm 1.5cm 1.4cm 1.5cm; mso-columns: 2 even 0.7cm; mso-column-separator: solid; }
+@page WordSection2 { size: ${pSpec.wordSize}; margin: 1.4cm 1.5cm 1.4cm 1.5cm; mso-columns: 2 even 0.7cm; mso-column-separator: solid; }
 div.WordSection2 { page: WordSection2; }
-@page WordSection3 { size: 21.0cm 29.7cm; margin: 1.4cm 1.5cm 1.4cm 1.5cm; }
+@page WordSection3 { size: ${pSpec.wordSize}; margin: 1.4cm 1.5cm 1.4cm 1.5cm; }
 div.WordSection3 { page: WordSection3; }
 body { font-family: 'Times New Roman', Georgia, serif; font-size: 11.5pt; line-height: 135%; color: #000000; }
 table.idtbl { width: 100%; border-collapse: collapse; border: 1pt solid #000000; font-size: 10.5pt; margin-bottom: 8pt; }
@@ -4121,15 +4310,20 @@ table.mtbl th { background: #f1f5f9; font-weight: bold; }
             const htmlDoc = buildNaskahSoalWordHTML();
             const safeTitle = (AppState.quizTitle || 'Naskah_Soal').replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_') || 'Naskah_Soal';
             const suffix = document.getElementById('ps-show-key')?.checked ? '_PeganganGuru' : '';
-            downloadMhtmlWord(htmlDoc, `ODHENG_Soal_${safeTitle}${suffix}.doc`);
-            showToast("File Microsoft Word (.doc) Naskah Soal berhasil diunduh!");
+            const paperCode = document.getElementById('ps-paper')?.value || 'A4';
+            downloadMhtmlWord(htmlDoc, `ODHENG_Soal_${safeTitle}_${paperCode}${suffix}.doc`);
+            showToast(`File Microsoft Word (.doc) Naskah Soal (${paperCode}) berhasil diunduh!`);
         }
 
         function buildKisiKisiWordHTML() {
             const id = AppState.identity;
+            const paperCode = document.getElementById('ks-paper')?.value || 'A4';
+            const orient = document.getElementById('ks-orient')?.value || 'landscape';
+            const useKop = document.getElementById('ks-use-kop')?.checked !== false;
+            const pSpec = getPrintPaperSpec(paperCode, orient);
             const totalW = AppState.questions.reduce((a, q) => a + (Number(q.weight) || 10), 0);
             const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-            const kopUrl = getKopImageData();
+            const kopUrl = useKop ? getKopImageData() : '';
             const isInt = id.kktpMode === 'interval';
             const intervals = id.kktpIntervals || getDefaultKktpIntervals();
 
@@ -4153,7 +4347,7 @@ table.mtbl th { background: #f1f5f9; font-weight: bold; }
 <head><meta charset="utf-8"><title>Kisi-Kisi - ${escapeHtml(AppState.quizTitle)}</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
 <style>
-@page WordSection1 { size: 29.7cm 21.0cm; mso-page-orientation: landscape; margin: 1.3cm 1.3cm 1.3cm 1.3cm; }
+@page WordSection1 { size: ${pSpec.wordSize}; ${pSpec.wordOrient}margin: 1.3cm 1.3cm 1.3cm 1.3cm; }
 div.WordSection1 { page: WordSection1; }
 body { font-family: Arial, 'Segoe UI', sans-serif; font-size: 9.5pt; color: #0f172a; }
 table.meta { width: 100%; border-collapse: collapse; margin-bottom: 8pt; font-size: 9.5pt; }
@@ -4163,7 +4357,7 @@ table.kisi th, table.kisi td { border: 0.75pt solid #334155; padding: 4pt 5pt; v
 table.kisi th { background: #e2e8f0; text-align: center; font-weight: bold; text-transform: uppercase; font-size: 8.5pt; }
 </style></head><body><div class="WordSection1">
 <div style="text-align:center;border-bottom:2.25pt double #0f172a;padding-bottom:6pt;margin-bottom:8pt;">
-    ${kopUrl ? `<img src="${kopUrl}" width="760" style="width:100%;max-width:760px;height:auto;margin-bottom:4pt;"><br>` : ''}
+    ${kopUrl ? `<img src="${kopUrl}" width="${pSpec.kopWordWidth}" style="width:100%;max-width:${pSpec.kopWordWidth}px;height:auto;margin-bottom:4pt;"><br>` : ''}
     <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;">Kisi-Kisi &amp; Pedoman Penskoran Soal</div>
     <div style="font-size:10.5pt;font-weight:bold;">${escapeHtml(id.schoolName || 'Satuan Pendidikan')} ${id.academicYear ? '— TP ' + escapeHtml(id.academicYear) : ''}</div>
 </div>
@@ -4197,8 +4391,10 @@ ${kktpTbl}
             if (AppState.questions.length === 0) { showToast("Tambahkan minimal 1 soal sebelum ekspor Kisi-Kisi Word!"); return; }
             const htmlDoc = buildKisiKisiWordHTML();
             const safeTitle = (AppState.quizTitle || 'Kisi_Kisi').replace(/[^a-z0-9\s-_]/gi, '').trim().replace(/\s+/g, '_') || 'Kisi_Kisi';
-            downloadMhtmlWord(htmlDoc, `ODHENG_KisiKisi_${safeTitle}.doc`);
-            showToast("File Microsoft Word (.doc) Kisi-Kisi berhasil diunduh!");
+            const paperCode = document.getElementById('ks-paper')?.value || 'A4';
+            const orient = document.getElementById('ks-orient')?.value || 'landscape';
+            downloadMhtmlWord(htmlDoc, `ODHENG_KisiKisi_${safeTitle}_${paperCode}.doc`);
+            showToast(`File Microsoft Word (.doc) Kisi-Kisi (${getPrintPaperSpec(paperCode, orient).shortLabel}) berhasil diunduh!`);
         }
 
         // =========================================================================
